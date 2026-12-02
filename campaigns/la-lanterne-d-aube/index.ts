@@ -2,17 +2,17 @@ import type { Campaign, Scene } from '@/engine/types';
 import { CHAPTERS, ITEMS, NPCS, PLACES, QUESTS, TRANSITIONS, ZONES } from './bible';
 import { CH1 } from './ch1';
 import { CH2 } from './ch2';
+import { CH3 } from './ch3';
 import { LIGHTS, MEDIA } from './media';
 import { COMMON_STYLE } from '../commun/media';
 
 /**
- * CAMPAGNE 2 — La Lanterne d'Aube (en cours d'écriture : chapitres 1 et 2 écrits, chapitre 3 à venir).
+ * CAMPAGNE 2 — La Lanterne d'Aube : trois chapitres, environ deux heures de jeu.
  * Plan complet : docs/campagne-2-lanterne-d-aube.md. Débloquée en finissant « Les Brumes de Valombre », ou avec le code.
- * `playable` passera à true quand les trois chapitres seront écrits ; en attendant, on la teste depuis l'atelier.
  */
 
 const scenes: Record<string, Scene> = {};
-for (const scene of [...CH1, ...CH2]) {
+for (const scene of [...CH1, ...CH2, ...CH3]) {
 	if (scenes[scene.id]) throw new Error(`Scène en double : ${scene.id}`);
 	scenes[scene.id] = scene;
 }
@@ -25,7 +25,7 @@ export const LANTERNE_D_AUBE: Campaign = {
 		'La flamme de l’Aube a été volée il y a des siècles par le Roi de Sel. Remontez vers le Nord gelé avec la caravane du sel, franchissez le col des Hurlevents et découvrez pourquoi le vieux roi ne s’est plus jamais arrêté de veiller.',
 	age: 'Dès 8 ans, avec un adulte',
 	duration: 'Environ 2 heures, en 2 ou 3 séances',
-	playable: false,
+	playable: true,
 	unlock: { type: 'after', campaign: 'brumes-de-valombre', codes: ['AUBE-DE-SEL'] },
 	cover: 'img-couverture',
 	startScene: 'intro',

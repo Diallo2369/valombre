@@ -201,6 +201,8 @@ export const CH2: Scene[] = [
 			{ who: 'bourru', text: 'Non. Pas passer. Le col est trop froid. Trop haut. Les petits se perdent, là-haut. Bourru garde. Bourru ne veut plus que personne se perde.' },
 			{ who: 'bourru', text: 'Vous… Bourru vous a vus, dans la nuit blanche. Les petits qui marchaient vers le nord.', if: [{ flag: 'geant-vu' }] },
 			{ who: 'bourru', text: 'Hi hi… une boule de neige. Bourru aime bien les boules de neige. Mais pas passer quand même.', if: [{ flag: 'bourru-rire' }] },
+			{ who: 'bourru', text: 'Vous êtes arrivés par le sentier des chiens. Personne ne passe plus par là. Malins, les petits.', if: [{ flag: 'bourru-surpris' }, { notFlag: 'bourru-rire' }] },
+			{ who: 'bourru', text: 'Vous avez fait signe avec les bras. Gentil. Mais pas passer quand même.', if: [{ flag: 'bourru-signe' }] },
 			{ who: 'narrateur', text: 'Il est triste, ce géant. Pas méchant : triste. Et il bloque tout le chemin.' },
 		],
 		choices: [
@@ -375,6 +377,7 @@ export const CH2: Scene[] = [
 			{ who: 'sven', text: '« Chante, chante, petit cœur, la nuit finit toujours par l’heure. Qui s’arrête pour pleurer, la Reine viendra le relever. »' },
 			{ who: 'narrateur', text: 'Vous connaissez maintenant deux couplets sur trois. Le troisième, Sven ne l’a jamais su : la Reine le chantait au Roi, rien qu’au Roi.' },
 			{ who: 'narrateur', text: 'Vous repensez à la médaille, à la gravure de la mine, au rire dans la grotte. Tout se tient.', if: [{ min: 2, of: ['reine-connue', 'gravure-mine', 'echo-reine', 'sven-secret-4'] }] },
+			{ who: 'narrateur', text: 'Tout ce que Sven ne disait pas, depuis Gué-Blanc : quelqu’un qu’il avait laissé là-haut, les couplets qu’il ne chantait plus, ce guide venu du nord qui ne vieillissait pas. C’était donc ça.', if: [{ min: 2, of: ['sven-secret-1', 'sven-secret-2', 'sven-secret-3'] }] },
 		],
 		onEnter: [{ setFlag: 'couplet-2' }, { setFlag: 'sven-avoue' }],
 		choices: [
@@ -500,21 +503,11 @@ export const CH2: Scene[] = [
 			{ who: 'narrateur', text: 'Ce soir, vous dormez au refuge, au chaud, sans avoir besoin de braise : les moines entretiennent le feu toute la nuit. Dehors, le vent chante dans les cors.' },
 			{ who: 'narrateur', text: 'C’est un bon endroit pour faire une pause, si vous voulez reprendre l’aventure un autre soir. Le Conteur gardera votre place au coin du feu.' },
 		],
-		onEnter: [{ rest: true }, { setFlag: 'ch3' }],
+		onEnter: [{ rest: true }],
 		choices: [
-			{ label: '⭐ Partir à l’aube vers le plateau des Aurores', to: 'suite-aurores' },
-			{ label: 'Dire au revoir aux moines avant de partir', to: 'suite-aurores', text: 'Frère Cornebrume vous serre une dernière fois dans ses bras : « Revenez quand vous voulez ! Et rapportez-moi des braises pas chères ! » Les moines sonnent les cors pour votre départ.', effects: [{ xp: 1 }] },
+			{ label: '⭐ Partir à l’aube vers le plateau des Aurores', to: 'aurores-arrivee' },
+			{ label: 'Dire au revoir aux moines avant de partir', to: 'aurores-arrivee', text: 'Frère Cornebrume vous serre une dernière fois dans ses bras : « Revenez quand vous voulez ! Et rapportez-moi des braises pas chères ! » Les moines sonnent les cors pour votre départ.', effects: [{ xp: 1 }] },
 		],
 	},
-	{
-		id: 'suite-aurores',
-		place: 'refuge-salle',
-		title: 'À suivre…',
-		chapter: 2,
-		zone: 'refuge',
-		media: { image: 'img-refuge-nuit', music: 'mus-refuge', ambience: 'amb-refuge' },
-		note: 'Fin provisoire, en attendant le chapitre 3.',
-		lines: [{ who: 'narrateur', text: 'Devant vous, le plateau des Aurores, Salinbourg… et la Citadelle de Sel. La suite de l’aventure est en cours d’écriture.' }],
-		ending: { title: 'Fin du chapitre 2', text: 'Vous avez franchi le col des Hurlevents et appris le secret de Sven. Le chapitre 3 arrive bientôt.' },
-	},
+
 ];

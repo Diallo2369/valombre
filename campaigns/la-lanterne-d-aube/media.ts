@@ -94,6 +94,40 @@ export const MEDIA: MediaAsset[] = [
 	img('img-refuge-nuit', 'La nuit au refuge', 'La nuit, une tour de pierre dans la neige, fenêtres dorées, fumée, et des cors qui dépassent du toit. Au-dessus, un ciel rempli d’étoiles et d’aurores. Paix, repos, la fin d’une étape.'),
 
 	/* ================================================================ */
+	/* Chapitre 3 — Le plateau, Salinbourg, la Citadelle                 */
+	/* ================================================================ */
+	img('img-plateau', 'Le plateau des Aurores', 'Un plateau de neige immense et parfaitement plat sous un ciel gigantesque. Au milieu, un petit observatoire en dôme de cuivre vert avec une longue-vue qui dépasse et une fumée de cheminée. À côté, un traîneau avec une grande voile repliée. Petits aventuriers minuscules dans l’immensité.'),
+	img('img-observatoire', 'L’observatoire de Mère Aurore', 'Intérieur d’un petit observatoire en dôme : cartes du ciel partout, lunettes de cuivre, théières, livres d’étoiles. Une toute petite vieille femme ridée aux lunettes énormes et au châle vert étoilé sert le thé, malicieuse. Lumière dorée de lampe et ciel bleu par la fente du dôme.'),
+	img('img-cristal-vert', 'Le cristal vert', 'Gros plan : dans de vieilles mains ridées, un cristal vert où dansent de petites lumières ondulantes, comme une aurore boréale enfermée. Arrière-plan flou d’un observatoire chaleureux.'),
+	img('img-lunette-citadelle', 'La citadelle dans la longue-vue', 'Vue à travers une longue-vue (cercle sombre autour) : une citadelle taillée dans un bloc de sel blanc, une grande porte à trois creux ronds, une serre de verre givrée, et tout en haut d’une tour, une fenêtre avec une lueur dorée et une silhouette assise immobile.'),
+	img('img-traineau-voile', 'Le traîneau à voile', 'Un traîneau à grande voile blanche qui file à toute vitesse sur un plateau de neige, des gerbes de neige derrière lui. Des aventuriers qui crient de joie, un vieil homme aveugle à la barre, le visage dans le vent. Ciel bleu, mouvement, liberté.'),
+	img('img-salinbourg', 'Salinbourg', 'Une ville entièrement taillée dans le sel blanc, qui brille au soleil : maisons, rues, fontaines blanches. Des habitants gris de froid qui grelottent, une longue file d’attente devant un comptoir. Tout en haut, au bout d’un grand escalier de sel, une citadelle blanche étincelante. Beau et triste à la fois.'),
+	img('img-comptoir', 'Le comptoir des braises', 'Derrière un comptoir de sel, un intendant aux cheveux gominés et au manteau de velours gris sourit trop poliment, mains jointes. Devant lui, une pile de pots de braises fumants et un gros coffre d’or ; à côté, une toute petite boîte marquée « pour le Roi ». Des clients grelottants comptent leurs pièces.'),
+	img('img-hareng', 'Le Hareng Gelé', 'Une auberge froide en sel et en bois : un tout petit feu dans une grande cheminée, des clients emmitouflés serrés autour, un aubergiste grand et maigre l’air désolé. Une enseigne en forme de hareng couvert de givre.'),
+	img('img-caserne', 'La caserne de la garde', 'Une salle de caserne aux murs de sel, des gardes en armure de cuir blanchie qui jouent aux cartes pour se réchauffer. Une capitaine aux cheveux courts poivre et sel, cape bleue, regard franc, se lève.'),
+	img('img-demasque', 'Grisemine démasqué', 'Sur une grand-place de sel, une capitaine debout sur une fontaine lit à voix haute un livre de comptes rouge devant toute la ville. Un intendant au manteau gris, tout penaud, se tord les mains. La foule applaudit, des enfants rient. Comique et joyeux.'),
+	img('img-palais', 'Le palais de l’intendant', 'Un palais de sel aux volets dorés, la seule maison de la ville dont toutes les cheminées fument. Deux gardes somnolent devant la porte. Derrière, du côté des poubelles, une petite fenêtre entrouverte. Ambiance d’infiltration amusante.'),
+	img('img-bureau', 'Le bureau de Grisemine', 'Un bureau douillet plein de tapis épais, de coussins et de pots de braises qui chauffent pour rien. Sur la table, un grand livre de comptes rouge ouvert, plein de petits chiffres. Une porte au fond, une ombre qui approche. Mystère drôle.'),
+	img('img-souffleurs', 'Le quartier des souffleurs', 'Un quartier d’artisans qui soufflent le sel fondu comme du verre dans de petits fours rougeoyants : vases, lampes, oiseaux de sel transparents. Une vieille souffleuse montre une petite statue de sel d’un roi et d’une reine qui dansent. Chaleur, lumière, artisanat.'),
+	img('img-fontaine', 'La fontaine gelée', 'Sur une petite place de sel, une fontaine gelée avec au centre la statue d’une reine aux bras ouverts, couverte de givre, qui semble attendre quelqu’un. Autour, des empreintes de pas gelées qui tournent trois fois autour de la statue puis s’en vont. Mélancolie douce.'),
+	img('img-escalier', 'Le grand escalier', 'Un immense escalier taillé dans le sel blanc qui monte vers une citadelle étincelante. Au pied, deux gardes qui croisent leurs lances. Vent, neige soufflée, grandeur.'),
+	img('img-citadelle-porte', 'La grande porte', 'Une grande porte sans poignée dans une muraille de sel glissante et immense, avec trois creux ronds surmontés de gravures : un soleil levant, un soleil couchant, une lune entourée d’étoiles. De petits aventuriers devant, minuscules.'),
+	img('img-cuisines-citadelle', 'Les cuisines du Roi', 'Des cuisines de château désertes, couvertes de givre : marmites gelées, pains de sel, une table mise pour deux il y a cent ans, jamais débarrassée. Une boîte de biscuits sur une étagère. Silence, souvenir, un peu de tendresse.'),
+	img('img-gardiens', 'Les Gardiens de Sel', 'Un long couloir blanc bordé de statues de sel en armure, lances à la main. L’une d’elles tourne la tête dans un craquement. Des aventuriers qui dansent pour ne pas s’arrêter. Tension amusante, façon « 1, 2, 3, soleil ».'),
+	img('img-salle-jouets', 'La salle des jouets', 'Une grande salle pleine de jouets de sel couverts de givre comme du sucre glace : petits chevaux, soldats, maison de poupée, traîneau. Un vieil homme aveugle touche un petit cheval à bascule avec émotion. Nostalgie, douceur.'),
+	img('img-citadelle-hall', 'Le grand hall', 'Un grand hall rond au cœur d’un château de sel, avec trois portes : une bibliothèque d’où sort une lumière bleutée, une serre de verre givrée, un escalier qui monte en tournant vers une tour. Lumière froide et dorée mêlées.'),
+	img('img-bibliotheque', 'La bibliothèque de givre', 'Une bibliothèque dont tous les livres sont pris dans le givre comme dans du verre. Sur un pupitre, un seul petit carnet à fleurs ouvert, pas gelé, éclairé par un rayon de lumière. Mystère tendre.'),
+	img('img-serre', 'La serre de la Reine', 'Une serre de verre pleine de fleurs gelées au moment où elles s’ouvraient : roses, tulipes, violettes figées dans la glace. Au milieu, un banc et une petite boîte à musique en argent. Lumière pâle, beauté suspendue.'),
+	img('img-boite-musique', 'La boîte à musique', 'Gros plan : une boîte à musique en argent ouverte, une petite danseuse de sel qui tourne, des mots gravés sous le couvercle. Autour, une rose gelée qui commence à s’ouvrir. Émotion, magie douce.'),
+	img('img-roi', 'Le Roi de Sel', 'En haut d’une tour, une petite salle ronde : une cage de cristal où danse une flamme dorée, le portrait d’une reine qui rit, et devant, sur un trône de sel, un très vieux roi couvert de givre, barbe blanche cristallisée, yeux gris pâles, immobile. Tristesse immense mais digne, lumière dorée de la flamme sur le givre.'),
+	img('img-gardien-cristal', 'Le Gardien de cristal', 'Un géant de cristal et de sel aux yeux de glace qui se dresse dans une salle ronde, entre des aventuriers et une cage de cristal où brille une flamme dorée. Un vieux roi crie derrière lui. Épique, impressionnant, jamais terrifiant.'),
+	img('img-roi-degel', 'Le Roi qui pleure', 'Un vieux roi couvert de givre qui pleure doucement en écoutant des enfants chanter en rond autour de lui. Là où tombent ses larmes, le givre fond et des gouttes dorées brillent. Émotion, réconciliation.'),
+	img('img-roi-sven', 'Le petit page', 'Un vieil homme aveugle agenouillé devant un très vieux roi givré, qui le reconnaît avec stupeur. Le roi tient une médaille d’argent et un petit carnet à fleurs. La flamme dorée éclaire leurs visages. Retrouvailles, émotion douce.'),
+	img('img-flamme', 'La flamme de l’Aube', 'Une flamme dorée qui saute d’une cage de cristal vers une pierre dorée tenue par un enfant, et toute la tour s’illumine d’or. Par la fenêtre, la neige fond sur une ville blanche et le soleil apparaît. Joie, triomphe, chaleur.'),
+	img('img-retour', 'Le chemin du retour', 'Un chemin de montagne au printemps : la neige fond, l’herbe et les fleurs sortent. Un géant de neige assis dans un champ de pâquerettes fait signe de la main. Au loin, un lac qui dégèle avec des barques. Des aventuriers heureux en route vers le sud.'),
+	img('img-valombre-aube', 'L’Aube se lève sur Valombre', 'Dans un sanctuaire ancien au fond d’une forêt, une grande lanterne de pierre où s’élève une flamme dorée immense, dont la lumière inonde toute une vallée et chasse la brume grise au fond des ravins. Une dame grise souriante, des enfants aventuriers émerveillés. Lumière triomphale de fin de conte.'),
+
+	/* ================================================================ */
 	/* Portraits                                                         */
 	/* ================================================================ */
 	portrait('portrait-halvarde', 'Mère Halvarde', 'Une grande femme d’une soixantaine d’années, joues rouges, longue tresse grise sur l’épaule, manteau de fourrure épais, sourire franc, regard bourru et bienveillant de cheffe de caravane.'),
@@ -135,6 +169,19 @@ export const MEDIA: MediaAsset[] = [
 	mus('mus-refuge', 'Le refuge des Sonneurs', 'Musique de refuge chaleureuse : cors joyeux, violon, tambourin, rires. Bon vivant, réconfortant, un peu farceur. 100 BPM, 2 min, boucle.'),
 	mus('mus-etoiles', 'Les étoiles', 'Pièce céleste : célesta, harpe, cordes en harmoniques, chœur doux sans paroles. Infini, émerveillement, calme. 60 BPM, 2 min, boucle.'),
 
+	mus('mus-aurores', 'Le plateau des Aurores', 'Pièce ample et lumineuse : nappes de cordes, célesta, chœur de femmes lointain, tambour doux. Immensité, émerveillement, une pointe de mystère. 70 BPM, 2 min, boucle.'),
+	mus('mus-traineau-voile', 'Le traîneau à voile', 'Musique de course joyeuse : cordes rapides, flûtes, percussions qui galopent, clochettes. Vitesse, rire, liberté. 130 BPM, 1 min 30, boucle.'),
+	mus('mus-salinbourg', 'Salinbourg', 'Musique de ville triste qui veut sourire : accordéon lent, violon, clochettes de verre, mélodie de la comptine du givre en mineur. Froid, attente, espoir discret. 85 BPM, 2 min, boucle.'),
+	mus('mus-grisemine', 'Grisemine', 'Thème de l’intendant mielleux : clarinette sournoise, pizzicati, basson qui trottine sur la pointe des pieds. Comique, un peu louche, jamais inquiétant. 95 BPM, 1 min 30, boucle.'),
+	mus('mus-citadelle', 'La Citadelle de Sel', 'Pièce majestueuse et froide : orgue doux, chœur grave, cordes en harmoniques, cloches lointaines. Grandeur, silence, mystère solennel. 60 BPM, 2 min, boucle.'),
+	mus('mus-gardiens', 'Les Gardiens de Sel', 'Musique de suspense amusante : contrebasse et percussions qui s’arrêtent net puis repartent, façon « 1, 2, 3, soleil », xylophone glacé. Tension drôle. 100 BPM, 1 min 30, boucle.'),
+	mus('mus-boite-musique', 'La boîte à musique', 'La mélodie de la chanson du givre jouée par une petite boîte à musique, puis reprise doucement par un violoncelle et une harpe. Tendresse, émotion, nostalgie. 70 BPM, 1 min 30.'),
+	mus('mus-roi', 'Le Roi de Sel', 'Thème du vieux roi : violoncelle seul, très lent et grave, puis cordes qui se joignent doucement. Tristesse immense, dignité. 50 BPM, 2 min, boucle.'),
+	mus('mus-combat-final', 'Le Gardien de cristal', 'Musique de combat final pour enfants : orchestre complet, chœur, percussions puissantes, cuivres héroïques, la mélodie de la comptine en majeur triomphal par moments. Épique sans être effrayante. 135 BPM, 2 min 30, boucle.'),
+	mus('mus-flamme', 'La flamme rendue', 'Grande montée lumineuse : cordes, cuivres et chœur qui reprennent la chanson du givre en majeur, de plus en plus fort, jusqu’à une explosion de joie. Dégel, printemps, triomphe. 2 min.'),
+	mus('mus-retour', 'Le retour', 'Musique de voyage joyeuse et printanière : violon folk, flûte, guitare, oiseaux. Le thème de la caravane, mais en fleurs. 105 BPM, 2 min, boucle.'),
+	mus('mus-fin', 'La fin', 'Grand final de conte : le thème de Valombre et la chanson du givre mêlés, orchestre et chœur d’enfants, de plus en plus lumineux, puis une fin douce au piano. Émotion, fierté, douceur. 3 min.'),
+
 	/* ================================================================ */
 	/* Ambiances                                                         */
 	/* ================================================================ */
@@ -155,6 +202,15 @@ export const MEDIA: MediaAsset[] = [
 	amb('amb-grotte-echos', 'La grotte des échos', 'Grotte de glace : gouttes qui résonnent en écho, souffle étouffé du vent dehors, petits tintements cristallins. Boucle 1 min.'),
 	amb('amb-refuge', 'Le refuge', 'Grande salle de pierre : feu qui crépite, dés qui roulent, rires de moines, cuillères dans les bols, vent dehors. Boucle 1 min.'),
 	amb('amb-tour-vent', 'Le haut de la tour', 'Haut d’une tour : vent qui chante dans des cors de cuivre, bois qui craque, nuit calme. Boucle 1 min.'),
+	amb('amb-plateau', 'Le plateau', 'Vent doux sur une plaine immense, neige qui crisse, grand silence, un oiseau très loin. Boucle 1 min.'),
+	amb('amb-observatoire', 'L’observatoire', 'Petite pièce chaude : théière qui siffle doucement, horloge, cuivre qui tinte, vent dehors contre le dôme. Boucle 1 min.'),
+	amb('amb-ville-sel', 'La ville de sel', 'Ville froide : pas pressés sur le sel, murmures, toux, quelqu’un qui grelotte, cloche lointaine, vent dans les rues. Boucle 1 min.'),
+	amb('amb-caserne', 'La caserne', 'Salle de caserne : cartes qu’on bat, cuir qui craque, rires de gardes, feu faible. Boucle 1 min.'),
+	amb('amb-souffleurs', 'Les souffleurs', 'Atelier de souffleurs : fours qui ronflent, souffle dans les cannes, petits tintements de verre de sel, conversations. Boucle 1 min.'),
+	amb('amb-citadelle', 'La citadelle', 'Grand château vide de sel : silence immense, échos de pas, craquements de givre, vent lointain dans les couloirs. Boucle 1 min.'),
+	amb('amb-serre', 'La serre gelée', 'Serre de verre : tintements très doux du verre, gouttes rares, silence suspendu. Boucle 1 min.'),
+	amb('amb-tour-roi', 'La tour du Roi', 'Haut d’une tour : flamme qui crépite doucement, souffle du vent aux fenêtres, grand silence. Boucle 1 min.'),
+	amb('amb-degel', 'Le dégel', 'Le printemps qui revient : neige qui fond et dégoutte, ruisseaux qui se remettent à couler, oiseaux qui chantent, rires lointains. Boucle 1 min.'),
 	amb('amb-mine', 'La mine de sel', 'Galerie souterraine : gouttes d’eau, échos, cristaux qui chantent doucement quand l’air passe, petits sifflements lointains. Boucle 1 min.'),
 ];
 

@@ -1169,6 +1169,7 @@ export const CH1: Scene[] = [
 		choices: [
 			{ label: 'Avancer franchement vers les yeux bleus', to: 'mine-combat' },
 			{ label: 'Laisser Frimas parler à ses cousins', to: 'mine-paix', if: [{ flag: 'frimas-ami' }] },
+			{ label: 'Appeler Frimas : il est là, parmi eux !', to: 'mine-paix', if: [{ flag: 'frimas-libre' }], text: 'Au milieu des yeux bleus, un petit givrelin vous fait signe en tintant : c’est Frimas, celui du camp ! Il est rentré chez ses cousins avec sa braise. Il court vers vous.' },
 			{
 				label: 'Se glisser sans bruit le long du mur',
 				check: {
@@ -1190,6 +1191,7 @@ export const CH1: Scene[] = [
 		lines: [
 			{ who: 'narrateur', text: 'Frimas saute du sac et court vers les givrelins en tintant comme une clochette.' },
 			{ who: 'frimas', text: 'Cousins ! Cousins ! Gentils, eux. Chaud, eux. Braise, eux !' },
+			{ who: 'frimas', text: 'Eux, ramené Frimas chez lui. Avec braise. Frimas se souvient !', if: [{ flag: 'frimas-libre' }] },
 			{ who: 'narrateur', text: 'Les givrelins s’approchent, timides. Vous leur donnez un peu de chaleur, près de la lanterne. Ils poussent des petits cris de joie… et vous ouvrent le chemin du fond de la mine.' },
 		],
 		choices: [
@@ -1273,9 +1275,14 @@ export const CH1: Scene[] = [
 			{ who: 'halvarde', text: 'Voilà. Mes traîneaux s’arrêtent ici. Après, c’est à pied, avec Sven. Écoutez-le, c’est le seul qui soit jamais revenu de là-haut.' },
 			{ who: 'nilla', text: 'Vous trouverez les couplets, hein ? Promis ? Et vous reviendrez me les chanter !' },
 			{ who: 'narrateur', text: 'Brindille, le chiot, refuse de lâcher votre botte. Halvarde soupire : « Bon. Il a choisi. Prenez-le, il connaît le sentier des chiens, là-haut. »', if: [{ flag: 'chiot-sauve' }] },
+			{ who: 'gaspard', text: 'Psst ! Écoutez. Il y a des années, j’ai vendu du sel aux cuisines de la citadelle. Là-haut, derrière le grand mur, il y a une petite porte pour les livreurs. On frappe trois coups, puis deux. C’est tout ce que j’ai, mais c’est pour vous.', if: [{ min: 1, of: ['gaspard-ami', 'gaspard-libre'] }] },
+			{ who: 'gaspard', text: 'Et merci. Pour de vrai. Je reste avec la caravane : Torgal dit que je fais très bien la vaisselle.', if: [{ flag: 'gaspard-honnete' }] },
 			{ who: 'narrateur', text: 'Mère Halvarde vous serre dans ses bras à vous étouffer. Puis la caravane fait demi-tour, et les clochettes s’éloignent. Il n’y a plus que vous, Sven, le vent… et le col.' },
 		],
-		onEnter: [{ setFlag: 'ch2' }, { setFlag: 'brindille-suit', if: [{ flag: 'chiot-sauve' }] }],
+		onEnter: [
+			{ setFlag: 'brindille-suit', if: [{ flag: 'chiot-sauve' }] },
+			{ setFlag: 'passage-cuisines', if: [{ min: 1, of: ['gaspard-ami', 'gaspard-libre'] }] },
+		],
 		choices: [
 			{ label: '⭐ Entrer dans le col des Hurlevents', to: 'col-entree' },
 			{ label: 'Faire un dernier signe à la caravane', to: 'col-entree', text: 'Vous agitez les bras jusqu’à ce que la caravane ne soit plus qu’un point sur la neige. Nilla agite son bonnet gris jusqu’au bout.', effects: [{ xp: 1 }] },
