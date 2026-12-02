@@ -1,113 +1,146 @@
-# Campagne 2 — La Lanterne d’Aube (plan à valider)
+# Campagne 2 — La Lanterne d’Aube (plan, version 2)
 
-Document de travail : le plan de la campagne avant l’écriture des scènes. Règles d’écriture : `conventions.md`.
+Document de travail : le plan de la campagne avant et pendant l’écriture des scènes. Règles d’écriture : `conventions.md`.
 
-## Ce qu’on sait de la campagne 1
+## Les attentes (retours après la campagne 1)
 
-- Elle s’est jouée en **45 minutes au plus**, pour environ 96 scènes et 438 répliques écrites : le groupe n’en voit
-  qu’une partie (les digressions et les chemins non pris). Elle annonce « 2 à 3 soirées » : à corriger en « une soirée ».
-- Fin : la Dame Grise révèle que la vraie flamme de la Lanterne d’Aube a été volée par le **Prince de Sel**, dans le Nord ;
-  Ossian donne une **carte du Nord**. Le louveteau de braise (si le Loup a été vaincu au combat), Pff, Gaspard repenti.
+- La campagne 1 s’est jouée en **45 minutes** au plus (les enfants ont adoré). La campagne 2 vise **2 heures**,
+  en **deux ou trois séances** (coupures naturelles au refuge du col, puis à Salinbourg), avec un « Précédemment… ».
+- **Beaucoup plus d’exploration**, un monde qui paraît vaste : des lieux nombreux, des gens à rencontrer, des chemins
+  qu’on ne prendra pas tous. Taille visée : **~130 scènes, ~600 répliques** (la campagne 1 : 96 et 438).
+- Le Prince de Sel devient **un vieux roi triste** : le Roi de Sel.
+- **Des intrigues**, pas trop dures, à démêler en famille.
+- **Des mini-jeux** façon escape game (glisser-déposer), des **énigmes à résoudre en groupe**, sans jamais bloquer :
+  ça reste un jeu de rôle familial.
+- Les **objets vraiment utiles** apparaissent à l’écran comme un **trophée gagné**.
 
-## Le format visé
+## L’histoire
 
-- **Environ 1 h 30 de jeu**, en **deux séances de 45 minutes** : une coupure naturelle au refuge du col
-  (fin du chapitre 2), avec une sauvegarde et un « Précédemment… » lu par le Conteur au retour.
-- Taille comparable à la campagne 1 : **3 chapitres, ~90 scènes, ~400 répliques**.
-- **Les héros de la campagne 1 reviennent** (fiches, niveau et XP conservés) ; on peut aussi en créer de nouveaux.
-  Les monstres s’ajustent comme aujourd’hui à la taille du groupe.
+Il y a très longtemps, la Reine Aube, épouse du Roi de Sel, tomba malade d’un froid que rien ne guérissait.
+Le Roi, fou de chagrin, vola la flamme de la Lanterne d’Aube à Valombre pour la garder au chaud. La Reine s’endormit
+quand même, pour toujours, mais le Roi ne voulut jamais lâcher la flamme : il la garde près de son portrait, dans une
+cage de cristal, au sommet de sa citadelle. Depuis, il ne s’est plus jamais arrêté de veiller… et son chagrin a gelé
+tout le Nord.
 
-## L’histoire en une phrase
+Les héros remontent vers le Nord avec une caravane de sel, traversent un pays immense et gelé, déjouent l’intendant
+qui profite du froid, et finissent face au vieux Roi. On ne lui reprend pas la flamme : **on l’aide à la rendre**.
 
-Pour rallumer l’Aube, les héros remontent vers le Nord gelé avec une caravane de sel, franchissent le col des Hurlevents,
-et découvrent que le Prince de Sel n’est pas un tyran : c’est un enfant-roi seul, au cœur gelé, qui a pris la flamme
-pour ne plus jamais avoir froid. On la récupère en lui rendant ce qui lui manque vraiment : de la chaleur, de l’amitié.
+**Le ton** : un conte d’hiver. Le chagrin est là, doucement, sans larmes appuyées. Le Roi n’est pas méchant, il est
+perdu. La fin est lumineuse : une petite flamme suffit pour se souvenir (il garde une braise de la lanterne de Tilo).
 
-## La règle du Nord (le pendant de « la Grise connaît vos noms »)
+## La règle du Nord
 
-**Le Givre prend ceux qui s’arrêtent.** Dans le Nord, le froid n’attaque pas : il attend. Celui qui reste immobile trop
-longtemps, loin d’un feu, commence à geler (de la tête aux pieds, doucement, sans douleur, comme un sommeil). Les
-caravaniers ne s’arrêtent jamais la nuit sans un feu, et chantent en marchant.
-- En jeu : la **lanterne de Tilo** (déjà dans le sac s’ils l’ont gardée) et des **braises** (objet) servent de feux de
-  camp : se reposer coûte une braise. Sans braise, se reposer est risqué (un dé, sinon un peu de givre : PV perdus).
-- C’est aussi la **laisse** du chapitre 1 : trop s’éloigner du camp, c’est le blizzard qui ramène au feu.
-- Le fil se referme à la fin : le Prince a gelé parce qu’il s’est arrêté, seul, il y a des siècles.
+**Le Givre prend ceux qui s’arrêtent.** Le froid n’attaque pas : il attend. Celui qui reste immobile trop longtemps,
+loin d’un feu, commence à geler, doucement, comme un sommeil. Les gens du Nord marchent en chantant et ne dorment
+jamais sans feu.
+- En jeu : des **braises** (objet du sac, achetées, trouvées, données) ; se reposer au feu de camp coûte une braise.
+  Sans braise, se reposer demande un dé, sinon le givre mord (quelques PV).
+- C’est la **laisse** de l’exploration : trop loin du feu, le blizzard ramène au camp.
+- Le fil se referme à la fin : le Roi a gelé son pays parce qu’il s’est arrêté de vivre après la Reine.
 
-## Les fils narratifs (mystères lancés, tirés, refermés)
+## La carte du monde (le Nord gelé)
+
+Chaque zone a son pivot, ses gens et ses digressions. Le groupe ne verra pas tout.
+
+1. **Gué-Blanc**, le dernier village avant le Nord : relais de la caravane, marché aux fourrures, forge, temple
+   des cloches. Départ.
+2. **La route de la caravane** : la forêt des **Bouleaux-Chantants** (le vent y joue de la musique), le **Lac Miroir**
+   (pêche sous la glace, reflets qui montrent autre chose), le camp de nuit.
+3. **Pierre-Givre**, un village de pêcheurs de glace sur pilotis : une halte, une fête des lanternes, un marché au troc.
+4. **La mine de sel abandonnée** (digression risquée) : des galeries cristallines, des Givrelins, un vieux secret.
+5. **Le col des Hurlevents** : le vent qui vole les voix, le pont de glace, la grotte des échos, Bourru le géant.
+6. **Le refuge des Sonneurs de cor** : moines bourrus et rieurs, la carte des étoiles. **Fin de la première séance.**
+7. **Le plateau des Aurores** : les aurores qui dansent, la vieille observatrice, le traîneau à voile.
+8. **Salinbourg**, la ville basse au pied de la citadelle : maisons de sel, places, marché noir des braises, l’auberge
+   du Hareng Gelé, la garde. **Le gros pivot du chapitre 3.** Fin de la deuxième séance possible.
+9. **La Citadelle de Sel** : la porte aux trois cristaux, les Gardiens de Sel, la salle des jouets, la bibliothèque de
+   givre, la serre gelée de la Reine, la tour.
+
+## Les intrigues
+
+1. **Le voleur de braises de la caravane** (chapitre 1, enquête douce) : chaque nuit, des braises disparaissent.
+   Trois suspects (le cuisinier grognon, Gaspard le clandestin, la fille de la caravanière). Indices à trouver
+   (traces, suie, poils). Le coupable : un **petit Givrelin affamé** qui se réchauffe avec. On le démasque ensemble
+   (mini-jeu : relier les indices aux suspects), et on l’adopte, ou on le libère.
+2. **Le secret de Sven Nuit-Blanche** (fil sur toute la campagne) : le guide aveugle connaît trop bien le chemin.
+   C’était le page de la Reine Aube. Il l’aimait comme une grand-mère, et il a toujours voulu revenir.
+3. **L’intendant Grisemine de Salinbourg** (chapitre 3) : il vend les braises à prix d’or et ne veut pas que la flamme
+   reparte (sans froid, plus de commerce). Il tend des pièges doux (fausse piste, porte verrouillée, garde soudoyée).
+   On le démasque avec des preuves (son registre, une braise volée), et la ville se retourne contre lui.
+4. **La dette de Gaspard** (secondaire) : il doit de l’argent à un marchand de sel de Pierre-Givre ; l’aider
+   (ou pas) change ce qu’il fera pour vous à la citadelle.
+
+## Les fils narratifs
 
 | Fil | Lancé | Tiré | Refermé |
 |---|---|---|---|
-| **La chanson du givre** : une comptine que les enfants du Nord chantent pour « ne pas s’arrêter » | Au camp, la fille de la caravanière la fredonne | Le guide aveugle en connaît un couplet de plus ; le vent du col la siffle | Le Prince la chantait enfant : la chanter devant lui le fait pleurer (et dégeler) |
-| **Les traces gelées** : des empreintes de pas d’enfant, figées en glace, qui vont vers le nord | Près du lac, la première nuit | Elles réapparaissent au col, toujours plus anciennes | Ce sont les pas du Prince, il y a des siècles : il s’est arrêté au sommet |
-| **La lueur dorée** au fond du sac : le Cœur de l’Aube (ou la lanterne de Tilo) chauffe quand on approche de la flamme | Dès le départ, elle tiédit | Elle brûle presque au pied de la citadelle | Elle guide jusqu’à la cage de cristal |
-| **Le guide aveugle** (Sven Nuit-Blanche) : il « voit » le froid | Il rejoint la caravane | Il refuse de passer le col la nuit | C’était l’ancien précepteur du Prince ; il l’attend depuis toujours |
+| **La chanson du givre**, la comptine pour « ne pas s’arrêter » | Nilla la chante au camp | Sven en sait un couplet ; le vent du col la siffle ; un livre de la bibliothèque | Le dernier couplet, chanté au Roi, le fait pleurer et dégeler |
+| **Les traces gelées**, des pas figés en glace vers le nord | Au Lac Miroir | Au col, puis dans la neige de Salinbourg | Ce sont les pas du Roi, revenu de Valombre avec la flamme |
+| **La lueur du Cœur de l’Aube** qui chauffe près de la flamme | Au départ, elle tiédit | Elle brûle au plateau des Aurores | Elle guide jusqu’à la cage de cristal |
+| **Le portrait de la Reine** | Une médaille trouvée au Lac Miroir | La vieille observatrice la reconnaît | Le portrait dans la tour : la même médaille |
+| **Le secret de Sven** | Il « voit » le froid | Il refuse le col de nuit ; il pleure à la serre | Il se présente au Roi : « Majesté, c’est moi, le petit page. » |
 
-## Les personnages
+## Les personnages (à caster pour les voix)
 
-- **Mère Halvarde**, la caravanière de sel (voix grave, rire franc) : le pivot du chapitre 1. Bourrue, généreuse.
-- **Nilla**, sa fille de 10 ans (voix vive) : chante la chanson du givre, veut tout voir. Compagne de Tilo par lettre ?
-- **Sven Nuit-Blanche**, le guide aveugle (voix douce, lente, un peu chantée) : sage, mystérieux.
-- **Bourru**, le géant des Hurlevents (voix énorme et triste) : un gardien de neige qui bloque le col parce qu’il a peur
-  qu’on se perde ; combat possible, ou on le calme (son écharpe perdue, une chanson, le louveteau qui le réchauffe).
-- **Les Gardiens de Sel** : des statues qui bougent quand on s’arrête de bouger (jeu de « 1, 2, 3, soleil » !).
-- **Le Prince de Sel** (voix d’enfant, lointaine, cristalline) : seul dans sa citadelle, entouré de jouets de sel.
-- **Retours** : Gaspard (passager clandestin dans une caisse de sel, pour se racheter), Pff (caché dans le sac),
-  le louveteau de braise (s’il existe : il réchauffe le groupe, ce qui compte avec la règle du Nord).
-  Les drapeaux de la campagne 1 ne passent pas d’une aventure à l’autre : on demande au départ, en une scène
-  (« Qui vous accompagne ? »), ou on les fait tous apparaître selon les choix de la campagne 2.
+- **Mère Halvarde**, la caravanière (voix grave, rire franc) : bourrue, généreuse, chef de la caravane.
+- **Nilla**, sa fille de 10 ans (voix vive) : chante la chanson du givre, veut tout voir.
+- **Sven Nuit-Blanche**, le guide aveugle (voix douce, lente) : sage, mystérieux, ancien page de la Reine.
+- **Torgal**, le cuisinier grognon de la caravane (voix bougonne) : un suspect, en fait au grand cœur.
+- **Bourru**, le géant des Hurlevents (voix énorme, triste) : il bloque le col parce qu’il a peur qu’on s’y perde.
+- **Frère Cornebrume**, chef des Sonneurs de cor (voix joviale) : gardien de la carte des étoiles.
+- **Mère Aurore**, la vieille observatrice du plateau (voix fêlée) : elle a connu la Reine enfant.
+- **Grisemine**, l’intendant de Salinbourg (voix mielleuse) : le profiteur du froid.
+- **Capitaine Brise**, de la garde de Salinbourg (voix franche) : on peut la gagner à notre cause.
+- **Le Roi de Sel** (voix de vieil homme, lente, cristalline) : triste, digne, perdu.
+- **Retours** : Gaspard (clandestin dans une caisse de sel), Pff (caché dans le sac), le louveteau de braise
+  (il réchauffe le groupe : précieux avec la règle du Nord). Une scène de départ demande qui vous accompagne
+  (les drapeaux d’une campagne ne passent pas à la suivante).
 
-## Chapitre 1 — La caravane de sel (~35 scènes, ~30 min)
+## Les mini-jeux et énigmes (jamais bloquants)
 
-**Pivot : le camp de la caravane**, la nuit, autour du grand feu (traîneaux, chiens, tentes de peau).
+Un mini-jeu est une **scène** : des pièces à glisser-déposer dans des cases. On peut se tromper, des indices arrivent
+après deux essais, et on peut toujours **abandonner** (avec un petit prix : du temps, une braise, un détour).
 
-- Arrivée : on rejoint la caravane au relais du Gué-Blanc, avec la carte d’Ossian. Mère Halvarde accepte, à une condition.
-- Explorer le camp : la tente de cuisine, les chiens de traîneau (un chiot qui s’échappe), la tente du guide,
-  les caisses de sel (Gaspard caché dedans), le lac gelé (pêche sous la glace, les traces gelées).
-- **Quêtes secondaires** (chacune rapporte quelque chose d’utile plus tard) :
-  - *Le chiot perdu* (Nilla) → un chien de traîneau ami : raccourci au chapitre 2.
-  - *La pêche sous la glace* → du poisson séché : de quoi amadouer Bourru.
-  - *Le passager clandestin* (Gaspard) → s’il est pardonné, il connaît un passage secret de la citadelle.
-  - *Le couplet perdu* (Sven) → le second couplet de la chanson du givre : la clé de la fin.
-- **Combat** : les Givrelins (cousins des brumelins, en glace), qui volent les braises du camp. Ou on les apaise.
-- Rappel (laisse) : le blizzard, la corne de la caravane. On peut désobéir : marcher seul dans la nuit blanche…
-  et tomber sur les traces gelées.
+1. **Le coffre aux runes** (caravane) : remettre 4 runes dans l’ordre des couplets de la chanson du givre.
+2. **Le voleur de braises** : relier chaque indice (poils blancs, suie, traces) au suspect qu’il accuse ou innocente.
+3. **La grotte des échos** (col) : refaire l’ordre des sons entendus (4 cloches).
+4. **La carte des étoiles** (refuge) : placer 3 constellations sur la carte pour trouver le chemin du plateau.
+5. **La porte aux trois cristaux** (citadelle) : poser chaque cristal sur la couleur de l’aurore qui lui correspond.
+6. **Le registre de Grisemine** : retrouver les trois lignes truquées (le prix des braises).
 
-## Chapitre 2 — Le col des Hurlevents (~30 scènes, ~25 min)
+## Les objets-trophées (ils « popent » à l’écran)
 
-- Le vent du col **vole les voix** : dans certaines scènes, on ne peut pas parler (les choix de parole sont grisés,
-  il faut des gestes, ou la musique du barde qui, elle, passe).
-- **Trois chemins** : le pont de glace (Agilité), la grotte des échos (une énigme à l’écho, jamais bloquante),
-  le sentier des chiens (si on a sauvé le chiot).
-- **Bourru le géant** : combat (gros monstre : coup balayé, souffle glacé annoncé), ou on le calme
-  (poisson, écharpe, chanson, le louveteau).
-- **Le refuge des sonneurs de cor** : fin de la première séance. On se repose, on se soigne, sauvegarde.
+Les objets qui comptent vraiment s’affichent en grand, comme un trophée gagné : la carte d’Ossian complétée,
+le second couplet, la plume de Bourru (passer le col), la carte des étoiles, les trois cristaux, le registre
+de Grisemine, la médaille de la Reine, la flamme de l’Aube. Les objets ordinaires (braises, potions) restent discrets.
 
-## Chapitre 3 — La Citadelle de Sel (~25 scènes, ~30 min)
+## Les chapitres
 
-- Entrer : par la grande porte (les Gardiens de Sel : « 1, 2, 3, soleil », il faut bouger quand ils regardent… à l’envers !),
-  ou par le passage de Gaspard.
-- Les salles : la salle des jouets de sel, la bibliothèque de givre (l’histoire du Prince), la tour.
-- **Le Prince de Sel** : trois façons de finir
-  1. Le combat contre son Gardien (le plus gros monstre du jeu, avec ses sorts) : il ne veut pas lâcher la flamme.
-  2. La parole : lui chanter les deux couplets de la chanson du givre.
-  3. L’amitié : lui offrir une vraie chaleur (le louveteau, une couverture de la caravane, l’inviter à la fête).
-- Fin : la flamme revient dans la Lanterne ; le Prince dégèle (c’était un enfant comme eux) et descend avec eux.
-  Grande fête à Combeloup, et une piste pour la campagne 3.
+### Chapitre 1 — La caravane de sel (~45 scènes, ~45 min)
+Gué-Blanc (départ, achats, qui vous accompagne), la route (Bouleaux-Chantants, Lac Miroir), le camp de nuit
+(pivot), Pierre-Givre (halte, fête des lanternes, dette de Gaspard), la mine abandonnée (digression).
+Intrigue : le voleur de braises. Combat : les Givrelins de la mine, ou le combat sur la glace du lac.
 
-## Ce qui sera nouveau à l’écran
+### Chapitre 2 — Le col des Hurlevents (~35 scènes, ~30 min)
+Le vent qui vole les voix (choix de parole indisponibles, la musique du barde passe), trois chemins
+(pont de glace, grotte des échos, sentier des chiens), Bourru le géant (combat ou on le calme), le refuge des
+Sonneurs (pivot, carte des étoiles). **Fin de séance.**
 
-- Le compteur de **braises** (objet du sac) et le repos au feu de camp.
-- Le **vent qui vole les voix** au col (choix de parole indisponibles, musique du barde qui passe).
-- Les **Gardiens de Sel** : un combat différent, où l’on gagne en ne restant pas immobile (à préciser).
+### Chapitre 3 — Salinbourg et la Citadelle (~50 scènes, ~45 min)
+Le plateau des Aurores (Mère Aurore, le traîneau à voile), Salinbourg (gros pivot : places, auberge, marché noir,
+garde, intendant), l’intrigue Grisemine, la porte aux trois cristaux, les Gardiens de Sel (ils bougent quand on
+s’arrête : la règle du Nord !), la serre gelée de la Reine, la tour et le Roi.
+**Trois fins** : le combat contre le Gardien de cristal (le plus gros monstre du jeu), la chanson complète,
+ou l’amitié (Sven se présente, on montre la médaille, on lui laisse une braise de la lanterne de Tilo).
 
-## Médias à prévoir (prompts dans l’atelier)
+## Ce qui sera nouveau dans le jeu
 
-~20 images (camp, lac, col, géant, refuge, citadelle, salles, Prince), 5-6 musiques (thème du Nord, caravane, col, citadelle,
-combat du géant, fête), ambiances (vent, feu, chiens, glace qui craque), bruitages. Voix : ~8 nouveaux personnages à caster.
+- Les **braises** et le repos au feu de camp ; la règle du Nord.
+- Le **vent qui vole les voix** au col.
+- Les **mini-jeux** en glisser-déposer (un nouveau type de scène).
+- Les **objets-trophées** qui apparaissent en grand.
+- Les **vrais boutons** partout, d’aspect magique et ancien (aussi dans la campagne 1).
 
-## À décider
+## Coût des voix
 
-1. La durée : deux séances de 45 minutes, coupées au refuge ?
-2. Le Prince de Sel : un enfant-roi seul (proposé), ou un vieux roi triste ?
-3. Le retour des compagnons de la campagne 1 : une scène de départ « Qui vous accompagne ? », ou on les fait apparaître ?
-4. Les Gardiens de Sel en « 1, 2, 3, soleil » : un mini-jeu à part, ou un combat avec une règle spéciale ?
+~600 répliques, environ 80 000 caractères ElevenLabs (le forfait Creator en donne 100 000 par mois) : à prévoir sur un mois.

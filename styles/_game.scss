@@ -370,17 +370,48 @@
 	width: 100%;
 	min-height: 60px;
 	padding: 12px 18px;
+	/* Une tablette de pierre gravée, cerclée de laiton : on sent qu'on peut appuyer dessus. */
+	position: relative;
 	border-radius: var(--radius-m);
-	border: 1px solid rgb(213 219 230 / 14%);
-	background: linear-gradient(180deg, var(--night-700), var(--night-800));
+	border: 1px solid rgb(205 184 139 / 35%);
+	background:
+		radial-gradient(120% 80% at 50% -20%, rgb(255 255 255 / 7%), transparent 60%),
+		linear-gradient(180deg, #232d44, var(--night-800));
+	color: var(--parchment-100);
 	text-align: left;
 	font-size: 1.1rem;
 	cursor: pointer;
-	transition: border-color 0.15s, transform 0.15s, background 0.15s;
+	box-shadow:
+		inset 0 1px 0 rgb(255 255 255 / 10%),
+		inset 0 -2px 0 rgb(0 0 0 / 30%),
+		0 3px 0 #070a12,
+		0 6px 14px rgb(0 0 0 / 35%);
+	transition: border-color 0.15s, transform 0.12s, box-shadow 0.12s, background 0.15s;
+
+	/* Au survol, la gravure s'allume (liseré doré). */
+	&::after {
+		content: '';
+		position: absolute;
+		inset: 3px;
+		border-radius: calc(var(--radius-m) - 3px);
+		border: 1px solid transparent;
+		pointer-events: none;
+		transition: border-color 0.2s, box-shadow 0.2s;
+	}
 
 	&:hover {
 		border-color: var(--ember-400);
-		transform: translateX(4px);
+		transform: translate(4px, -1px);
+
+		&::after {
+			border-color: rgb(246 194 127 / 60%);
+			box-shadow: 0 0 14px rgb(246 194 127 / 30%), inset 0 0 10px rgb(246 194 127 / 18%);
+		}
+	}
+
+	&:active {
+		transform: translate(4px, 2px);
+		box-shadow: inset 0 2px 5px rgb(0 0 0 / 40%), 0 1px 0 #070a12;
 	}
 
 	&__key {
