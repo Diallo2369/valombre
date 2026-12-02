@@ -436,7 +436,7 @@ export const ZONES: Record<string, Zone> = {
 	'gue-blanc': { id: 'gue-blanc', name: 'Gué-Blanc' },
 	route: { id: 'route', name: 'La route du Nord' },
 	camp: { id: 'camp', name: 'Le camp de la caravane' },
-	'abords-camp': { id: 'abords-camp', name: 'Autour du camp', leash: 2, leashUntil: 'nuit-finie', recalls: ['rappel-corne', 'rappel-blizzard'] },
+	'abords-camp': { id: 'abords-camp', name: 'Autour du camp', leash: 1, leashUntil: 'nuit-finie', recalls: ['rappel-corne', 'rappel-blizzard'] },
 	'pierre-givre': { id: 'pierre-givre', name: 'Pierre-Givre' },
 	mine: { id: 'mine', name: 'La mine de sel' },
 	col: { id: 'col', name: 'Le col des Hurlevents' },
