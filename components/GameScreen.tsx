@@ -31,6 +31,7 @@ import { LightLayer } from './LightLayer';
 import { DiveTransition } from './fx/DiveTransition';
 import { MediaView } from './MediaView';
 import { PartyPanel } from './PartyPanel';
+import { TrophyPopup } from './TrophyPopup';
 import { RollDialog, type RollRequest } from './RollDialog';
 
 interface Props {
@@ -87,6 +88,8 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 	const [game, setGame] = useState<Game>(initial);
 	const [narration, setNarration] = useState<{ who: string; text: string }[]>([]);
 	const [toasts, setToasts] = useState<Toast[]>([]);
+	/** Les objets-trophées gagnés, affichés en grand l'un après l'autre. */
+	const [trophies, setTrophies] = useState<string[]>([]);
 	const [pending, setPending] = useState<PendingRoll | null>(null);
 	const [panel, setPanel] = useState<Panel>(null);
 	/** Le tutoriel du combat est encore à faire : il se lance au prochain combat. */
@@ -279,6 +282,8 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 	const pushToasts = (events: GameEvent[]) => {
 		const fresh: Toast[] = [];
 		for (const e of events) if (e.kind === 'toast') fresh.push({ id: ++toastSeq, text: e.text, tone: e.tone });
+		const won = events.flatMap((e) => (e.kind === 'trophy' ? [e.itemId] : []));
+		if (won.length) setTrophies((t) => [...t, ...won]);
 		if (!fresh.length) return;
 		setToasts((t) => [...t, ...fresh].slice(-5));
 		for (const t of fresh) window.setTimeout(() => setToasts((all) => all.filter((x) => x.id !== t.id)), Math.max(6000, readMs(t.text) + 2000));
@@ -657,6 +662,10 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 					)}
 				</main>
 			</div>
+
+			{trophies[0] && campaign.items[trophies[0]] ? (
+				<TrophyPopup key={trophies[0]} item={campaign.items[trophies[0]]} media={media} onClose={() => setTrophies((t) => t.slice(1))} />
+			) : null}
 
 			<div className="toasts" aria-live="polite">
 				{toasts.map((t) => (

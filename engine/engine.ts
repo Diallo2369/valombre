@@ -186,7 +186,9 @@ export function applyEffects(campaign: Campaign, game: Game, effects: Effect[] |
 			const qty = e.qty ?? 1;
 			state.bag[e.addItem] = (state.bag[e.addItem] ?? 0) + qty;
 			const name = campaign.items[e.addItem]?.name ?? e.addItem;
-			events.push({ kind: 'toast', text: `Objet obtenu : ${name}${qty > 1 ? ` ×${qty}` : ''} → rangé dans le sac du groupe 🎒`, tone: 'good' });
+			// Un objet qui compte vraiment apparaît en grand (trophée) ; les autres, en bulle discrète.
+			if (campaign.items[e.addItem]?.trophy) events.push({ kind: 'trophy', itemId: e.addItem });
+			else events.push({ kind: 'toast', text: `Objet obtenu : ${name}${qty > 1 ? ` ×${qty}` : ''} → rangé dans le sac du groupe 🎒`, tone: 'good' });
 			events.push({ kind: 'sfx', id: 'sfx-objet' });
 			log(state, 'effect', `Objet obtenu : ${name}`);
 		} else if ('removeItem' in e) {

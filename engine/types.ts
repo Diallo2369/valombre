@@ -295,6 +295,11 @@ export interface Item {
 	description: string;
 	/** Objet consommable utilisable depuis le sac. */
 	use?: { label: string; heal: number; target: 'one' | 'all' };
+	/** Un objet qui compte vraiment : il apparaît en grand à l'écran, comme un trophée gagné. */
+	trophy?: boolean;
+	/** Son emblème (un emoji), et son image dans le catalogue des médias. */
+	icon?: string;
+	image?: string;
 }
 
 export interface Quest {
@@ -532,6 +537,8 @@ export interface Game {
 
 export type GameEvent =
 	| { kind: 'toast'; text: string; tone: 'good' | 'bad' | 'info' }
+	/** Un objet-trophée gagné : il apparaît en grand à l'écran. */
+	| { kind: 'trophy'; itemId: string }
 	| { kind: 'sfx'; id: string }
 	/** Phrase de résultat (après un dé) lue en tête de la scène suivante. */
 	| { kind: 'narration'; text: string; who?: string }
