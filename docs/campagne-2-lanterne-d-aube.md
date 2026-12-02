@@ -1,6 +1,7 @@
 # Campagne 2 — La Lanterne d’Aube (plan, version 2)
 
-Document de travail : le plan de la campagne avant et pendant l’écriture des scènes. Règles d’écriture : `conventions.md`.
+Document de travail : le plan de la campagne. **État (2026-12-02) : les trois chapitres sont écrits** (108 scènes,
+630 répliques, 6 mini-jeux), validés et simulés ; restent les médias (prompts dans l’atelier) et les voix. Règles d’écriture : `conventions.md`.
 
 ## Les attentes (retours après la campagne 1)
 

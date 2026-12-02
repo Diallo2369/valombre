@@ -75,6 +75,15 @@ déclaré dans `PLACES` (`bible.ts`). Quand on change de lieu, le Conteur encha�
 - **Un achat se raconte.** Qui paie (la bourse commune du groupe), ce qu’on obtient, où ça va (le sac du groupe),
   dans une petite scène dédiée.
 
+### Les mini-jeux (escape game) et les objets-trophées
+
+- Un **mini-jeu** est une scène avec `puzzle` (`PuzzleDef`) : des pièces à glisser-déposer dans des cases (ou toucher une
+  pièce puis une case), à résoudre **en groupe**. Après un essai raté, on sait combien sont à la bonne place, et un indice
+  (`hints`) se dévoile à chaque erreur. **Jamais bloquant** : `giveUp` propose toujours de laisser tomber, avec un petit
+  prix (un détour, une aide), et le scénario continue. La réponse se trouve dans le récit (une comptine, une inscription).
+- Un objet qui compte vraiment (`trophy: true`, avec un `icon`) **surgit en grand** à l’écran, comme un trophée gagné ;
+  les objets ordinaires (braises, potions) restent en bulle discrète.
+
 ### La liberté en laisse
 
 - Les zones autour du pivot ont une **laisse** : au bout de quelques scènes, un rappel ramène le groupe.
