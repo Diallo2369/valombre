@@ -97,6 +97,25 @@ export interface Outcome {
 	text?: string;
 }
 
+/**
+ * Un mini-jeu (façon escape game) : des pièces à glisser-déposer dans des cases, à résoudre en groupe.
+ * Jamais bloquant : après une erreur on sait combien sont bien placées, des indices arrivent, et on peut abandonner.
+ */
+export interface PuzzleDef {
+	title: string;
+	/** Ce qu'il faut faire, en une ou deux phrases (lu à l'écran). */
+	prompt: string;
+	pieces: { id: string; label: string; icon?: string }[];
+	slots: { id: string; label: string; icon?: string }[];
+	/** Case → pièce attendue. */
+	solution: Record<string, string>;
+	/** Indices dévoilés un à un, après chaque essai raté. */
+	hints?: string[];
+	success: Outcome;
+	/** Laisser tomber : toujours possible, avec un petit prix (un détour, une braise…). */
+	giveUp: { label: string; outcome: Outcome };
+}
+
 export interface CheckDef {
 	stat: StatKey;
 	difficulty: Difficulty;
@@ -234,6 +253,8 @@ export interface Scene {
 	lines: Line[];
 	onEnter?: Effect[];
 	choices?: Choice[];
+	/** Un mini-jeu à résoudre (il remplace les choix, qu'on peut garder en plus pour partir). */
+	puzzle?: PuzzleDef;
 	combat?: CombatDef;
 	ending?: { title: string; text: string; unlock?: string };
 	/**
@@ -524,6 +545,8 @@ export interface GameState {
 	firstVisit: boolean;
 	/** Empreintes des répliques déjà entendues : on ne relit pas automatiquement ce qui a été lu. */
 	heard?: string[];
+	/** Mini-jeux : nombre d'essais ratés par scène (pour dévoiler les indices). */
+	puzzleTries?: Record<string, number>;
 	/** Identifiant de la « manche » : change quand on recommence, pour qu'un vieil onglet ne l'écrase pas. */
 	run?: string;
 	log: LogEntry[];
@@ -539,6 +562,8 @@ export type GameEvent =
 	| { kind: 'toast'; text: string; tone: 'good' | 'bad' | 'info' }
 	/** Un objet-trophée gagné : il apparaît en grand à l'écran. */
 	| { kind: 'trophy'; itemId: string }
+	/** Un essai raté de mini-jeu : combien de pièces sont à la bonne place. */
+	| { kind: 'puzzle-wrong'; right: number; total: number }
 	| { kind: 'sfx'; id: string }
 	/** Phrase de résultat (après un dé) lue en tête de la scène suivante. */
 	| { kind: 'narration'; text: string; who?: string }

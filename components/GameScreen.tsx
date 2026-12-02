@@ -11,7 +11,9 @@ import {
 	takeChoice,
 	bardSong,
 	consumeItem,
+	giveUpPuzzle,
 	sceneChoices,
+	solvePuzzle,
 	visibleChoices,
 	visibleLines,
 } from '@/engine/engine';
@@ -31,6 +33,7 @@ import { LightLayer } from './LightLayer';
 import { DiveTransition } from './fx/DiveTransition';
 import { MediaView } from './MediaView';
 import { PartyPanel } from './PartyPanel';
+import { PuzzleBoard } from './PuzzleBoard';
 import { TrophyPopup } from './TrophyPopup';
 import { RollDialog, type RollRequest } from './RollDialog';
 
@@ -627,7 +630,28 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 								Retour au portail
 							</Link>
 						</section>
-					) : fighting ? null : (
+					) : fighting ? null : scene.puzzle ? (
+						// Un mini-jeu : on le résout en groupe (ou on laisse tomber) ; les choix éventuels restent dessous.
+						<>
+							<PuzzleBoard
+								key={scene.id}
+								puzzle={scene.puzzle}
+								tries={state.puzzleTries?.[scene.id] ?? 0}
+								lastWrong={step.events.find((e): e is Extract<GameEvent, { kind: 'puzzle-wrong' }> => e.kind === 'puzzle-wrong') ?? null}
+								onSubmit={(answer) => apply(solvePuzzle(campaign, game, answer))}
+								onGiveUp={() => apply(giveUpPuzzle(campaign, game))}
+							/>
+							{choices.length ? (
+								<div className="choices">
+									{choices.map(({ choice, index }) => (
+										<button key={index} type="button" className="choice" onClick={() => choose(index)}>
+											<span className="choice__label">{choice.label}</span>
+										</button>
+									))}
+								</div>
+							) : null}
+						</>
+					) : (
 						<section className="decide" aria-labelledby="decide-title">
 							<h2 id="decide-title" className="decide__title">
 								{/* On s'adresse à la table, sans nommer personne : « vous » à plusieurs, « toi » seul. */}

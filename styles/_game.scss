@@ -2784,3 +2784,202 @@
 		animation: none;
 	}
 }
+
+/* ---------- Mini-jeu (escape game) : une table de pierre, des cases gravées, des pièces qu'on soulève ---------- */
+.puzzle {
+	display: grid;
+	gap: 14px;
+	padding: 18px;
+	border-color: rgb(205 184 139 / 45%);
+	background:
+		radial-gradient(120% 70% at 50% 0%, rgb(255 210 122 / 8%), transparent 60%),
+		linear-gradient(180deg, #1c2438, var(--night-900));
+	animation: line-in 0.9s ease-out;
+
+	&__title {
+		margin: 0;
+		font-size: 1.3rem;
+		color: #ffe9b8;
+	}
+
+	&__prompt {
+		margin: 0;
+		line-height: 1.5;
+		color: var(--parchment-200);
+	}
+
+	&__slots {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+		gap: 10px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	/* Une case gravée dans la pierre. */
+	&__slot {
+		display: grid;
+		gap: 8px;
+		align-content: start;
+		min-height: 96px;
+		padding: 10px;
+		border-radius: var(--radius-m);
+		border: 2px dashed rgb(205 184 139 / 40%);
+		background: rgb(0 0 0 / 28%);
+		box-shadow: inset 0 3px 8px rgb(0 0 0 / 50%);
+		transition: border-color 0.15s, background 0.15s;
+
+		&.is-over {
+			border-color: #ffe28a;
+			background: rgb(255 226 138 / 12%);
+		}
+
+		&.is-filled {
+			border-style: solid;
+		}
+	}
+
+	&__slot-label {
+		font-family: var(--font-ui);
+		font-weight: 700;
+		font-size: 0.9rem;
+		color: var(--parchment-300);
+	}
+
+	&__slot-piece {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+	}
+
+	&__drop {
+		min-height: 44px;
+		border: 0;
+		border-radius: 10px;
+		background: rgb(255 255 255 / 4%);
+		color: var(--mist-400);
+		font: inherit;
+		cursor: pointer;
+
+		&:not(:disabled):hover,
+		&:not(:disabled):focus-visible {
+			background: rgb(255 226 138 / 14%);
+			color: #ffe9b8;
+			outline: none;
+		}
+
+		&:disabled {
+			cursor: default;
+		}
+	}
+
+	&__out {
+		width: 32px;
+		height: 32px;
+		border: 0;
+		border-radius: 50%;
+		background: rgb(255 255 255 / 8%);
+		color: var(--parchment-200);
+		cursor: pointer;
+	}
+
+	/* La réserve des pièces. */
+	&__tray {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 10px;
+		min-height: 56px;
+		padding: 10px;
+		border-radius: var(--radius-m);
+		background: rgb(255 255 255 / 3%);
+	}
+
+	&__empty {
+		margin: auto;
+		color: var(--mist-400);
+	}
+
+	/* Une pièce : un jeton de pierre claire qu'on soulève. */
+	&__piece {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		min-height: 48px;
+		padding: 8px 14px;
+		border: 1px solid #ffd9a0;
+		border-radius: 12px;
+		background: linear-gradient(180deg, #f3e4c2, #d6bf8f);
+		color: var(--ink-900);
+		font-family: var(--font-ui);
+		font-weight: 700;
+		cursor: grab;
+		touch-action: none;
+		user-select: none;
+		box-shadow: inset 0 1px 0 rgb(255 255 255 / 70%), 0 3px 0 #7a5a2a, 0 6px 12px rgb(0 0 0 / 40%);
+		transition: transform 0.12s, box-shadow 0.12s;
+
+		&:hover {
+			transform: translateY(-2px);
+		}
+
+		&.is-selected {
+			box-shadow: inset 0 1px 0 rgb(255 255 255 / 70%), 0 0 0 3px #ffe28a, 0 0 18px rgb(255 226 138 / 70%), 0 3px 0 #7a5a2a;
+		}
+
+		/* En vol : elle suit le doigt, soulevée. */
+		&.is-dragging {
+			position: fixed;
+			left: var(--x);
+			top: var(--y);
+			z-index: 80;
+			translate: -50% -50%;
+			scale: 1.08;
+			opacity: 0.9;
+			cursor: grabbing;
+			pointer-events: none;
+			box-shadow: 0 14px 28px rgb(0 0 0 / 55%);
+		}
+	}
+
+	&__icon {
+		font-size: 1.4em;
+	}
+
+	&__feedback {
+		display: grid;
+		gap: 6px;
+	}
+
+	&__wrong {
+		margin: 0;
+		color: #ffb7a8;
+	}
+
+	&__hint {
+		margin: 0;
+		padding: 8px 12px;
+		border-radius: 10px;
+		background: rgb(255 226 138 / 10%);
+		color: #ffe9b8;
+	}
+
+	&__actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 10px;
+	}
+
+	&__giveup {
+		margin-left: auto;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.puzzle,
+	.puzzle__piece {
+		animation: none;
+		transition: none;
+	}
+}

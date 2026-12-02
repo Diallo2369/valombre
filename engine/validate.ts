@@ -57,7 +57,22 @@ export function validateCampaign(campaign: Campaign, common: MediaAsset[]): stri
 		}
 		const choices = s.choices ?? [];
 		if (s.next) need(sceneIds.has(s.next), `${w} : lieu « autour » inconnu « ${s.next} »`);
-		if (!s.combat && !s.ending) {
+		if (s.puzzle) {
+			const pz = s.puzzle;
+			const pieces = new Set(pz.pieces.map((p) => p.id));
+			const slots = new Set(pz.slots.map((p) => p.id));
+			for (const [slot, piece] of Object.entries(pz.solution)) {
+				need(slots.has(slot), `${w} : mini-jeu, case inconnue « ${slot} »`);
+				need(pieces.has(piece), `${w} : mini-jeu, pièce inconnue « ${piece} »`);
+			}
+			need(Object.keys(pz.solution).length === slots.size, `${w} : mini-jeu, chaque case doit avoir sa pièce`);
+			for (const o of [pz.success, pz.giveUp.outcome]) {
+				checkTo(w, o.to);
+				checkEffects(w, o.effects);
+				reached.add(o.to);
+			}
+		}
+		if (!s.combat && !s.ending && !s.puzzle) {
 			const total = sceneChoices(campaign, s).length;
 			need(total > 0, `${w} : aucune sortie (ni choix, ni combat, ni fin)`);
 			need(total === 0 || total >= 2, `${w} : un seul choix possible (il en faut toujours au moins deux)`);
@@ -138,6 +153,8 @@ export function deadFlags(campaign: Campaign): string[] {
 			effects(c.check?.success.effects);
 			effects(c.check?.failure.effects);
 		}
+		effects(s.puzzle?.success.effects);
+		effects(s.puzzle?.giveUp.outcome.effects);
 		if (s.combat) for (const o of [s.combat.victory, s.combat.defeat, s.combat.talk?.outcome, s.combat.flee?.outcome]) effects(o?.effects);
 	}
 	return [...set].filter((f) => !used.has(f)).sort();

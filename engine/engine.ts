@@ -439,6 +439,44 @@ export function resolveCheck(
 	return enterScene(campaign, work, outcome.to, events);
 }
 
+/** Mini-jeu : le groupe propose une solution (case → pièce). Juste : la suite ; sinon, on sait combien sont bien placées. */
+export function solvePuzzle(campaign: Campaign, game: Game, answer: Record<string, string>): StepResult {
+	const scene = getScene(campaign, game.state.sceneId);
+	const pz = scene.puzzle;
+	if (!pz) throw new Error('Pas de mini-jeu ici');
+	const events: GameEvent[] = [];
+	const work: Game = { state: clone(game.state), party: clone(game.party) };
+	const slots = Object.keys(pz.solution);
+	const right = slots.filter((k) => answer[k] === pz.solution[k]).length;
+	if (right === slots.length) {
+		events.push({ kind: 'sfx', id: 'sfx-succes' });
+		log(work.state, 'effect', `${pz.title} : résolu !`);
+		if (pz.success.text) events.push({ kind: 'narration', text: pz.success.text });
+		applyEffects(campaign, work, pz.success.effects, events);
+		nextSpokes(work);
+		return enterScene(campaign, work, pz.success.to, events);
+	}
+	work.state.puzzleTries = { ...work.state.puzzleTries, [scene.id]: (work.state.puzzleTries?.[scene.id] ?? 0) + 1 };
+	events.push({ kind: 'sfx', id: 'sfx-echec' });
+	events.push({ kind: 'puzzle-wrong', right, total: slots.length });
+	log(work.state, 'effect', `${pz.title} : ${right} sur ${slots.length} à la bonne place.`);
+	return { ...work, events };
+}
+
+/** Mini-jeu : on laisse tomber (jamais bloquant). */
+export function giveUpPuzzle(campaign: Campaign, game: Game): StepResult {
+	const scene = getScene(campaign, game.state.sceneId);
+	const pz = scene.puzzle;
+	if (!pz) throw new Error('Pas de mini-jeu ici');
+	const events: GameEvent[] = [];
+	const work: Game = { state: clone(game.state), party: clone(game.party) };
+	log(work.state, 'effect', `${pz.title} : abandonné.`);
+	if (pz.giveUp.outcome.text) events.push({ kind: 'narration', text: pz.giveUp.outcome.text });
+	applyEffects(campaign, work, pz.giveUp.outcome.effects, events);
+	nextSpokes(work);
+	return enterScene(campaign, work, pz.giveUp.outcome.to, events);
+}
+
 function spendPower(game: Game, characterId: string) {
 	const c = game.party.find((h) => h.id === characterId);
 	if (c) c.powerReady = false;
