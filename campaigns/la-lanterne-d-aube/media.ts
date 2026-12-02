@@ -74,6 +74,26 @@ export const MEDIA: MediaAsset[] = [
 	img('img-pied-col', 'Le pied du col', 'Au pied d’une montagne immense dont le sommet se perd dans les nuages, une gorge étroite s’enfonce entre deux falaises noires couvertes de glace : le col des Hurlevents. Une caravane de traîneaux fait demi-tour au loin. Quelques aventuriers et un vieil homme à canne regardent la montagne. Vent, neige soufflée, grandeur.'),
 
 	/* ================================================================ */
+	/* Chapitre 2 — Le col des Hurlevents                                */
+	/* ================================================================ */
+	img('img-col-gorge', 'L’entrée du col', 'Une gorge étroite entre deux falaises de glace noire, où le vent souffle des tourbillons de neige. Trois chemins : un pont de glace au-dessus d’un gouffre bleu, l’entrée d’une grotte, une petite piste entre les rochers. Une ligne de pas gelés monte vers le sommet. Petits aventuriers et vieil homme à canne, minuscules dans le paysage.'),
+	img('img-pont-glace', 'Le pont de glace', 'Un pont de glace pure, étroit comme une planche, au-dessus d’un gouffre bleu sans fond. Rafales de neige. Un vieil homme aveugle le traverse avec sa canne, tranquille. Tout en bas, une fleur bleue lumineuse prise dans un glaçon. Vertige, beauté.'),
+	img('img-grotte-echos', 'La grotte des échos', 'Une grotte de glace bleue aux parois lisses comme du verre, où des ondes sonores visibles rebondissent en cercles lumineux. Au fond, une porte de glace gravée de quatre dessins : une goutte, un nuage d’orage, une spirale de vent, une petite cloche. Mystère musical.'),
+	img('img-grotte-fond', 'Le rire de la Reine', 'Une petite salle de glace bleue où flottent des notes et des reflets dorés, comme l’écho visible d’un rire de femme. Un vieil homme aveugle écoute, le visage levé, des larmes gelées en perles sur ses joues. Dans un coin, de vieux sacs de voyageurs. Émotion douce, merveilleuse.'),
+	img('img-sentier-chiens', 'Le sentier des chiens', 'Une petite piste entre des rochers, à l’abri du vent, qu’un chiot noir aux grandes oreilles suit la truffe au sol. Tout en bas, sur une crête, un géant de neige assis, de dos, qui regarde le chemin. Lumière du matin.'),
+	img('img-col-haut', 'Le haut du col', 'Un chemin qui grimpe entre deux murs de glace, sous un ciel blanc. Des aventuriers emmitouflés communiquent par gestes dans le vent qui emporte tout. Devant eux, une énorme masse de neige qui commence à se lever : la tête d’un géant.'),
+	img('img-bourru', 'Bourru le géant', 'Un géant fait de neige tassée, haut comme un sapin, au visage doux et triste, gros nez, yeux comme deux pierres bleues, immense écharpe tricotée, des mains grandes comme des traîneaux. Il bloque un col de montagne, devant de petits aventuriers. Impressionnant mais pas effrayant : on sent sa tristesse.'),
+	img('img-bourru-ami', 'Le gardien du col', 'Le même géant de neige accroupi, souriant, qui renifle un vieil homme aveugle avec tendresse. Des aventuriers à ses pieds, l’un d’eux serre sa jambe dans ses bras. Il tend une écharpe immense et un cristal rose qui brille. Chaleur, émotion, retrouvailles.'),
+	img('img-col-sommet', 'Le sommet du col', 'Le sommet d’un col de montagne : d’un côté, le chemin parcouru ; de l’autre, une vallée blanche immense jusqu’à l’horizon. Des pas gelés serrés, tournés vers le sud, comme quelqu’un resté longtemps immobile. Au loin, une tour trapue qui fume. Grand ciel, vent calmé.'),
+	img('img-refuge', 'Le refuge des Sonneurs', 'Une tour de pierre trapue au milieu de la neige, fumée qui monte de la cheminée, grands cors de cuivre aux fenêtres. Un moine énorme à la barbe rousse ouvre grand la porte et les bras, lumière chaude qui déborde dans la neige bleue du soir.'),
+	img('img-refuge-salle', 'La grande salle du refuge', 'Une grande salle ronde de pierre avec une cheminée au milieu où rôtissent des pommes de terre. Des cors de toutes tailles pendent aux murs. Des moines joviaux mangent, rient et jouent aux dés. Chaleur dorée, ambiance de fête simple.'),
+	img('img-sven-feu', 'Le récit de Sven', 'Un vieil homme aveugle assis au coin d’un feu, qui raconte, les mains ouvertes. Dans la fumée du feu apparaissent, comme un souvenir, une reine souriante qui porte un petit garçon sur ses épaules. Des enfants aventuriers écoutent, émus.'),
+	img('img-cornebrume', 'Frère Cornebrume', 'Un moine jovial énorme à la barbe rousse, joues comme des pommes, un grand cor de cuivre à l’épaule, qui rit en tenant une louche. Derrière lui, des étagères de cartes roulées et de pots de miel.'),
+	img('img-carte-etoiles', 'La carte des étoiles', 'En haut d’une tour, sur une table de bois, une grande carte du ciel peinte sur une peau tannée, avec des constellations dorées. Trois étoiles effacées, et trois jetons de cuivre gravés : une lanterne, une danseuse, un chien. Lumière de bougie, ciel étoilé par la fenêtre.'),
+	img('img-refuge-tour', 'La tour des cors', 'Du haut d’une tour, la vue sur une vallée blanche immense au crépuscule. Dans le ciel, des aurores vertes et roses ondulent comme une robe de danseuse. Tout au loin, un point blanc brillant sur une montagne : une citadelle. Émerveillement, appel du lointain.'),
+	img('img-refuge-nuit', 'La nuit au refuge', 'La nuit, une tour de pierre dans la neige, fenêtres dorées, fumée, et des cors qui dépassent du toit. Au-dessus, un ciel rempli d’étoiles et d’aurores. Paix, repos, la fin d’une étape.'),
+
+	/* ================================================================ */
 	/* Portraits                                                         */
 	/* ================================================================ */
 	portrait('portrait-halvarde', 'Mère Halvarde', 'Une grande femme d’une soixantaine d’années, joues rouges, longue tresse grise sur l’épaule, manteau de fourrure épais, sourire franc, regard bourru et bienveillant de cheffe de caravane.'),
@@ -108,6 +128,13 @@ export const MEDIA: MediaAsset[] = [
 	mus('mus-mine', 'La mine qui chante', 'Pièce mystérieuse : verres chantants, cristallophone, échos, gouttes d’eau musicales, pad grave. Merveilleux et un peu inquiétant. 70 BPM, 2 min, boucle.'),
 	mus('mus-combat-nord', 'Combat dans le Nord', 'Musique de combat entraînante pour enfants : percussions celtiques, cordes rapides, cor héroïque, clochettes glacées. Épique sans être effrayante. 130 BPM, 2 min, boucle.'),
 
+	mus('mus-col', 'Le col des Hurlevents', 'Musique de montagne tendue et grandiose : cordes graves, vent orchestral (flûtes en souffle), percussions sourdes comme des pas de géant, chœur lointain. Effort, vertige. 80 BPM, 2 min, boucle.'),
+	mus('mus-grotte', 'La grotte des échos', 'Pièce mystérieuse faite d’échos : notes de harpe et de cristallophone répétées en écho, gouttes musicales, pad très doux. Énigme, attente. 70 BPM, 2 min, boucle.'),
+	mus('mus-reine', 'Le rire de la Reine', 'Thème de la Reine Aube : une valse lente et lumineuse, violon solo et harpe, la mélodie de la chanson du givre en majeur, très tendre. Nostalgie heureuse, émotion. 3/4, 1 min 30, boucle.'),
+	mus('mus-bourru', 'Bourru le géant', 'Thème du géant : tuba et contrebasse lents et pesants, mais une mélodie tendre au cor, un peu maladroite. Grand, triste et attachant. 60 BPM, 1 min 30, boucle.'),
+	mus('mus-refuge', 'Le refuge des Sonneurs', 'Musique de refuge chaleureuse : cors joyeux, violon, tambourin, rires. Bon vivant, réconfortant, un peu farceur. 100 BPM, 2 min, boucle.'),
+	mus('mus-etoiles', 'Les étoiles', 'Pièce céleste : célesta, harpe, cordes en harmoniques, chœur doux sans paroles. Infini, émerveillement, calme. 60 BPM, 2 min, boucle.'),
+
 	/* ================================================================ */
 	/* Ambiances                                                         */
 	/* ================================================================ */
@@ -124,6 +151,10 @@ export const MEDIA: MediaAsset[] = [
 	amb('amb-blizzard', 'Le blizzard', 'Tempête de neige : vent qui hurle, rafales violentes, neige qui fouette, puis accalmies. Boucle 1 min.'),
 	amb('amb-village-pilotis', 'Village sur pilotis', 'Passerelles de bois qui grincent, glace qui craque sous le village, pêcheurs qui remontent des filets, rires, lanternes qui claquent au vent. Boucle 1 min.'),
 	amb('amb-fete-nord', 'La fête des lanternes', 'Foule en fête sur la glace, rires, papier des lanternes qui froisse, chants lointains, applaudissements. Boucle 1 min.'),
+	amb('amb-hurlevent', 'Le vent qui hurle', 'Vent très fort qui hurle dans une gorge de montagne, rafales qui sifflent, neige soufflée, grondements lointains. Boucle 1 min.'),
+	amb('amb-grotte-echos', 'La grotte des échos', 'Grotte de glace : gouttes qui résonnent en écho, souffle étouffé du vent dehors, petits tintements cristallins. Boucle 1 min.'),
+	amb('amb-refuge', 'Le refuge', 'Grande salle de pierre : feu qui crépite, dés qui roulent, rires de moines, cuillères dans les bols, vent dehors. Boucle 1 min.'),
+	amb('amb-tour-vent', 'Le haut de la tour', 'Haut d’une tour : vent qui chante dans des cors de cuivre, bois qui craque, nuit calme. Boucle 1 min.'),
 	amb('amb-mine', 'La mine de sel', 'Galerie souterraine : gouttes d’eau, échos, cristaux qui chantent doucement quand l’air passe, petits sifflements lointains. Boucle 1 min.'),
 ];
 

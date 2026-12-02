@@ -420,6 +420,17 @@ export const PLACES: Record<string, Place> = {
 		arrive: { '*': 'Vous rejoignez la foule au bout du ponton, où l’on prépare la fête des lanternes.' },
 	},
 	'pied-col': { name: 'Le pied du col' },
+	/* ---- Chapitre 2 : le col ---- */
+	'col-gorge': { name: 'L’entrée du col', arrive: { '*': 'Vous revenez à l’entrée du col, là où les trois chemins se séparent. Le vent hurle de plus belle.' } },
+	pont: { name: 'Le pont de glace', arrive: { '*': 'Vous avancez jusqu’au bord du gouffre, là où commence le pont de glace.' } },
+	grotte: { name: 'La grotte des échos', arrive: { '*': 'Vous entrez dans la grotte. Le vent se tait d’un coup derrière vous.' } },
+	'grotte-fond': { name: 'Le fond de la grotte', arrive: { '*': 'Vous passez la porte de glace fendue et entrez dans une petite salle bleue.' } },
+	'sentier-chiens': { name: 'Le sentier des chiens', arrive: { '*': 'Vous suivez Brindille sur la petite piste, entre les rochers, à l’abri du vent.' } },
+	'col-haut': { name: 'Le haut du col', arrive: { '*': 'Le chemin continue de grimper entre deux murs de glace.' } },
+	crete: { name: 'La crête de Bourru', arrive: { '*': 'Vous arrivez sur la crête, là où le géant garde le passage.' } },
+	sommet: { name: 'Le sommet du col', arrive: { '*': 'Vous grimpez les derniers mètres jusqu’au sommet du col.' } },
+	'refuge-salle': { name: 'La grande salle du refuge', arrive: { '*': 'Vous redescendez dans la grande salle ronde du refuge, où ronfle la cheminée.' } },
+	'refuge-tour': { name: 'La tour des cors', arrive: { '*': 'Vous grimpez l’escalier en colimaçon jusqu’en haut de la tour, où le vent fait chanter les cors.' } },
 	/* ---- La mine ---- */
 	'mine-entree': { name: 'L’entrée de la mine' },
 	'mine-galerie': {

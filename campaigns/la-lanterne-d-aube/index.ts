@@ -1,17 +1,18 @@
 import type { Campaign, Scene } from '@/engine/types';
 import { CHAPTERS, ITEMS, NPCS, PLACES, QUESTS, TRANSITIONS, ZONES } from './bible';
 import { CH1 } from './ch1';
+import { CH2 } from './ch2';
 import { LIGHTS, MEDIA } from './media';
 import { COMMON_STYLE } from '../commun/media';
 
 /**
- * CAMPAGNE 2 — La Lanterne d'Aube (en cours d'écriture : chapitre 1 écrit, chapitres 2 et 3 à venir).
+ * CAMPAGNE 2 — La Lanterne d'Aube (en cours d'écriture : chapitres 1 et 2 écrits, chapitre 3 à venir).
  * Plan complet : docs/campagne-2-lanterne-d-aube.md. Débloquée en finissant « Les Brumes de Valombre », ou avec le code.
  * `playable` passera à true quand les trois chapitres seront écrits ; en attendant, on la teste depuis l'atelier.
  */
 
 const scenes: Record<string, Scene> = {};
-for (const scene of [...CH1]) {
+for (const scene of [...CH1, ...CH2]) {
 	if (scenes[scene.id]) throw new Error(`Scène en double : ${scene.id}`);
 	scenes[scene.id] = scene;
 }

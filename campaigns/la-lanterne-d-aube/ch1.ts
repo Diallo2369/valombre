@@ -1277,19 +1277,9 @@ export const CH1: Scene[] = [
 		],
 		onEnter: [{ setFlag: 'ch2' }, { setFlag: 'brindille-suit', if: [{ flag: 'chiot-sauve' }] }],
 		choices: [
-			{ label: '⭐ Entrer dans le col des Hurlevents', to: 'suite-col' },
-			{ label: 'Faire un dernier signe à la caravane', to: 'suite-col', text: 'Vous agitez les bras jusqu’à ce que la caravane ne soit plus qu’un point sur la neige. Nilla agite son bonnet gris jusqu’au bout.', effects: [{ xp: 1 }] },
+			{ label: '⭐ Entrer dans le col des Hurlevents', to: 'col-entree' },
+			{ label: 'Faire un dernier signe à la caravane', to: 'col-entree', text: 'Vous agitez les bras jusqu’à ce que la caravane ne soit plus qu’un point sur la neige. Nilla agite son bonnet gris jusqu’au bout.', effects: [{ xp: 1 }] },
 		],
 	},
-	{
-		id: 'suite-col',
-		place: 'pied-col',
-		title: 'À suivre…',
-		chapter: 1,
-		zone: 'pierre-givre',
-		media: { image: 'img-pied-col', music: 'mus-theme-nord', ambience: 'amb-vent-neige' },
-		note: 'Fin provisoire du chapitre 1, en attendant le chapitre 2.',
-		lines: [{ who: 'narrateur', text: 'Le vent du col se met à hurler. La suite de l’aventure est en cours d’écriture…' }],
-		ending: { title: 'Fin du chapitre 1', text: 'La caravane vous a menés jusqu’au pied du col des Hurlevents. Le chapitre 2 arrive bientôt.' },
-	},
+
 ];
