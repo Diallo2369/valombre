@@ -478,216 +478,239 @@
 }
 
 /*
- * Les compétences du combat : de vrais boutons de sort, comme les boutons du jeu (.btn).
- * Bronze bombé pour les attaques, pierre cerclée de laiton pour le reste ; une rune verte pour les grands pouvoirs.
- * Au survol, le liseré s'allume ; au clic, le bouton s'enfonce sur son ombre.
+ * Les compétences du combat : des boutons de jeu vidéo d'aujourd'hui.
+ * Une carte sombre et translucide, une gemme d'icône colorée par famille (attaque braise, soutien bleu glacier,
+ * grand pouvoir violet et or), une police ronde et franche, des pastilles courtes. Lueur au survol, pression au clic.
  */
-.choice--skill {
-	--skill-face: linear-gradient(180deg, #2f3a57 0%, #1d263a 55%, #151c2b 100%);
-	--skill-edge: #070a12;
-	--skill-glow: 246 194 127;
-	--skill-ring: rgb(205 184 139 / 55%);
+.skills {
+	display: grid;
+	gap: 10px;
+}
 
-	align-items: flex-start;
-	gap: 6px 12px;
-	padding: 12px 14px 14px;
-	border-radius: 14px;
-	border: 1px solid rgb(205 184 139 / 50%);
-	background: var(--skill-face);
-	text-shadow: 0 1px 2px rgb(0 0 0 / 70%);
+.skill {
+	--accent: 255 154 74;
+	--accent-2: 255 99 64;
+
+	position: relative;
+	display: grid;
+	grid-template-columns: 52px 1fr;
+	grid-template-areas:
+		'gem name'
+		'gem desc'
+		'meta meta';
+	align-items: center;
+	gap: 2px 12px;
+	width: 100%;
+	padding: 10px 12px 10px 10px;
+	border: 1px solid rgb(var(--accent) / 35%);
+	border-radius: 16px;
+	background:
+		radial-gradient(140% 120% at 0% 0%, rgb(var(--accent) / 16%), transparent 55%),
+		linear-gradient(180deg, rgb(28 34 52 / 92%), rgb(16 20 32 / 96%));
+	color: #f3f1ea;
+	text-align: left;
+	font-family: var(--font-game);
+	cursor: pointer;
+	isolation: isolate;
+	overflow: hidden;
 	box-shadow:
-		inset 0 1px 0 rgb(255 255 255 / 16%),
-		inset 0 -3px 0 rgb(0 0 0 / 30%),
-		0 0 0 2px rgb(13 17 27 / 90%),
-		0 0 0 3px var(--skill-ring),
-		0 4px 0 var(--skill-edge),
-		0 8px 14px rgb(0 0 0 / 45%);
+		inset 0 1px 0 rgb(255 255 255 / 8%),
+		0 6px 18px rgb(0 0 0 / 35%);
+	transition: transform 0.14s cubic-bezier(0.3, 0.7, 0.4, 1.4), border-color 0.18s, box-shadow 0.18s;
 
-	&::after {
-		border-radius: 11px;
+	/* Un reflet qui balaie la carte au survol. */
+	&::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 9%) 50%, transparent 65%);
+		transform: translateX(-120%);
+		transition: transform 0.6s ease;
+		pointer-events: none;
 	}
 
-	.choice__label {
-		display: flex;
-		align-items: center;
-		gap: 10px;
-		min-width: 0;
-		flex-basis: 100%;
-		font-family: var(--font-title);
-		font-weight: 700;
-		font-size: 1.08rem;
-		line-height: 1.15;
-	}
-
-	/* L'icône dans un médaillon de laiton serti. */
-	.choice__icon {
-		display: grid;
-		place-items: center;
-		flex: none;
-		width: 38px;
-		height: 38px;
-		border-radius: 50%;
-		font-size: 1.25rem;
-		text-shadow: none;
-		background: radial-gradient(circle at 35% 30%, #3a4666, #111726 75%);
-		box-shadow:
-			inset 0 0 0 2px #c9a15e,
-			inset 0 0 0 3px rgb(0 0 0 / 50%),
-			inset 0 2px 6px rgb(0 0 0 / 60%),
-			0 1px 0 rgb(255 255 255 / 15%);
-		transition: box-shadow 0.2s, transform 0.2s;
-	}
-
-	.choice__desc {
-		flex-basis: 100%;
-	}
-
-	.choice__tag {
-		background: rgb(0 0 0 / 28%);
-		box-shadow: inset 0 1px 2px rgb(0 0 0 / 40%);
-	}
-
-	&:hover {
+	&:hover:not(:disabled) {
 		transform: translateY(-2px);
-		border-color: rgb(var(--skill-glow) / 90%);
+		border-color: rgb(var(--accent) / 85%);
+		box-shadow:
+			inset 0 1px 0 rgb(255 255 255 / 12%),
+			0 0 0 1px rgb(var(--accent) / 35%),
+			0 8px 26px rgb(var(--accent) / 28%);
 
-		&::after {
-			border-color: rgb(var(--skill-glow) / 85%);
-			box-shadow: 0 0 14px rgb(var(--skill-glow) / 50%), inset 0 0 10px rgb(var(--skill-glow) / 30%);
+		&::before {
+			transform: translateX(120%);
 		}
 
-		.choice__icon {
-			transform: scale(1.06);
+		.skill__gem {
+			transform: scale(1.08) rotate(-4deg);
 			box-shadow:
-				inset 0 0 0 2px #f6c27f,
-				inset 0 0 0 3px rgb(0 0 0 / 50%),
-				inset 0 2px 6px rgb(0 0 0 / 60%),
-				0 0 12px rgb(var(--skill-glow) / 65%);
+				inset 0 2px 0 rgb(255 255 255 / 45%),
+				inset 0 -4px 8px rgb(0 0 0 / 30%),
+				0 0 18px rgb(var(--accent) / 70%);
 		}
 	}
 
-	&:active {
-		transform: translateY(3px);
-		box-shadow:
-			inset 0 2px 5px rgb(0 0 0 / 45%),
-			0 0 0 2px rgb(13 17 27 / 90%),
-			0 0 0 3px var(--skill-ring),
-			0 1px 0 var(--skill-edge),
-			0 2px 6px rgb(0 0 0 / 40%);
+	&:active:not(:disabled) {
+		transform: translateY(0) scale(0.97);
+		transition-duration: 0.05s;
 	}
 
 	&:focus-visible {
-		outline: none;
+		outline: 3px solid rgb(var(--accent) / 95%);
+		outline-offset: 3px;
+	}
+
+	/* La gemme : un carré arrondi, bombé et brillant, de la couleur de la famille. */
+	&__gem {
+		grid-area: gem;
+		display: grid;
+		place-items: center;
+		width: 52px;
+		height: 52px;
+		border-radius: 14px;
+		font-size: 1.6rem;
+		line-height: 1;
+		background:
+			radial-gradient(circle at 30% 22%, rgb(255 255 255 / 55%), transparent 38%),
+			linear-gradient(150deg, rgb(var(--accent)), rgb(var(--accent-2)) 70%, rgb(0 0 0 / 40%));
 		box-shadow:
-			0 0 0 3px var(--night-900),
-			0 0 0 6px var(--ember-300),
-			0 4px 0 var(--skill-edge);
+			inset 0 2px 0 rgb(255 255 255 / 40%),
+			inset 0 -4px 8px rgb(0 0 0 / 30%),
+			0 4px 10px rgb(var(--accent) / 30%);
+		filter: drop-shadow(0 1px 0 rgb(0 0 0 / 30%));
+		transition: transform 0.18s cubic-bezier(0.3, 0.7, 0.4, 1.4), box-shadow 0.18s;
 	}
 
-	/* Les attaques : le bronze bombé du bouton principal. */
-	&.choice--strike {
-		--skill-face: linear-gradient(180deg, #f2a95a 0%, #d9823a 48%, #a85b25 100%);
-		--skill-edge: #6b3513;
-		border-color: #ffd9a0;
-		color: var(--ink-900);
-		text-shadow: 0 1px 0 rgb(255 235 200 / 55%);
-		box-shadow:
-			inset 0 1px 0 rgb(255 245 225 / 70%),
-			inset 0 -3px 0 rgb(0 0 0 / 18%),
-			0 0 0 2px rgb(13 17 27 / 90%),
-			0 0 0 3px var(--skill-ring),
-			0 4px 0 var(--skill-edge),
-			0 8px 14px rgb(0 0 0 / 45%);
-
-		.choice__desc {
-			color: #3b2210;
-		}
-
-		.choice__tag {
-			background: rgb(60 25 5 / 22%);
-			color: #2a1606;
-			box-shadow: inset 0 1px 2px rgb(60 25 5 / 30%);
-		}
-
-		&:hover {
-			filter: brightness(1.06);
-		}
+	&__name {
+		grid-area: name;
+		align-self: end;
+		font-size: 1.08rem;
+		font-weight: 900;
+		letter-spacing: 0.01em;
+		line-height: 1.15;
 	}
 
-	/* Les grands pouvoirs (une fois tous les N tours) : une rune verte qui respire. */
-	&.choice--power {
-		--skill-glow: 140 220 160;
-		--skill-ring: rgb(127 200 145 / 75%);
+	&__desc {
+		grid-area: desc;
+		align-self: start;
+		font-size: 0.85rem;
+		font-weight: 600;
+		line-height: 1.3;
+		color: rgb(243 241 234 / 72%);
+	}
 
-		&::after {
-			border-color: rgb(140 220 160 / 45%);
-			animation: skill-rune 2.6s ease-in-out infinite;
+	/* Sans description (Parler, Fuir, Finir mon tour) : le nom se centre à côté de la gemme. */
+	&--plain {
+		grid-template-areas:
+			'gem name'
+			'gem meta';
+
+		.skill__name {
+			align-self: end;
+		}
+
+		.skill__meta {
+			margin-top: 2px;
+			align-self: start;
 		}
 	}
 
-	&.choice--alt {
-		border-style: solid;
+	&__meta {
+		grid-area: meta;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px;
+		margin-top: 8px;
 	}
 
-	/* Pas lançable maintenant : la pierre rougit, le bouton ne s'enfonce plus. */
+	&__chip {
+		padding: 3px 9px;
+		border-radius: 999px;
+		background: rgb(255 255 255 / 7%);
+		border: 1px solid rgb(255 255 255 / 10%);
+		font-size: 0.78rem;
+		font-weight: 800;
+		color: rgb(243 241 234 / 88%);
+		white-space: nowrap;
+
+		&--power {
+			background: rgb(255 210 110 / 14%);
+			border-color: rgb(255 210 110 / 40%);
+			color: #ffe2a3;
+		}
+
+		&--warn {
+			background: rgb(255 90 80 / 16%);
+			border-color: rgb(255 90 80 / 45%);
+			color: #ffb9b1;
+			white-space: normal;
+		}
+	}
+
+	/* Les familles. */
+	&--support {
+		--accent: 110 200 255;
+		--accent-2: 60 120 230;
+	}
+
+	&--plain {
+		--accent: 170 180 205;
+		--accent-2: 95 105 135;
+	}
+
+	/* Grand pouvoir : violet et or, la gemme scintille. */
+	&--power {
+		--accent: 190 130 255;
+		--accent-2: 120 70 230;
+		border-color: rgb(255 210 110 / 45%);
+
+		.skill__gem {
+			animation: skill-gem 2.8s ease-in-out infinite;
+		}
+	}
+
+	/* Pas lançable maintenant : la carte s'éteint, la raison s'affiche en rouge. */
 	&.is-blocked {
-		--skill-face: linear-gradient(180deg, #5a2226 0%, #3a1418 60%, #2a0e12 100%);
-		--skill-ring: rgb(232 87 74 / 55%);
-		--skill-edge: #1a0608;
-		border-color: rgb(232 87 74 / 70%);
-		background: var(--skill-face);
-		color: var(--parchment-100);
-		text-shadow: 0 1px 2px rgb(0 0 0 / 70%);
-		filter: saturate(0.85);
+		cursor: not-allowed;
+		border-color: rgb(255 90 80 / 40%);
+		background: linear-gradient(180deg, rgb(40 24 30 / 92%), rgb(22 14 18 / 96%));
 
-		&::after {
+		.skill__gem {
+			filter: grayscale(0.85) brightness(0.7);
+			box-shadow: inset 0 2px 0 rgb(255 255 255 / 15%);
 			animation: none;
-			border-color: transparent;
 		}
 
-		&:hover,
-		&:active {
-			transform: none;
-			filter: saturate(0.85);
-		}
-
-		.choice__icon {
-			filter: grayscale(0.6);
-			transform: none;
-		}
-
-		.choice__desc {
-			color: #f0c8c0;
-		}
-
-		.choice__tag {
-			background: rgb(232 87 74 / 22%);
-			color: #ffc2b8;
-			box-shadow: none;
+		.skill__name,
+		.skill__desc {
+			opacity: 0.6;
 		}
 	}
 
 	&:disabled:not(.is-blocked) {
 		opacity: 0.55;
 		cursor: wait;
-		transform: none;
 	}
 }
 
-@keyframes skill-rune {
+@keyframes skill-gem {
 	0%,
 	100% {
-		box-shadow: 0 0 4px rgb(140 220 160 / 20%), inset 0 0 4px rgb(140 220 160 / 12%);
+		box-shadow: inset 0 2px 0 rgb(255 255 255 / 40%), inset 0 -4px 8px rgb(0 0 0 / 30%), 0 0 6px rgb(255 210 110 / 25%);
 	}
 
 	50% {
-		box-shadow: 0 0 14px rgb(140 220 160 / 55%), inset 0 0 10px rgb(140 220 160 / 30%);
+		box-shadow: inset 0 2px 0 rgb(255 255 255 / 40%), inset 0 -4px 8px rgb(0 0 0 / 30%), 0 0 18px rgb(255 210 110 / 70%);
 	}
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.choice--skill.choice--power::after {
-		animation: none;
+	.skill,
+	.skill::before,
+	.skill__gem {
+		transition: none;
+		animation: none !important;
 	}
 }
 
@@ -2340,7 +2363,7 @@
 
 /* La carte du héros dont c'est le tour (ou celui qu'on regarde), à la place du groupe sur grand écran. */
 .game__combat-side {
-	.hero-card__actions.choices {
+	.hero-card__actions.skills {
 		grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
 	}
 

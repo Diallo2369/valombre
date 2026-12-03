@@ -760,7 +760,7 @@ export function CombatPanel(props: Props) {
 							)}
 						</div>
 					) : (
-						<div className="choices hero-card__actions" data-tuto="actions">
+						<div className="skills hero-card__actions" data-tuto="actions">
 							{abilities.map((a) => {
 								const ok = mine && canUse(combat, party, actor, a);
 								const wait = cooldownLeft(combat, shown, a);
@@ -769,50 +769,54 @@ export function CombatPanel(props: Props) {
 									<button
 										key={a.id}
 										type="button"
-										className={`choice choice--skill${a.damage ? ' choice--strike' : ''}${a.every ? ' choice--power' : ''}${!a.damage ? ' choice--alt' : ''}${mine && !ok ? ' is-blocked' : ''}`}
+										className={`skill${a.damage ? ' skill--strike' : ' skill--support'}${a.every ? ' skill--power' : ''}${mine && !ok ? ' is-blocked' : ''}`}
 										disabled={busy || !ok}
 										onClick={() => pickAbility(a)}
 									>
-										<span className="choice__label">
-											<span className="choice__icon" aria-hidden="true">{a.icon}</span> {a.name}
-										</span>
-										<span className="choice__desc">{a.text}</span>
-										<span className="choice__tag">
-											{wait
-												? `Encore ${wait} tour${wait > 1 ? 's' : ''} avant de pouvoir la relancer`
-												: mine && !ok
-												? a.range === 1
-													? 'Personne au contact : approche-toi'
-													: 'Personne à portée : approche-toi'
-												: a.stat
-													? `${STAT_LABEL[a.stat]} ${stat}${a.harder ? ` (+${a.harder} de difficulté)` : ''} : ${need(stat, difficulty + (a.harder ?? 0))}`
-													: 'Sans dé'}
-											{a.range ? ` · portée ${a.range === 1 ? 'au contact' : `${a.range} cases`}` : ''}
-											{a.every ? ` · ${everyText(a)}` : ''}
+										<span className="skill__gem" aria-hidden="true">{a.icon}</span>
+										<span className="skill__name">{a.name}</span>
+										<span className="skill__desc">{a.text}</span>
+										<span className="skill__meta">
+											{wait ? (
+												<span className="skill__chip skill__chip--warn">⏳ Encore {wait} tour{wait > 1 ? 's' : ''}</span>
+											) : mine && !ok ? (
+												<span className="skill__chip skill__chip--warn">{a.range === 1 ? 'Personne au contact' : 'Personne à portée'} : approche-toi</span>
+											) : (
+												<span className="skill__chip">
+													{a.stat ? `🎲 ${STAT_LABEL[a.stat]} ${stat}${a.harder ? ` (+${a.harder})` : ''} · ${need(stat, difficulty + (a.harder ?? 0))}` : '✨ Sans dé'}
+												</span>
+											)}
+											{a.range ? <span className="skill__chip">↔ {a.range === 1 ? 'au contact' : `${a.range} cases`}</span> : null}
+											{a.every ? <span className="skill__chip skill__chip--power">⟳ {everyText(a)}</span> : null}
 										</span>
 									</button>
 								);
 							})}
 							{mine && def.talk ? (
-								<button type="button" className="choice choice--skill choice--alt" disabled={busy} onClick={props.onTalk}>
-									<span className="choice__label"><span className="choice__icon" aria-hidden="true">💬</span> {def.talk.label}</span>
-									<span className="choice__tag">
-										{STAT_LABEL[def.talk.stat]} {actor.stats[def.talk.stat]} : {need(actor.stats[def.talk.stat], DIFFICULTY[def.talk.difficulty].target)}
+								<button type="button" className="skill skill--plain" disabled={busy} onClick={props.onTalk}>
+									<span className="skill__gem" aria-hidden="true">💬</span>
+									<span className="skill__name">{def.talk.label}</span>
+									<span className="skill__meta">
+										<span className="skill__chip">🎲 {STAT_LABEL[def.talk.stat]} {actor.stats[def.talk.stat]} · {need(actor.stats[def.talk.stat], DIFFICULTY[def.talk.difficulty].target)}</span>
 									</span>
 								</button>
 							) : null}
 							{mine && def.flee ? (
-								<button type="button" className="choice choice--skill choice--alt" disabled={busy} onClick={props.onFlee}>
-									<span className="choice__label"><span className="choice__icon" aria-hidden="true">🏃</span> {def.flee.label}</span>
-									<span className="choice__tag">
-										{STAT_LABEL[def.flee.stat]} {actor.stats[def.flee.stat]} : {need(actor.stats[def.flee.stat], DIFFICULTY[def.flee.difficulty].target)}
+								<button type="button" className="skill skill--plain" disabled={busy} onClick={props.onFlee}>
+									<span className="skill__gem" aria-hidden="true">🏃</span>
+									<span className="skill__name">{def.flee.label}</span>
+									<span className="skill__meta">
+										<span className="skill__chip">🎲 {STAT_LABEL[def.flee.stat]} {actor.stats[def.flee.stat]} · {need(actor.stats[def.flee.stat], DIFFICULTY[def.flee.difficulty].target)}</span>
 									</span>
 								</button>
 							) : null}
 							{mine ? (
-								<button type="button" className="choice choice--skill choice--alt" disabled={busy} onClick={props.onWait}>
-									<span className="choice__label"><span className="choice__icon" aria-hidden="true">⏳</span> Finir mon tour</span>
-									<span className="choice__tag">Sans rien faire de plus</span>
+								<button type="button" className="skill skill--plain" disabled={busy} onClick={props.onWait}>
+									<span className="skill__gem" aria-hidden="true">⏳</span>
+									<span className="skill__name">Finir mon tour</span>
+									<span className="skill__meta">
+										<span className="skill__chip">Sans rien faire de plus</span>
+									</span>
 								</button>
 							) : null}
 						</div>
