@@ -477,6 +477,220 @@
 	}
 }
 
+/*
+ * Les compétences du combat : de vrais boutons de sort, comme les boutons du jeu (.btn).
+ * Bronze bombé pour les attaques, pierre cerclée de laiton pour le reste ; une rune verte pour les grands pouvoirs.
+ * Au survol, le liseré s'allume ; au clic, le bouton s'enfonce sur son ombre.
+ */
+.choice--skill {
+	--skill-face: linear-gradient(180deg, #2f3a57 0%, #1d263a 55%, #151c2b 100%);
+	--skill-edge: #070a12;
+	--skill-glow: 246 194 127;
+	--skill-ring: rgb(205 184 139 / 55%);
+
+	align-items: flex-start;
+	gap: 6px 12px;
+	padding: 12px 14px 14px;
+	border-radius: 14px;
+	border: 1px solid rgb(205 184 139 / 50%);
+	background: var(--skill-face);
+	text-shadow: 0 1px 2px rgb(0 0 0 / 70%);
+	box-shadow:
+		inset 0 1px 0 rgb(255 255 255 / 16%),
+		inset 0 -3px 0 rgb(0 0 0 / 30%),
+		0 0 0 2px rgb(13 17 27 / 90%),
+		0 0 0 3px var(--skill-ring),
+		0 4px 0 var(--skill-edge),
+		0 8px 14px rgb(0 0 0 / 45%);
+
+	&::after {
+		border-radius: 11px;
+	}
+
+	.choice__label {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		min-width: 0;
+		flex-basis: 100%;
+		font-family: var(--font-title);
+		font-weight: 700;
+		font-size: 1.08rem;
+		line-height: 1.15;
+	}
+
+	/* L'icône dans un médaillon de laiton serti. */
+	.choice__icon {
+		display: grid;
+		place-items: center;
+		flex: none;
+		width: 38px;
+		height: 38px;
+		border-radius: 50%;
+		font-size: 1.25rem;
+		text-shadow: none;
+		background: radial-gradient(circle at 35% 30%, #3a4666, #111726 75%);
+		box-shadow:
+			inset 0 0 0 2px #c9a15e,
+			inset 0 0 0 3px rgb(0 0 0 / 50%),
+			inset 0 2px 6px rgb(0 0 0 / 60%),
+			0 1px 0 rgb(255 255 255 / 15%);
+		transition: box-shadow 0.2s, transform 0.2s;
+	}
+
+	.choice__desc {
+		flex-basis: 100%;
+	}
+
+	.choice__tag {
+		background: rgb(0 0 0 / 28%);
+		box-shadow: inset 0 1px 2px rgb(0 0 0 / 40%);
+	}
+
+	&:hover {
+		transform: translateY(-2px);
+		border-color: rgb(var(--skill-glow) / 90%);
+
+		&::after {
+			border-color: rgb(var(--skill-glow) / 85%);
+			box-shadow: 0 0 14px rgb(var(--skill-glow) / 50%), inset 0 0 10px rgb(var(--skill-glow) / 30%);
+		}
+
+		.choice__icon {
+			transform: scale(1.06);
+			box-shadow:
+				inset 0 0 0 2px #f6c27f,
+				inset 0 0 0 3px rgb(0 0 0 / 50%),
+				inset 0 2px 6px rgb(0 0 0 / 60%),
+				0 0 12px rgb(var(--skill-glow) / 65%);
+		}
+	}
+
+	&:active {
+		transform: translateY(3px);
+		box-shadow:
+			inset 0 2px 5px rgb(0 0 0 / 45%),
+			0 0 0 2px rgb(13 17 27 / 90%),
+			0 0 0 3px var(--skill-ring),
+			0 1px 0 var(--skill-edge),
+			0 2px 6px rgb(0 0 0 / 40%);
+	}
+
+	&:focus-visible {
+		outline: none;
+		box-shadow:
+			0 0 0 3px var(--night-900),
+			0 0 0 6px var(--ember-300),
+			0 4px 0 var(--skill-edge);
+	}
+
+	/* Les attaques : le bronze bombé du bouton principal. */
+	&.choice--strike {
+		--skill-face: linear-gradient(180deg, #f2a95a 0%, #d9823a 48%, #a85b25 100%);
+		--skill-edge: #6b3513;
+		border-color: #ffd9a0;
+		color: var(--ink-900);
+		text-shadow: 0 1px 0 rgb(255 235 200 / 55%);
+		box-shadow:
+			inset 0 1px 0 rgb(255 245 225 / 70%),
+			inset 0 -3px 0 rgb(0 0 0 / 18%),
+			0 0 0 2px rgb(13 17 27 / 90%),
+			0 0 0 3px var(--skill-ring),
+			0 4px 0 var(--skill-edge),
+			0 8px 14px rgb(0 0 0 / 45%);
+
+		.choice__desc {
+			color: #3b2210;
+		}
+
+		.choice__tag {
+			background: rgb(60 25 5 / 22%);
+			color: #2a1606;
+			box-shadow: inset 0 1px 2px rgb(60 25 5 / 30%);
+		}
+
+		&:hover {
+			filter: brightness(1.06);
+		}
+	}
+
+	/* Les grands pouvoirs (une fois tous les N tours) : une rune verte qui respire. */
+	&.choice--power {
+		--skill-glow: 140 220 160;
+		--skill-ring: rgb(127 200 145 / 75%);
+
+		&::after {
+			border-color: rgb(140 220 160 / 45%);
+			animation: skill-rune 2.6s ease-in-out infinite;
+		}
+	}
+
+	&.choice--alt {
+		border-style: solid;
+	}
+
+	/* Pas lançable maintenant : la pierre rougit, le bouton ne s'enfonce plus. */
+	&.is-blocked {
+		--skill-face: linear-gradient(180deg, #5a2226 0%, #3a1418 60%, #2a0e12 100%);
+		--skill-ring: rgb(232 87 74 / 55%);
+		--skill-edge: #1a0608;
+		border-color: rgb(232 87 74 / 70%);
+		background: var(--skill-face);
+		color: var(--parchment-100);
+		text-shadow: 0 1px 2px rgb(0 0 0 / 70%);
+		filter: saturate(0.85);
+
+		&::after {
+			animation: none;
+			border-color: transparent;
+		}
+
+		&:hover,
+		&:active {
+			transform: none;
+			filter: saturate(0.85);
+		}
+
+		.choice__icon {
+			filter: grayscale(0.6);
+			transform: none;
+		}
+
+		.choice__desc {
+			color: #f0c8c0;
+		}
+
+		.choice__tag {
+			background: rgb(232 87 74 / 22%);
+			color: #ffc2b8;
+			box-shadow: none;
+		}
+	}
+
+	&:disabled:not(.is-blocked) {
+		opacity: 0.55;
+		cursor: wait;
+		transform: none;
+	}
+}
+
+@keyframes skill-rune {
+	0%,
+	100% {
+		box-shadow: 0 0 4px rgb(140 220 160 / 20%), inset 0 0 4px rgb(140 220 160 / 12%);
+	}
+
+	50% {
+		box-shadow: 0 0 14px rgb(140 220 160 / 55%), inset 0 0 10px rgb(140 220 160 / 30%);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.choice--skill.choice--power::after {
+		animation: none;
+	}
+}
+
 /* ---- Combat ---- */
 /* ---- Combat ---- */
 .fight {

@@ -769,12 +769,12 @@ export function CombatPanel(props: Props) {
 									<button
 										key={a.id}
 										type="button"
-										className={`choice${a.every ? ' choice--power' : ''}${!a.damage ? ' choice--alt' : ''}${mine && !ok ? ' is-blocked' : ''}`}
+										className={`choice choice--skill${a.damage ? ' choice--strike' : ''}${a.every ? ' choice--power' : ''}${!a.damage ? ' choice--alt' : ''}${mine && !ok ? ' is-blocked' : ''}`}
 										disabled={busy || !ok}
 										onClick={() => pickAbility(a)}
 									>
 										<span className="choice__label">
-											{a.icon} {a.name}
+											<span className="choice__icon" aria-hidden="true">{a.icon}</span> {a.name}
 										</span>
 										<span className="choice__desc">{a.text}</span>
 										<span className="choice__tag">
@@ -794,24 +794,24 @@ export function CombatPanel(props: Props) {
 								);
 							})}
 							{mine && def.talk ? (
-								<button type="button" className="choice choice--alt" disabled={busy} onClick={props.onTalk}>
-									<span className="choice__label">💬 {def.talk.label}</span>
+								<button type="button" className="choice choice--skill choice--alt" disabled={busy} onClick={props.onTalk}>
+									<span className="choice__label"><span className="choice__icon" aria-hidden="true">💬</span> {def.talk.label}</span>
 									<span className="choice__tag">
 										{STAT_LABEL[def.talk.stat]} {actor.stats[def.talk.stat]} : {need(actor.stats[def.talk.stat], DIFFICULTY[def.talk.difficulty].target)}
 									</span>
 								</button>
 							) : null}
 							{mine && def.flee ? (
-								<button type="button" className="choice choice--alt" disabled={busy} onClick={props.onFlee}>
-									<span className="choice__label">🏃 {def.flee.label}</span>
+								<button type="button" className="choice choice--skill choice--alt" disabled={busy} onClick={props.onFlee}>
+									<span className="choice__label"><span className="choice__icon" aria-hidden="true">🏃</span> {def.flee.label}</span>
 									<span className="choice__tag">
 										{STAT_LABEL[def.flee.stat]} {actor.stats[def.flee.stat]} : {need(actor.stats[def.flee.stat], DIFFICULTY[def.flee.difficulty].target)}
 									</span>
 								</button>
 							) : null}
 							{mine ? (
-								<button type="button" className="choice choice--alt" disabled={busy} onClick={props.onWait}>
-									<span className="choice__label">⏳ Finir mon tour</span>
+								<button type="button" className="choice choice--skill choice--alt" disabled={busy} onClick={props.onWait}>
+									<span className="choice__label"><span className="choice__icon" aria-hidden="true">⏳</span> Finir mon tour</span>
 									<span className="choice__tag">Sans rien faire de plus</span>
 								</button>
 							) : null}
