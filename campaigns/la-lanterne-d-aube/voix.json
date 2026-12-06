@@ -1,0 +1,24 @@
+{
+	"model": "eleven_v4",
+	"designModel": "eleven_ttv_v3",
+	"outputFormat": "mp3_44100_128",
+	"settings": {
+		"stability": 0.5,
+		"similarity_boost": 0.75,
+		"style": 0.25,
+		"use_speaker_boost": true,
+		"speed": 1
+	},
+	"perNpc": {
+		"narrateur": {
+			"stability": 0.7,
+			"style": 0.05,
+			"speed": 0.95
+		}
+	},
+	"voices": {
+		"narrateur": "jUHQdLfy668sllNiNTSW",
+		"gaspard": "papd083UqIoSWdSkh3fG",
+		"pff": "U0W3edavfdI8ibPeeteQ"
+	}
+}

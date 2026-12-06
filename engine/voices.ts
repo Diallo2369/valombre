@@ -36,6 +36,8 @@ export function voiceLines(campaign: Campaign): VoiceLine[] {
 	const out: VoiceLine[] = [];
 	const seen = new Set<string>();
 	for (const [pair, text] of Object.entries(campaign.transitions ?? {})) {
+		// Une transition vide (on passe sans rien dire) n'a pas de voix.
+		if (!text.trim()) continue;
 		const [a, b] = pair.split('>');
 		const k = key('narrateur', text);
 		if (seen.has(k)) continue;
