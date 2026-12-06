@@ -60,7 +60,10 @@ export type Cond =
 	| { gold: number }
 	| { hasClass: ClassId }
 	/** `true` : le groupe découvre la scène actuelle ; `false` : il y revient. */
-	| { firstVisit: boolean };
+	| { firstVisit: boolean }
+	/** Le groupe a déjà entendu parler ce personnage, dans une scène précédente (pas celle-ci). */
+	| { met: string }
+	| { notMet: string };
 
 export type BaseEffect =
 	| { setFlag: string }
@@ -543,6 +546,8 @@ export interface GameState {
 	combat: CombatState | null;
 	/** La scène actuelle vient d'être découverte (pour les répliques de première visite). */
 	firstVisit: boolean;
+	/** Personnages déjà rencontrés (qui ont parlé au groupe), dans les scènes précédentes. Tenu par le moteur. */
+	met?: string[];
 	/** Empreintes des répliques déjà entendues : on ne relit pas automatiquement ce qui a été lu. */
 	heard?: string[];
 	/** Mini-jeux : nombre d'essais ratés par scène (pour dévoiler les indices). */

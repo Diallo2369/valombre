@@ -104,6 +104,8 @@ export function evalCond(game: Game, cond: Cond): boolean {
 	if ('gold' in cond) return state.gold >= cond.gold;
 	if ('hasClass' in cond) return party.some((c) => c.classId === cond.hasClass);
 	if ('firstVisit' in cond) return Boolean(state.firstVisit) === cond.firstVisit;
+	if ('met' in cond) return (state.met ?? []).includes(cond.met);
+	if ('notMet' in cond) return !(state.met ?? []).includes(cond.notMet);
 	return true;
 }
 
@@ -300,6 +302,7 @@ export function enterScene(campaign: Campaign, game: Game, targetId: string, eve
 	const next: Game = { state: clone(game.state), party: clone(game.party) };
 	const { state } = next;
 	const from = campaign.scenes[state.sceneId];
+	rememberMet(campaign, game, next.state, from);
 	let sceneId = resolveDestination(campaign, state, targetId);
 	const interrupted = sceneId !== targetId; // un rappel coupe le trajet : pas de phrase de trajet
 	let scene = getScene(campaign, sceneId);
@@ -352,6 +355,19 @@ export function enterScene(campaign: Campaign, game: Game, targetId: string, eve
 	state.heard = [...heard];
 
 	return { ...next, events, fresh };
+}
+
+/**
+ * Les personnages rencontrés : en quittant une scène, ceux qui y ont parlé au groupe sont retenus.
+ * La scène en cours n'en fait pas partie : « déjà rencontré » veut dire « avant d'arriver ici ».
+ * Une vieille sauvegarde (sans la liste) la reconstruit d'après les scènes visitées.
+ */
+function rememberMet(campaign: Campaign, game: Game, state: GameState, from: Scene | undefined) {
+	const met = new Set(state.met ?? []);
+	if (!state.met)
+		for (const id of state.visited) for (const l of campaign.scenes[id]?.lines ?? []) if (l.who !== 'narrateur' && id !== state.sceneId) met.add(l.who);
+	if (from) for (const l of visibleLines(game, from)) if (l.who !== 'narrateur') met.add(l.who);
+	state.met = [...met];
 }
 
 export function placeOf(scene: Scene) {

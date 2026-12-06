@@ -18,6 +18,8 @@ export function validateCampaign(campaign: Campaign, common: MediaAsset[]): stri
 			if ('quest' in c) need(Boolean(campaign.quests[c.quest]), `${where} : quête inconnue « ${c.quest} »`);
 			if ('visited' in c) need(sceneIds.has(c.visited), `${where} : scène inconnue « ${c.visited} »`);
 			if ('notVisited' in c) need(sceneIds.has(c.notVisited), `${where} : scène inconnue « ${c.notVisited} »`);
+			if ('met' in c) need(Boolean(campaign.npcs[c.met]), `${where} : personnage inconnu « ${c.met} »`);
+			if ('notMet' in c) need(Boolean(campaign.npcs[c.notMet]), `${where} : personnage inconnu « ${c.notMet} »`);
 		}
 	};
 	const checkEffects = (where: string, effects?: Effect[]) => {
@@ -119,6 +121,14 @@ export function validateCampaign(campaign: Campaign, common: MediaAsset[]): stri
 	for (const id of sceneIds) if (!reached.has(id)) errors.push(`Scène « ${id} » : jamais atteinte`);
 	for (const m of untoldMoves(campaign)) errors.push(m);
 	for (const f of deadFlags(campaign)) errors.push(`Fil abandonné : le drapeau « ${f} » est posé mais ne change jamais rien (une réplique, un choix…)`);
+	// Piège : un drapeau posé à l'arrivée (onEnter, sans condition) est déjà là quand les répliques s'affichent.
+	// Une réplique « si pas encore X » dans la même scène ne serait donc jamais lue.
+	for (const s of Object.values(campaign.scenes)) {
+		const set = new Set((s.onEnter ?? []).flatMap((e) => ('setFlag' in e && !('if' in e && e.if?.length) ? [e.setFlag] : [])));
+		s.lines.forEach((l, i) => {
+			for (const c of l.if ?? []) if ('notFlag' in c && set.has(c.notFlag)) errors.push(`${s.id} : la réplique ${i + 1} ne sera jamais lue (« ${c.notFlag} » est posé à l'arrivée dans la scène)`);
+		});
+	}
 	return errors;
 }
 

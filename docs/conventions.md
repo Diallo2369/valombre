@@ -100,6 +100,19 @@ déclaré dans `PLACES` (`bible.ts`). Quand on change de lieu, le Conteur encha�
 - On ne fait pas revenir le groupe sur la même scène juste après l’avoir lue : on préfère une scène de réponse.
 - Une réplique de retour (`firstVisit: false`) est courte : « Ah, vous revoilà. »
 
+### Dans n’importe quel ordre (les carrefours)
+
+Autour d’un pivot, le groupe visite les lieux dans l’ordre qu’il veut : chaque réplique doit tenir dans **tous** les ordres.
+- **[automatique]** Le moteur retient les personnages déjà rencontrés (ceux qui ont parlé au groupe dans une scène précédente) :
+  conditions `{ met: 'halvarde' }` / `{ notMet: 'halvarde' }`. Un personnage ne se présente qu’une fois (`notMet`),
+  et celui qui entend parler d’un autre réagit selon qu’on le connaît déjà (« C’est Halvarde qui vous envoie, hein ? »).
+- Une réplique qui parle d’un événement passé (« vous l’avez entendue », « tout à l’heure ») a sa condition
+  (`visited`, `flag`), et une variante pour le cas où ça n’est pas arrivé.
+- Une annonce qui ne doit se faire qu’une fois (Halvarde apprend que Sven vient) a sa **propre scène**, avec un aiguillage
+  (`redirects`) depuis le lieu habituel.
+- **[vérifié]** Piège : un drapeau posé à l’arrivée (`onEnter`) est déjà là quand les répliques s’affichent. Une réplique
+  « si pas encore X » dans la même scène ne serait jamais lue : on utilise `firstVisit` à la place. Le validateur le signale.
+
 ### Le ton
 
 Conte de veillée sombre, jamais cruel. Personne ne meurt. Les « monstres » ont une raison d’agir et peuvent être apaisés.

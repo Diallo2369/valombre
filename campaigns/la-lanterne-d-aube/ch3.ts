@@ -199,8 +199,9 @@ export const CH3: Scene[] = [
 		media: { image: 'img-comptoir', music: 'mus-grisemine', ambience: 'amb-ville-sel' },
 		lines: [
 			{ who: 'narrateur', text: 'Derrière le comptoir, un homme en manteau de velours gris vous sourit de toutes ses dents. Ses mains sont jointes, ses cheveux brillants. Devant lui, une pile de pots de braises… et un grand coffre d’or.', if: [{ firstVisit: true }] },
-			{ who: 'grisemine', text: 'Des étrangers ! Bienvenue, bienvenue à Salinbourg. Je suis Grisemine, l’humble intendant de Sa Majesté. Une braise ? Six pièces seulement. Ce n’est pas moi, voyez-vous, c’est le Roi qui exige ce prix. Les temps sont durs.', if: [{ notFlag: 'grisemine-demasque' }] },
-			{ who: 'grisemine', text: 'Monter à la citadelle ? Oh non, non, non. Personne ne monte. Sa Majesté ne veut voir personne. Ordre royal. Vraiment, je suis désolé.', if: [{ notFlag: 'grisemine-demasque' }] },
+			{ who: 'grisemine', text: 'Des étrangers ! Bienvenue, bienvenue à Salinbourg. Je suis Grisemine, l’humble intendant de Sa Majesté. Une braise ? Six pièces seulement. Ce n’est pas moi, voyez-vous, c’est le Roi qui exige ce prix. Les temps sont durs.', if: [{ firstVisit: true }, { notFlag: 'grisemine-demasque' }] },
+			{ who: 'grisemine', text: 'Monter à la citadelle ? Oh non, non, non. Personne ne monte. Sa Majesté ne veut voir personne. Ordre royal. Vraiment, je suis désolé.', if: [{ firstVisit: true }, { notFlag: 'grisemine-demasque' }] },
+			{ who: 'grisemine', text: 'Ah, mes chers amis ! Encore vous ! Une autre petite braise ? Pour vous, toujours six pièces. C’est le prix de l’amitié.', if: [{ firstVisit: false }, { notFlag: 'grisemine-demasque' }] },
 			{ who: 'grisemine', text: 'Une pièce la braise… Une seule… Et je balaie les rues tous les matins. La capitaine y tient. Je… je l’ai bien mérité, je suppose.', if: [{ flag: 'grisemine-demasque' }] },
 		],
 		choices: [

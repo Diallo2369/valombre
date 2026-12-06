@@ -60,7 +60,7 @@ export const CH1_AUBERGE: Scene[] = [
 					success: {
 						to: 'auberge-porte',
 						text: 'Vous apercevez deux petits yeux bleus et ronds, au ras du sol. Ils clignent… et disparaissent avec un minuscule ricanement.',
-						effects: [{ setFlag: 'vu-brumelin' }],
+						effects: [{ setFlag: 'vu-brumelin' }, { setFlag: 'yeux-route' }],
 					},
 					failure: {
 						to: 'auberge-porte',
@@ -109,7 +109,7 @@ export const CH1_AUBERGE: Scene[] = [
 		lines: [
 			{ who: 'narrateur', text: 'Vous vous retournez. La brume a avalé la route, les arbres, la colline. Tout est gris.' },
 			{ who: 'narrateur', text: 'Et puis, tout près du sol, deux petits yeux bleus et ronds s’allument. Ils vous regardent sans cligner. Ce n’est pas un chat : c’est bien trop bleu pour un chat.' },
-			{ who: 'narrateur', text: 'Encore eux ! Les yeux de tout à l’heure, sur le chemin.', if: [{ flag: 'vu-brumelin' }] },
+			{ who: 'narrateur', text: 'Encore eux ! Les yeux de tout à l’heure, sur le chemin.', if: [{ flag: 'yeux-route' }] },
 			{ who: 'berthe', text: 'Qu’est-ce que vous fabriquez ? Vous voulez que la Grise vous mange ? Entrez, j’ai dit !' },
 		],
 		onEnter: [{ setFlag: 'vu-brumelin' }],
@@ -360,7 +360,8 @@ export const CH1_AUBERGE: Scene[] = [
 			{ who: 'ossian', text: 'Ma carte ! Je reconnais le cuir sous mes doigts… Donnez-moi une plume.' },
 			{ who: 'narrateur', text: 'Les yeux fermés, le vieil homme trace des lignes fines au bord du fragment, sans jamais hésiter. Un sentier apparaît, qui contourne le ravin et mène tout droit au gué.' },
 			{ who: 'ossian', text: 'Voilà. Ce sentier-là, personne ne le connaît. Il vous fera gagner une bonne heure.' },
-			{ who: 'ossian', text: 'Et cette berceuse, dans le puits… vous l’avez entendue, vous aussi ? C’est la Dame Grise qui chante en dormant. L’eau du puits vient du Bois-Noir, elle ramène sa voix jusqu’ici.' },
+			{ who: 'ossian', text: 'Et cette berceuse, dans le puits… vous l’avez entendue, vous aussi ? C’est la Dame Grise qui chante en dormant. L’eau du puits vient du Bois-Noir, elle ramène sa voix jusqu’ici.', if: [{ visited: 'place' }] },
+			{ who: 'ossian', text: 'Et allez écouter le vieux puits, sur la place : on y entend une berceuse. C’est la Dame Grise qui chante en dormant. L’eau du puits vient du Bois-Noir, elle ramène sa voix jusqu’ici.', if: [{ notVisited: 'place' }] },
 			{ who: 'ossian', text: 'Méfiez-vous : sa chanson endort tous ceux qui l’écoutent. Dame Corvine, l’herboriste de la lisière, connaît des herbes qui tiennent éveillé. Allez la voir avant de partir.' },
 			{ who: 'ossian', text: 'Un temple blanc et un loup de cendre, dites-vous ? Alors c’est bien le Sanctuaire de l’Aube. Et si la petite dort, c’est qu’on peut encore la réveiller.', if: [{ flag: 'vision-sanctuaire' }] },
 		],
