@@ -108,8 +108,15 @@ export interface PuzzleDef {
 	title: string;
 	/** Ce qu'il faut faire, en une ou deux phrases (lu à l'écran). */
 	prompt: string;
-	pieces: { id: string; label: string; icon?: string }[];
+	/** `sound` : le son de la pièce (lib/puzzle-sounds.ts), joué quand on la prend, la pose ou la touche. */
+	pieces: { id: string; label: string; icon?: string; sound?: string }[];
 	slots: { id: string; label: string; icon?: string }[];
+	/** Le lieu sonore : réverbération et écho (temple, grotte, dehors). */
+	space?: 'temple' | 'grotte' | 'dehors';
+	/** Un bouton pour écouter une suite de sons (ex. l'écho de la grotte), à reproduire. */
+	listen?: { label: string; sequence: string[] };
+	/** Un bouton « Faire sonner » : joue les pièces dans l'ordre des cases, avant d'essayer. */
+	ring?: string;
 	/** Case → pièce attendue. */
 	solution: Record<string, string>;
 	/** Indices dévoilés un à un, après chaque essai raté. */

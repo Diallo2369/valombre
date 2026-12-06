@@ -309,13 +309,15 @@ export const CH1: Scene[] = [
 		],
 		puzzle: {
 			title: 'Les quatre cloches',
-			prompt: 'Faites glisser chaque cloche à sa place, du premier coup au dernier, comme dans la comptine de Sven.',
+			prompt: 'Touchez les cloches pour les entendre, puis faites glisser chacune à sa place, du premier coup au dernier, comme dans la comptine de Sven.',
 			pieces: [
-				{ id: 'petite', label: 'La petite cloche', icon: '🔔' },
-				{ id: 'grande', label: 'La grande cloche', icon: '🛎️' },
-				{ id: 'grave', label: 'La cloche grave', icon: '🔔' },
-				{ id: 'moyenne', label: 'La cloche moyenne', icon: '🔔' },
+				{ id: 'petite', label: 'La petite cloche', icon: '🔔', sound: 'cloche-petite' },
+				{ id: 'grande', label: 'La grande cloche', icon: '🛎️', sound: 'cloche-grande' },
+				{ id: 'grave', label: 'La cloche grave', icon: '🔔', sound: 'cloche-grave' },
+				{ id: 'moyenne', label: 'La cloche moyenne', icon: '🔔', sound: 'cloche-moyenne' },
 			],
+			space: 'temple',
+			ring: '🔔 Faire sonner les cloches',
 			slots: [
 				{ id: 's1', label: '1er coup' },
 				{ id: 's2', label: '2e coup' },

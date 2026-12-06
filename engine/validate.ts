@@ -129,6 +129,12 @@ export function validateCampaign(campaign: Campaign, common: MediaAsset[]): stri
 			for (const c of l.if ?? []) if ('notFlag' in c && set.has(c.notFlag)) errors.push(`${s.id} : la réplique ${i + 1} ne sera jamais lue (« ${c.notFlag} » est posé à l'arrivée dans la scène)`);
 		});
 	}
+	// Les sons des mini-jeux doivent exister dans lib/puzzle-sounds.ts.
+	const SOUNDS = new Set(['cloche-petite', 'cloche-moyenne', 'cloche-grave', 'cloche-grande', 'clochette', 'goutte', 'grondement', 'sifflement']);
+	for (const s of Object.values(campaign.scenes)) {
+		for (const p of s.puzzle?.pieces ?? []) if (p.sound) need(SOUNDS.has(p.sound), `${s.id} : son de mini-jeu inconnu « ${p.sound} »`);
+		for (const id of s.puzzle?.listen?.sequence ?? []) need(SOUNDS.has(id), `${s.id} : son à écouter inconnu « ${id} »`);
+	}
 	return errors;
 }
 

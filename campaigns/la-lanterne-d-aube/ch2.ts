@@ -109,13 +109,16 @@ export const CH2: Scene[] = [
 		],
 		puzzle: {
 			title: 'Les quatre échos',
-			prompt: 'Rendez à la grotte ses sons, dans l’ordre où ils reviennent du fond.',
+			prompt: 'Écoutez l’écho qui revient du fond, puis rendez à la grotte ses sons, dans le même ordre.',
 			pieces: [
-				{ id: 'tinte', label: 'Le tintement de clochette', icon: '🔔' },
-				{ id: 'goutte', label: 'La goutte d’eau', icon: '💧' },
-				{ id: 'siffle', label: 'Le long sifflement', icon: '🌬️' },
-				{ id: 'gronde', label: 'Le grondement sourd', icon: '⛈️' },
+				{ id: 'tinte', label: 'Le tintement de clochette', icon: '🔔', sound: 'clochette' },
+				{ id: 'goutte', label: 'La goutte d’eau', icon: '💧', sound: 'goutte' },
+				{ id: 'siffle', label: 'Le long sifflement', icon: '🌬️', sound: 'sifflement' },
+				{ id: 'gronde', label: 'Le grondement sourd', icon: '⛈️', sound: 'grondement' },
 			],
+			space: 'grotte',
+			listen: { label: '👂 Écouter l’écho de la grotte', sequence: ['goutte', 'grondement', 'sifflement', 'clochette'] },
+			ring: '🔊 Rejouer vos sons',
 			slots: [
 				{ id: 'e1', label: '1er écho' },
 				{ id: 'e2', label: '2e écho' },

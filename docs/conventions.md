@@ -81,6 +81,10 @@ déclaré dans `PLACES` (`bible.ts`). Quand on change de lieu, le Conteur encha�
   pièce puis une case), à résoudre **en groupe**. Après un essai raté, on sait combien sont à la bonne place, et un indice
   (`hints`) se dévoile à chaque erreur. **Jamais bloquant** : `giveUp` propose toujours de laisser tomber, avec un petit
   prix (un détour, une aide), et le scénario continue. La réponse se trouve dans le récit (une comptine, une inscription).
+- **Des sons** (fabriqués dans le navigateur, `lib/puzzle-sounds.ts`, sans fichier ni crédit) : une pièce peut avoir un `sound`
+  (cloches petite/moyenne/grave/grande, clochette, goutte, grondement, sifflement) qui sonne quand on la touche ou la pose ;
+  `space` choisit l'écho du lieu (temple, grotte, dehors) ; `ring` ajoute « Faire sonner » (la suite posée), `listen` une suite
+  à écouter puis à reproduire. Un essai raté sonne faux, une réussite fait un carillon. Les indices écrits restent (son coupé).
 - Un objet qui compte vraiment (`trophy: true`, avec un `icon`) **surgit en grand** à l’écran, comme un trophée gagné ;
   les objets ordinaires (braises, potions) restent en bulle discrète.
 

@@ -689,6 +689,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 								lastWrong={step.events.find((e): e is Extract<GameEvent, { kind: 'puzzle-wrong' }> => e.kind === 'puzzle-wrong') ?? null}
 								onSubmit={(answer) => apply(solvePuzzle(campaign, game, answer))}
 								onGiveUp={() => apply(giveUpPuzzle(campaign, game))}
+								volume={prefs.audio.muted ? 0 : prefs.audio.sfx}
 							/>
 							{choices.length ? (
 								<div className="choices">

@@ -1,7 +1,8 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { PuzzleDef } from '@/engine/types';
+import { puzzleSounds } from '@/lib/puzzle-sounds';
 
 interface Props {
 	puzzle: PuzzleDef;
@@ -11,6 +12,8 @@ interface Props {
 	lastWrong: { right: number; total: number } | null;
 	onSubmit: (answer: Record<string, string>) => void;
 	onGiveUp: () => void;
+	/** Volume des bruitages (0 : son coupé). */
+	volume: number;
 }
 
 /**
@@ -18,11 +21,57 @@ interface Props {
  * (ou on touche une pièce, puis une case : au clavier et au doigt), puis on vérifie.
  * Jamais bloquant : après une erreur on sait combien sont bien placées, un indice arrive, et on peut laisser tomber.
  */
-export function PuzzleBoard({ puzzle, tries, lastWrong, onSubmit, onGiveUp }: Props) {
+export function PuzzleBoard({ puzzle, tries, lastWrong, onSubmit, onGiveUp, volume }: Props) {
 	const [placed, setPlaced] = useState<Record<string, string>>({});
 	const [selected, setSelected] = useState<string | null>(null);
 	const [drag, setDrag] = useState<{ id: string; x: number; y: number; over: string | null } | null>(null);
 	const start = useRef<{ id: string; x: number; y: number; moved: boolean } | null>(null);
+
+	/* ---- Les sons : chaque pièce sonne quand on la touche ou la pose ; on peut écouter et faire sonner. ---- */
+	const space = puzzle.space ?? 'temple';
+	const hasSound = puzzle.pieces.some((p) => p.sound);
+	/** La pièce qui sonne (elle se balance), la case qui sonne (« Faire sonner »), l'écho qu'on écoute. */
+	const [ringing, setRinging] = useState<string | null>(null);
+	const [ringSlot, setRingSlot] = useState<number | null>(null);
+	const [echo, setEcho] = useState<number | null>(null);
+	const stopSeq = useRef<(() => void) | null>(null);
+	const ringTimer = useRef<number | undefined>(undefined);
+	useEffect(() => puzzleSounds().setVolume(volume), [volume]);
+	useEffect(() => () => stopSeq.current?.(), []);
+	// Un essai raté : deux cloches graves, un peu fausses.
+	useEffect(() => {
+		if (lastWrong && hasSound) puzzleSounds().play('rate', space);
+	}, [lastWrong, tries, hasSound, space]);
+	const ding = (pieceId: string) => {
+		const sound = puzzle.pieces.find((p) => p.id === pieceId)?.sound;
+		if (!sound) return;
+		puzzleSounds().play(sound, space);
+		setRinging(pieceId);
+		window.clearTimeout(ringTimer.current);
+		ringTimer.current = window.setTimeout(() => setRinging(null), 900);
+	};
+	const playSeq = (ids: string[], mark: (i: number | null) => void) => {
+		stopSeq.current?.();
+		setEcho(null);
+		setRingSlot(null);
+		stopSeq.current = puzzleSounds().sequence(ids, space, mark);
+	};
+	const listen = () => puzzle.listen && playSeq(puzzle.listen.sequence, setEcho);
+	const ringPlaced = () => {
+		const order = puzzle.slots.flatMap((s, si) => (placed[s.id] ? [{ piece: placed[s.id], si }] : []));
+		playSeq(
+			order.map(({ piece }) => puzzle.pieces.find((p) => p.id === piece)?.sound ?? ''),
+			(i) => {
+				setRingSlot(i === null ? null : order[i].si);
+				setRinging(i === null ? null : order[i].piece);
+			},
+		);
+	};
+	const submit = () => {
+		const right = puzzle.slots.every((s) => placed[s.id] === puzzle.solution[s.id]);
+		if (right && hasSound) puzzleSounds().play('victoire', space);
+		onSubmit(placed);
+	};
 
 	const inSlot = new Set(Object.values(placed));
 	const tray = puzzle.pieces.filter((p) => !inSlot.has(p.id));
@@ -32,6 +81,7 @@ export function PuzzleBoard({ puzzle, tries, lastWrong, onSubmit, onGiveUp }: Pr
 
 	/** Pose une pièce dans une case (celle qui y était retourne dans la réserve ou prend la place laissée). */
 	const put = (pieceId: string, slotId: string) => {
+		ding(pieceId);
 		setPlaced((cur) => {
 			const next = { ...cur };
 			const from = Object.keys(next).find((k) => next[k] === pieceId);
@@ -82,6 +132,7 @@ export function PuzzleBoard({ puzzle, tries, lastWrong, onSubmit, onGiveUp }: Pr
 		// Un toucher sans glisser : on choisit la pièce (puis on touche une case).
 		onClick: () => {
 			if (start.current?.moved) return;
+			if (selected !== id) ding(id);
 			setSelected((s) => (s === id ? null : id));
 		},
 		onDragStart: (e: React.DragEvent) => e.preventDefault(),
@@ -93,7 +144,7 @@ export function PuzzleBoard({ puzzle, tries, lastWrong, onSubmit, onGiveUp }: Pr
 			<button
 				key={id}
 				type="button"
-				className={`puzzle__piece${selected === id ? ' is-selected' : ''}${drag?.id === id ? ' is-dragging' : ''}`}
+				className={`puzzle__piece${selected === id ? ' is-selected' : ''}${drag?.id === id ? ' is-dragging' : ''}${ringing === id ? ' is-ringing' : ''}`}
 				style={drag?.id === id ? ({ '--x': `${drag.x}px`, '--y': `${drag.y}px` } as React.CSSProperties) : undefined}
 				aria-pressed={selected === id}
 				aria-label={`${p.label}${where === 'slot' ? ' (posée)' : ''}${selected === id ? ', choisie : touche une case' : ''}`}
@@ -112,11 +163,32 @@ export function PuzzleBoard({ puzzle, tries, lastWrong, onSubmit, onGiveUp }: Pr
 			</h2>
 			<p className="puzzle__prompt">{puzzle.prompt}</p>
 
+			{puzzle.listen ? (
+				<div className="puzzle__sound">
+					<button type="button" className="btn btn--ghost puzzle__listen" onClick={listen}>
+						{puzzle.listen.label}
+					</button>
+					{/* Les échos qui reviennent : un rond s'allume pour chacun (on compte aussi avec les yeux). */}
+					<ol className="puzzle__echoes" aria-label="Les échos">
+						{puzzle.listen.sequence.map((_, i) => (
+							<li key={i} className={`puzzle__echo${echo === i ? ' is-on' : ''}${echo !== null && i < echo ? ' is-past' : ''}`}>
+								<span className="visually-hidden">Écho {i + 1}</span>
+							</li>
+						))}
+					</ol>
+				</div>
+			) : null}
+			{hasSound && volume <= 0 ? <p className="puzzle__mute">🔇 Le son est coupé dans les réglages : les indices vous aideront.</p> : null}
+
 			<ol className="puzzle__slots">
-				{puzzle.slots.map((s) => {
+				{puzzle.slots.map((s, si) => {
 					const there = placed[s.id];
 					return (
-						<li key={s.id} className={`puzzle__slot${drag?.over === s.id ? ' is-over' : ''}${there ? ' is-filled' : ''}`} data-slot={s.id}>
+						<li
+							key={s.id}
+							className={`puzzle__slot${drag?.over === s.id ? ' is-over' : ''}${there ? ' is-filled' : ''}${ringSlot === si ? ' is-ringing' : ''}`}
+							data-slot={s.id}
+						>
 							<span className="puzzle__slot-label">
 								{s.icon ? <span aria-hidden="true">{s.icon} </span> : null}
 								{s.label}
@@ -162,7 +234,12 @@ export function PuzzleBoard({ puzzle, tries, lastWrong, onSubmit, onGiveUp }: Pr
 			</div>
 
 			<div className="puzzle__actions">
-				<button type="button" className="btn" disabled={!full} onClick={() => onSubmit(placed)}>
+				{puzzle.ring && hasSound ? (
+					<button type="button" className="btn btn--ghost" disabled={!Object.keys(placed).length} onClick={ringPlaced}>
+						{puzzle.ring}
+					</button>
+				) : null}
+				<button type="button" className="btn" disabled={!full} onClick={submit}>
 					✨ Essayer
 				</button>
 				<button type="button" className="btn btn--ghost" disabled={!Object.keys(placed).length} onClick={() => setPlaced({})}>

@@ -3132,6 +3132,64 @@
 		color: #ffe9b8;
 	}
 
+	/* Écouter l'écho : le bouton, et un rond qui s'allume pour chaque son qui revient. */
+	&__sound {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 12px 18px;
+	}
+
+	&__echoes {
+		display: flex;
+		gap: 10px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	&__echo {
+		width: 18px;
+		height: 18px;
+		border-radius: 50%;
+		border: 2px solid rgb(127 182 230 / 45%);
+		transition: background 0.2s, box-shadow 0.2s, transform 0.2s;
+
+		&.is-past {
+			background: rgb(127 182 230 / 35%);
+		}
+
+		&.is-on {
+			background: #bcdaf3;
+			box-shadow: 0 0 0 6px rgb(127 182 230 / 18%), 0 0 18px rgb(127 182 230 / 80%);
+			transform: scale(1.25);
+		}
+	}
+
+	&__mute {
+		margin: 0;
+		font-family: var(--font-ui);
+		font-weight: 600;
+		color: var(--parchment-300);
+	}
+
+	/* Une cloche qui sonne se balance ; sa case s'illumine quand on fait sonner la suite. */
+	&__piece.is-ringing {
+		animation: bell-swing 0.9s ease-out;
+		box-shadow: 0 0 0 2px rgb(246 194 127 / 70%), 0 0 22px rgb(246 194 127 / 45%);
+	}
+
+	&__piece.is-ringing .puzzle__icon {
+		display: inline-block;
+		animation: bell-swing 0.9s ease-out;
+		transform-origin: 50% 10%;
+	}
+
+	&__slot.is-ringing {
+		border-color: var(--ember-300);
+		box-shadow: 0 0 0 2px rgb(246 194 127 / 45%), 0 0 26px rgb(246 194 127 / 35%);
+	}
+
 	&__prompt {
 		margin: 0;
 		line-height: 1.5;
@@ -3311,5 +3369,21 @@
 	.puzzle__piece {
 		animation: none;
 		transition: none;
+	}
+}
+
+@keyframes bell-swing {
+	0% { rotate: 0deg; }
+	15% { rotate: -14deg; }
+	35% { rotate: 11deg; }
+	55% { rotate: -7deg; }
+	75% { rotate: 4deg; }
+	100% { rotate: 0deg; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.puzzle__piece.is-ringing,
+	.puzzle__piece.is-ringing .puzzle__icon {
+		animation: none;
 	}
 }
