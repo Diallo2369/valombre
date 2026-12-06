@@ -348,7 +348,6 @@ export const CH2: Scene[] = [
 		media: { image: 'img-refuge-salle', music: 'mus-refuge', ambience: 'amb-refuge' },
 		lines: [
 			{ who: 'narrateur', text: 'La grande salle du refuge est ronde, avec une cheminée au milieu où rôtissent des pommes de terre. Des cors de toutes tailles pendent aux murs. Des moines rient, mangent, jouent aux dés.', if: [{ firstVisit: true }] },
-			{ who: 'narrateur', text: 'Vous revoilà dans la grande salle, au chaud.', if: [{ firstVisit: false }] },
 			{ who: 'narrateur', text: 'Sven est assis tout près du feu, seul. Il a l’air de vouloir vous dire quelque chose.', if: [{ notFlag: 'couplet-2' }] },
 		],
 		choices: [

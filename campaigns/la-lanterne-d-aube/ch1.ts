@@ -124,7 +124,6 @@ export const CH1: Scene[] = [
 			{ who: 'narrateur', text: 'Au bout de la place, une longue file de traîneaux attend, chargés de caisses : c’est la caravane du sel, qui part demain à l’aube vers le Nord. Exactement votre chemin.', if: [{ firstVisit: true }] },
 			{ who: 'narrateur', text: 'Plus haut, un petit temple de bois carillonne au vent. À côté de vous, un marché aux fourrures. Et devant les traîneaux, le relais de la caravane, d’où sort une grosse voix qui crie après des chiens.', if: [{ firstVisit: true }] },
 			{ who: 'narrateur', text: 'Ici, personne ne reste immobile. Même la vieille qui vend des marrons tape des pieds en cadence.', if: [{ firstVisit: true }] },
-			{ who: 'narrateur', text: 'Vous revoilà sur la place de Gué-Blanc.', if: [{ firstVisit: false }] },
 			{ who: 'narrateur', text: 'Mère Halvarde vous fait signe depuis la porte du relais : la caravane n’attend plus que vous.', if: [{ flag: 'halvarde-ok' }] },
 		],
 		choices: [
@@ -556,7 +555,6 @@ export const CH1: Scene[] = [
 		media: { image: 'img-camp-nuit', music: 'mus-camp', ambience: 'amb-feu-camp' },
 		lines: [
 			{ who: 'narrateur', text: 'Autour du grand feu, la vie du camp bat son plein : Torgal fait fumer ses marmites, les chiens grognent dans leur sommeil, Nilla danse avec des enfants de la caravane. Sven, lui, s’est retiré sous sa tente.', if: [{ firstVisit: true }] },
-			{ who: 'narrateur', text: 'Vous revoilà au grand feu. Les flammes montent haut dans la nuit.', if: [{ firstVisit: false }] },
 			{ who: 'narrateur', text: 'Tison s’allonge au plus près du feu, et les chiens de traîneau viennent se coller à lui. Ils ont rarement eu aussi chaud.', if: [{ flag: 'avec-tison' }, { firstVisit: true }] },
 			{ who: 'narrateur', text: 'Vous avez déjà quelques indices sur le voleur de braises. Il serait temps de réfléchir tous ensemble…', if: [{ min: 2, of: INDICES }, { notFlag: 'enquete-resolue' }] },
 		],
@@ -1030,7 +1028,6 @@ export const CH1: Scene[] = [
 		media: { image: 'img-pierre-givre', music: 'mus-pierre-givre', ambience: 'amb-village-pilotis' },
 		lines: [
 			{ who: 'narrateur', text: 'Sur le grand ponton, ça court dans tous les sens : on prépare la fête. Plus loin, le marché au troc. Une maison bien droite, aux volets alignés. Et derrière le village, une falaise blanche percée d’un trou noir : la vieille mine de sel.', if: [{ firstVisit: true }] },
-			{ who: 'narrateur', text: 'Vous revoilà sur le grand ponton de Pierre-Givre.', if: [{ firstVisit: false }] },
 		],
 		choices: [
 			{ label: 'Aller au marché au troc', to: 'pg-marche' },

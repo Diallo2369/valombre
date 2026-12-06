@@ -8,6 +8,7 @@ import {
 	combatTurn,
 	getScene,
 	placeOf,
+	choiceHint,
 	resolveCheck,
 	takeChoice,
 	bardSong,
@@ -72,6 +73,7 @@ let toastSeq = 0;
 /** Respiration entre l'arrivée dans une scène et la première réplique. */
 const SETTLE_MS = 1200;
 /** Temps de lecture d'une réplique sans enregistrement (pour la dévoiler à son tour). */
+const HINT_LABEL = { new: '✨ Nouveau', news: '💬 Du neuf', seen: '✓ Déjà vu' } as const;
 const readMs = (text: string) => Math.max(2200, text.length * 55);
 const NO_LIGHTS: never[] = [];
 
@@ -147,9 +149,20 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 		const narr = narration.map((n) => ({ ...n, result: true }));
 		return [...narr, ...visibleLines(game, scene).map((l) => ({ ...l, result: false }))];
 	}, [narration, game, scene]);
-	const choices = visibleChoices(campaign, game, scene);
-	const ownChoices = choices.filter((c) => !c.around);
-	const aroundChoices = choices.filter((c) => c.around);
+	/**
+	 * Chaque choix annonce ce qu'il donnera (✨ nouveau, 💬 du neuf, ✓ déjà vu) ; ceux qui ne mènent à rien de neuf
+	 * passent en bas de leur groupe. La liste triée sert aussi aux touches 1, 2, 3…
+	 */
+	const hints = useMemo(
+		() => new Map(visibleChoices(campaign, game, scene).map((c) => [c.index, choiceHint(campaign, game, c.index)])),
+		[campaign, game, scene],
+	);
+	const seenLast = (list: ReturnType<typeof visibleChoices>) =>
+		[...list].sort((a, b) => Number(hints.get(a.index) === 'seen') - Number(hints.get(b.index) === 'seen'));
+	const visible = visibleChoices(campaign, game, scene);
+	const ownChoices = seenLast(visible.filter((c) => !c.around));
+	const aroundChoices = seenLast(visible.filter((c) => c.around));
+	const choices = [...ownChoices, ...aroundChoices];
 
 	/** Ce que le lecteur va dire : les lignes affichées, puis le texte de fin s'il y en a un. */
 	const voiceItems = useMemo<VoiceItem[]>(() => {
@@ -700,12 +713,19 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 										<div className="choices">
 											{group.map(({ choice, index }) => {
 												const n = choices.findIndex((c) => c.index === index);
+												const hint = hints.get(index);
 												return (
-													<button key={index} type="button" className={`choice${choice.label.startsWith('⭐') ? ' choice--main' : ''}`} onClick={() => choose(index)}>
+													<button
+														key={index}
+														type="button"
+														className={`choice${choice.label.startsWith('⭐') ? ' choice--main' : ''}${hint === 'seen' ? ' choice--seen' : ''}`}
+														onClick={() => choose(index)}
+													>
 														<span className="choice__key" aria-hidden="true">
 															{n + 1}
 														</span>
 														<span className="choice__label">{choice.label}</span>
+														{hint ? <span className={`choice__hint choice__hint--${hint}`}>{HINT_LABEL[hint]}</span> : null}
 														{choice.check ? (
 															<span className="choice__tag">
 																🎲 {STAT_LABEL[choice.check.stat]} : il faut {DIFFICULTY[choice.check.difficulty].target} ou plus

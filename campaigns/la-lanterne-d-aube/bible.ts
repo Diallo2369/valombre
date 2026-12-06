@@ -358,7 +358,7 @@ export const PLACES: Record<string, Place> = {
 	},
 	temple: {
 		name: 'Le temple des cloches',
-		arrive: { '*': 'Vous montez jusqu’au petit temple de bois, tout en haut du village. Le vent fait tinter des dizaines de cloches.' },
+		arrive: { '*': 'Vous montez jusqu’au petit temple de bois, tout en haut du village.' },
 		leave: { '*': 'Vous redescendez du temple, accompagnés par le chant des cloches.' },
 	},
 	/* ---- La route ---- */

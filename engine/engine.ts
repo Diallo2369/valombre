@@ -156,6 +156,38 @@ export function visibleChoices(campaign: Campaign, game: Game, scene: Scene): Vi
 		.map(({ choice, index, around }) => ({ choice, index, around }));
 }
 
+/**
+ * Ce qu'un choix va donner, pour l'annoncer sur son bouton (calculé à blanc, rien n'est enregistré) :
+ * - `new` : un lieu jamais visité ;
+ * - `news` : un lieu déjà vu, mais il s'y dit quelque chose de nouveau, ou il reste un chemin jamais pris ;
+ * - `seen` : rien de neuf là-bas ;
+ * - `null` : on ne peut pas savoir (un dé, un combat, un mini-jeu) ou on reste sur place.
+ * Les phrases de retour (`firstVisit: false`) ne comptent pas comme du neuf.
+ */
+export type ChoiceHint = 'new' | 'news' | 'seen' | null;
+export function choiceHint(campaign: Campaign, game: Game, choiceIndex: number): ChoiceHint {
+	const scene = getScene(campaign, game.state.sceneId);
+	const choice = choiceAt(campaign, scene, choiceIndex)?.choice;
+	// Revenir au lieu « autour » (scene.next) : ses chemins sont déjà proposés ici, pas d'étiquette.
+	if (!choice || choice.check || !choice.to || choice.to === scene.id || choice.to === scene.next) return null;
+	let result: StepResult;
+	try {
+		result = takeChoice(campaign, game, choiceIndex);
+	} catch {
+		return null;
+	}
+	const dest = getScene(campaign, result.state.sceneId);
+	if (dest.id === scene.id || dest.combat || dest.puzzle || dest.ending) return null;
+	if (!game.state.visited.includes(dest.id)) return 'new';
+	const heard = new Set(game.state.heard ?? []);
+	const fresh = visibleLines(result, dest).some((l) => !l.if?.some((c) => 'firstVisit' in c && c.firstVisit === false) && !heard.has(voiceHash(l.who, l.text)));
+	if (fresh) return 'news';
+	const unexplored = visibleChoices(campaign, result, dest).some(
+		({ choice: c, around }) => !around && !c.check && c.to && c.to !== scene.id && !result.state.visited.includes(c.to),
+	);
+	return unexplored ? 'news' : 'seen';
+}
+
 function choiceAt(campaign: Campaign, scene: Scene, index: number) {
 	return sceneChoices(campaign, scene)[index];
 }

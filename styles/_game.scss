@@ -252,11 +252,7 @@
 			border-left: 4px solid var(--npc, var(--ember-500));
 		}
 
-		&--result {
-			font-style: italic;
-			color: var(--ember-300);
-			background: rgb(224 138 60 / 8%);
-		}
+		/* Trajet ou résultat d'un choix : c'est le conteur qui parle, comme le reste du récit. */
 
 		/* Déjà entendue : reste lisible, mais passe au second plan. */
 		&.is-heard {
@@ -514,6 +510,39 @@
 
 	&--power {
 		border-color: rgb(127 179 138 / 50%);
+	}
+
+	/* Rien de neuf là-bas : le bouton passe au second plan (on peut toujours y aller). */
+	&--seen {
+		opacity: 0.72;
+		min-height: 48px;
+		padding-block: 8px;
+		font-size: 1rem;
+	}
+
+	/* L'étiquette « ce que ça donnera » : ✨ nouveau, 💬 du neuf, ✓ déjà vu. */
+	&__hint {
+		flex: none;
+		padding: 2px 10px;
+		border-radius: 999px;
+		font-family: var(--font-ui);
+		font-size: 0.85rem;
+		font-weight: 700;
+
+		&--new {
+			background: rgb(246 194 127 / 18%);
+			color: var(--ember-300);
+		}
+
+		&--news {
+			background: rgb(127 182 230 / 16%);
+			color: #bcdaf3;
+		}
+
+		&--seen {
+			background: rgb(255 255 255 / 6%);
+			color: var(--parchment-300);
+		}
 	}
 
 	&--alt {

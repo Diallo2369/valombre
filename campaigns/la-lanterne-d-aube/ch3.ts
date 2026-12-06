@@ -176,7 +176,7 @@ export const CH3: Scene[] = [
 		media: { image: 'img-salinbourg', music: 'mus-salinbourg', ambience: 'amb-ville-sel' },
 		lines: [
 			{ who: 'narrateur', text: 'Autour de la grand-place : le comptoir des braises, l’auberge du Hareng Gelé, la caserne de la garde, le palais de l’intendant aux volets dorés, le quartier des souffleurs de sel, une fontaine gelée… et le grand escalier qui monte à la citadelle.', if: [{ firstVisit: true }] },
-			{ who: 'narrateur', text: 'Vous revoilà sur la grand-place de Salinbourg. La file d’attente du comptoir n’a pas raccourci.', if: [{ firstVisit: false }, { notFlag: 'grisemine-demasque' }] },
+			{ who: 'narrateur', text: 'La file d’attente du comptoir n’a pas raccourci.', if: [{ firstVisit: false }, { notFlag: 'grisemine-demasque' }] },
 			{ who: 'narrateur', text: 'Vous revoilà sur la grand-place. Depuis que tout le monde sait pour Grisemine, les gens se parlent, et on vend les braises à une pièce. Il fait presque plus chaud.', if: [{ flag: 'grisemine-demasque' }] },
 		],
 		choices: [
@@ -606,7 +606,7 @@ export const CH3: Scene[] = [
 		media: { image: 'img-citadelle-hall', music: 'mus-citadelle', ambience: 'amb-citadelle' },
 		lines: [
 			{ who: 'narrateur', text: 'Un grand hall rond, au cœur du château. Trois portes : une bibliothèque, d’où sort une lumière bleutée ; une serre de verre givrée ; et un escalier qui monte en tournant, tout en haut de la plus haute tour.', if: [{ firstVisit: true }] },
-			{ who: 'narrateur', text: 'Vous revoilà dans le grand hall. Au-dessus de vous, la tour. Le Cœur de l’Aube brûle au fond du sac.', if: [{ firstVisit: false }] },
+			{ who: 'narrateur', text: 'Au-dessus de vous, la tour. Le Cœur de l’Aube brûle au fond du sac.', if: [{ firstVisit: false }] },
 		],
 		choices: [
 			{ label: 'Entrer dans la bibliothèque de givre', to: 'bibliotheque' },
