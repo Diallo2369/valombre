@@ -263,11 +263,75 @@
 			opacity: 0.6;
 		}
 
+		/* « Vous revoilà » : rien de nouveau ici, une simple remise en place. */
+		&--return {
+			font-style: italic;
+			color: var(--parchment-300);
+		}
+
 		&.is-speaking {
 			opacity: 1;
 			box-shadow: 0 0 0 2px rgb(246 194 127 / 50%);
 			background: rgb(246 194 127 / 8%);
 		}
+	}
+
+	/* Ce qu'on a déjà lu (en revenant quelque part) : replié, on le rouvre si on veut. */
+	&__heard {
+		border-radius: var(--radius-m);
+		background: rgb(255 255 255 / 3%);
+		border: 1px dashed rgb(205 184 139 / 25%);
+
+		&[open] {
+			padding-bottom: 8px;
+		}
+	}
+
+	&__heard-toggle {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		min-height: 44px;
+		padding: 8px 16px;
+		font-family: var(--font-ui);
+		font-weight: 700;
+		color: var(--parchment-300);
+		cursor: pointer;
+		list-style: none;
+
+		&::-webkit-details-marker {
+			display: none;
+		}
+
+		&::after {
+			content: '▸';
+			margin-left: auto;
+			transition: transform 0.2s;
+		}
+
+		&:hover {
+			color: var(--parchment-100);
+		}
+
+		&:focus-visible {
+			outline: 3px solid var(--ember-300);
+			outline-offset: 2px;
+		}
+	}
+
+	&__heard[open] &__heard-toggle::after {
+		transform: rotate(90deg);
+	}
+
+	&__heard-count {
+		font-weight: 600;
+		opacity: 0.8;
+	}
+
+	&__heard-lines {
+		display: grid;
+		gap: 10px;
+		padding: 0 8px;
 	}
 
 	&__portrait {

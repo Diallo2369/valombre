@@ -7,6 +7,7 @@ import {
 	activeHeroes,
 	combatTurn,
 	getScene,
+	placeOf,
 	resolveCheck,
 	takeChoice,
 	bardSong,
@@ -102,8 +103,9 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 	const [diving, setDiving] = useState(false);
 	const [speaking, setSpeaking] = useState<number | null>(null);
 	/**
-	 * Jonctions entre scènes : le texte se dévoile réplique par réplique, au rythme de la voix ;
-	 * `revealed` = nombre de répliques visibles. Les choix n'apparaissent qu'une fois tout dévoilé.
+	 * Jonctions entre scènes : le texte s'affiche d'un coup ; seule la voix fait attendre les choix.
+	 * `revealed` = nombre de répliques lues par le conteur. Les choix apparaissent quand il a fini (ou qu'on passe),
+	 * tout de suite s'il n'y a rien de nouveau à dire : on ne fait jamais attendre pour ce qu'on a déjà lu.
 	 */
 	const [revealed, setRevealed] = useState(Number.MAX_SAFE_INTEGER);
 	/** Temps de respiration après l'arrivée dans une scène, avant que le conteur ne commence. */
@@ -164,6 +166,54 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 		[lines, scene.ending],
 	);
 	const isFresh = (i: number) => fresh === 'all' || fresh.has(voiceHashes[i]);
+
+	/**
+	 * Le récit par blocs : ce qui a déjà été lu (en revenant quelque part) se replie dans « Déjà lu »,
+	 * pour qu'on voie tout de suite ce qui est nouveau, puis les choix.
+	 */
+	const segments = useMemo(() => {
+		const out: { heard: boolean; from: number; items: [typeof lines[number], number][] }[] = [];
+		lines.forEach((l, i) => {
+			const heard = !isFresh(i);
+			const last = out[out.length - 1];
+			if (last && last.heard === heard) last.items.push([l, i]);
+			else out.push({ heard, from: i, items: [[l, i]] });
+		});
+		return out;
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [lines, fresh, voiceHashes]);
+	const renderLine = ([l, i]: [typeof lines[number], number]) => {
+		const npc = campaign.npcs[l.who];
+		const isNarr = l.who === 'narrateur';
+		return (
+			<div
+				key={`${state.turn}-${i}`}
+				className={['story__line', isNarr ? 'story__line--narr' : 'story__line--npc', l.result ? 'story__line--result' : '', speaking === i ? 'is-speaking' : '', isFresh(i) ? '' : 'is-heard']
+					.filter(Boolean)
+					.join(' ')}
+				style={npc && !isNarr ? ({ '--npc': npc.color } as React.CSSProperties) : undefined}
+			>
+				{!isNarr && npc ? (
+					<MediaView className="story__portrait" media={media} image={npc.portrait} alt="" />
+				) : null}
+				<div className="story__body">
+					{!isNarr && npc ? <span className="story__who">{npc.name}</span> : null}
+					<p className="story__text">{l.text}</p>
+				</div>
+				{voiceItems[i]?.url || (prefs.voice.browserFallback && speechSupported()) ? (
+					<button
+						type="button"
+						className="story__replay"
+						onClick={() => speakScene(i)}
+						title="Relire à partir d’ici"
+						aria-label={`Relire à partir de la réplique ${i + 1}`}
+					>
+						▶
+					</button>
+				) : null}
+			</div>
+		);
+	};
 
 	/* ---------------- Préférences & audio ---------------- */
 	useEffect(() => {
@@ -245,11 +295,10 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [started, state.turn]);
 
-	// Répliques sans voix (ou voix coupée) : on les dévoile une à une, le temps de les lire.
+	// Le conteur s'est tu (fini, arrêté, ou rien de nouveau à dire, ou pas de voix) : les choix arrivent.
 	useEffect(() => {
 		if (!started || settling || playerState !== 'idle' || revealed >= lines.length) return;
-		const t = window.setTimeout(() => setRevealed((r) => r + 1), revealed === 0 ? 400 : readMs(lines[revealed - 1]?.text ?? ''));
-		return () => window.clearTimeout(t);
+		setRevealed(Number.MAX_SAFE_INTEGER);
 	}, [started, settling, playerState, revealed, lines]);
 	const allRevealed = revealed >= lines.length;
 
@@ -566,38 +615,25 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 						</h1>
 					) : (
 						<section className="story" aria-live="polite" ref={storyRef}>
-							{lines.map((l, i) => {
-								const npc = campaign.npcs[l.who];
-								const isNarr = l.who === 'narrateur';
-								return (
-									<div
-										key={`${state.turn}-${i}`}
-										className={['story__line', isNarr ? 'story__line--narr' : 'story__line--npc', l.result ? 'story__line--result' : '', speaking === i ? 'is-speaking' : '', isFresh(i) ? '' : 'is-heard']
-											.filter(Boolean)
-											.join(' ')}
-										style={npc && !isNarr ? ({ '--npc': npc.color } as React.CSSProperties) : undefined}
-									>
-										{!isNarr && npc ? (
-											<MediaView className="story__portrait" media={media} image={npc.portrait} alt="" />
-										) : null}
-										<div className="story__body">
-											{!isNarr && npc ? <span className="story__who">{npc.name}</span> : null}
-											<p className="story__text">{l.text}</p>
-										</div>
-										{voiceItems[i]?.url || (prefs.voice.browserFallback && speechSupported()) ? (
-											<button
-												type="button"
-												className="story__replay"
-												onClick={() => speakScene(i)}
-												title="Relire à partir d’ici"
-												aria-label={`Relire à partir de la réplique ${i + 1}`}
-											>
-												▶
-											</button>
-										) : null}
+							{segments.map((seg) =>
+								seg.heard ? (
+									<details key={`${state.turn}-h${seg.from}`} className="story__heard">
+										<summary className="story__heard-toggle">
+											📜 Déjà lu <span className="story__heard-count">({seg.items.length} réplique{seg.items.length > 1 ? 's' : ''})</span>
+										</summary>
+										<div className="story__heard-lines">{seg.items.map(renderLine)}</div>
+									</details>
+								) : (
+									seg.items.map(renderLine)
+								),
+							)}
+							{lines.length && !lines.some((_, i) => isFresh(i)) ? (
+								<div className="story__line story__line--narr story__line--return">
+									<div className="story__body">
+										<p className="story__text">Vous revoilà : {campaign.places?.[placeOf(scene)]?.name ?? scene.title}.</p>
 									</div>
-								);
-							})}
+								</div>
+							) : null}
 							<div className="story__tools" role="group" aria-label="Lecture à voix haute">
 								{playerState === 'idle' ? (
 									<button type="button" className="btn btn--small btn--ghost" onClick={() => speakScene()} disabled={!canSpeak}>
@@ -612,7 +648,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 											⏭ Réplique suivante
 										</button>
 										<button type="button" className="btn btn--small btn--ghost" onClick={() => player.current?.stop()}>
-											⏹ Arrêter
+											⏩ Passer
 										</button>
 										<span className="story__hint">Barre d’espace : pause</span>
 									</>
