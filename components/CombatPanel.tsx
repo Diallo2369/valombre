@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BOARD, BOARD_H, BOARD_W, HEX_W, center, distance, hexKey, hexPoints, type Hex } from '@/engine/board';
-import { availableAbilities, canUse, cooldownLeft, moveOptions, passiveAbilities, targetsFor } from '@/engine/engine';
+import { availableAbilities, canUse, cooldownLeft, coverWards, moveOptions, passiveAbilities, targetsFor } from '@/engine/engine';
 import { ABILITIES, CLASSES, DIFFICULTY, GRUDGE_MAX, STAT_LABEL, blocksOf, className, everyText, hitsOf, notesOf, type Ability, type AbilityId } from '@/engine/rules';
 import type { Character, CombatDef, CombatState, GameEvent } from '@/engine/types';
 import type { MediaMap } from '@/lib/media-types';
@@ -643,6 +643,10 @@ export function CombatPanel(props: Props) {
 	const targets = ability ? targetsFor(combat, party, actor, ability) : { foes: [], allies: [], cells: [] };
 	/** Intervention : les cases où bondir. */
 	const coverSet = new Set(targets.cells.map(hexKey));
+	/** Intervention, en deux temps : la case choisie (pour cette compétence), puis le compagnon à défendre, collé à elle. */
+	const [cover, setCover] = useState<{ ab: AbilityId; at: Hex } | null>(null);
+	const coverAt = ability && cover?.ab === ability.id ? cover.at : null;
+	const wards = coverAt ? coverWards(combat, party, actor, coverAt) : [];
 	/** Salve : on choisit jusqu'à `maxTargets` créatures, puis on tire. */
 	const multi = ability?.target === 'foes';
 	const [picks, setPicks] = useState<string[]>([]);
@@ -704,12 +708,14 @@ export function CombatPanel(props: Props) {
 	const fire = (ab: Ability, ids?: string[], at?: Hex) => {
 		setSelected(null);
 		setPicks([]);
+		setCover(null);
 		props.onAbility(ab.id, ids, at);
 	};
 	const pickAbility = (ab: Ability) => {
 		// Une compétence qui vise attend toujours qu'on touche le jeton visé, même s'il n'y en a qu'un :
 		// on choisit qui on frappe (ou qui on aide), rien ne part tout seul. Salve : plusieurs cibles au choix.
 		setPicks([]);
+		setCover(null);
 		if (ab.target === 'foe' || ab.target === 'ally' || ab.target === 'foes' || ab.target === 'cell') setSelected(selected === ab.id ? null : ab.id);
 		else fire(ab);
 	};
@@ -735,7 +741,9 @@ export function CombatPanel(props: Props) {
 			? 'Les monstres jouent…'
 			: ability
 				? ability.target === 'cell'
-					? `${ability.icon} ${ability.name} : touche la case où bondir, à côté du compagnon à défendre.`
+					? coverAt
+						? `${ability.icon} ${ability.name} : touche le compagnon à protéger (ou une autre case).`
+						: `${ability.icon} ${ability.name} : touche la case où bondir, à côté d’un compagnon.`
 					: ability.target === 'ally'
 					? `${ability.icon} ${ability.name} : touche le compagnon à aider (il brille).`
 					: ability.target === 'foes'
@@ -837,19 +845,20 @@ export function CombatPanel(props: Props) {
 									const h = { c, r };
 									const k = hexKey(h);
 									const canMove = moveSet.has(k);
-									const cover = coverSet.has(k);
+									const aim = coverSet.has(k);
 									const zone = r <= 1 ? ' is-foe-zone' : r >= BOARD.rows - 2 ? ' is-hero-zone' : '';
 									return (
 										<polygon
 											key={k}
 											points={hexPoints(h)}
-											className={`hex${zone}${canMove ? ' is-move' : ''}${cover ? ' is-move is-cover' : ''}${drag?.over === k ? ' is-drop' : ''}${danger.has(k) ? ' is-danger' : ''}`}
+											className={`hex${zone}${canMove ? ' is-move' : ''}${aim ? ' is-move is-cover' : ''}${coverAt && hexKey(coverAt) === k ? ' is-chosen' : ''}${drag?.over === k ? ' is-drop' : ''}${danger.has(k) ? ' is-danger' : ''}`}
 											data-hex={k}
-											onClick={canMove ? () => moveTo(h) : cover && ability ? () => fire(ability, undefined, h) : undefined}
-											onKeyDown={canMove ? (e) => (e.key === 'Enter' || e.key === ' ') && moveTo(h) : cover && ability ? (e) => (e.key === 'Enter' || e.key === ' ') && fire(ability, undefined, h) : undefined}
-											tabIndex={canMove || cover ? 0 : undefined}
-											role={canMove || cover ? 'button' : undefined}
-											aria-label={canMove ? `Aller sur cette case (${distance(combat.pos[actor.id], h)} case${distance(combat.pos[actor.id], h) > 1 ? 's' : ''})` : cover ? 'Bondir ici pour défendre le compagnon' : undefined}
+											onClick={canMove ? () => moveTo(h) : aim && ability ? () => setCover({ ab: ability.id, at: h }) : undefined}
+											onKeyDown={canMove ? (e) => (e.key === 'Enter' || e.key === ' ') && moveTo(h) : aim && ability ? (e) => (e.key === 'Enter' || e.key === ' ') && setCover({ ab: ability.id, at: h }) : undefined}
+											tabIndex={canMove || aim ? 0 : undefined}
+											role={canMove || aim ? 'button' : undefined}
+											aria-pressed={aim ? Boolean(coverAt && hexKey(coverAt) === k) : undefined}
+											aria-label={canMove ? `Aller sur cette case (${distance(combat.pos[actor.id], h)} case${distance(combat.pos[actor.id], h) > 1 ? 's' : ''})` : aim ? 'Bondir sur cette case' : undefined}
 										/>
 									);
 								}),
@@ -904,7 +913,8 @@ export function CombatPanel(props: Props) {
 							const st = look.heroes[c.id];
 							const pv = c.pv + (dmgLeft[c.id] ?? 0);
 							const chex = hexKey(combat.pos[c.id]);
-							const targetable = targets.allies.some((a) => a.id === c.id);
+							const ward = wards.some((w) => w.id === c.id);
+							const targetable = ward || targets.allies.some((a) => a.id === c.id);
 							const isTurn = c.id === actor.id && myTurn;
 							return (
 								<button
@@ -921,7 +931,7 @@ export function CombatPanel(props: Props) {
 									data-tuto={c.id === actor.id ? 'actif' : undefined}
 									disabled={ability ? !targetable : false}
 									aria-pressed={!ability ? shown.id === c.id : undefined}
-									onClick={() => (ability ? fire(ability, [c.id]) : props.onView(c.id === actor.id ? null : c.id))}
+									onClick={() => (ability ? fire(ability, [c.id], ward && coverAt ? coverAt : undefined) : props.onView(c.id === actor.id ? null : c.id))}
 									aria-label={`${c.name}, ${className(c)} : ${pv} PV sur ${c.pvMax}${targetable ? ' — choisir' : ' — voir sa fiche'}`}
 									title={`${c.name} (${className(c)})`}
 								>

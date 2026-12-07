@@ -1809,6 +1809,13 @@
 		stroke: rgb(255 199 107 / 90%);
 	}
 
+	/* La case choisie : le guerrier va s'y poser, reste à choisir qui il protège. */
+	&.is-move.is-chosen {
+		fill: rgb(255 199 107 / 60%);
+		stroke: #fff;
+		stroke-width: 4;
+	}
+
 	&.is-move {
 		fill: rgb(127 179 138 / 22%);
 		stroke: rgb(127 179 138 / 80%);

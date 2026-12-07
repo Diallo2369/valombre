@@ -87,8 +87,9 @@ Il attire les coups, pare avec ses ⭐ pour remplir sa jauge, puis la vide d'un 
 - **Revanche** : dès que la jauge a **3 💢**, le Coup de bouclier est **porté par la Revanche**
   (même bouton, icône 🛡️ avec un badge 💢, halo rouge) et dépense les 3 💢 : **5 dés** sur la
   cible, et le coup **balaie 2 autres créatures collées** à lui, **3 dés chacune**.
-- **Intervention** : 1 tour sur 2. Il bondit sur **la case de son choix** (4 cases au plus, collée
-  à un compagnon) : le compagnon reçoit un **bouclier de 2**, et jusqu'à son prochain tour, c'est
+- **Intervention** : 1 tour sur 2, en deux temps. On choisit **sa case** (en doré : libre, 4 cases
+  au plus, collée à un compagnon), puis **le compagnon à protéger** parmi ceux collés à cette case.
+  Il y bondit, le compagnon reçoit un **bouclier de 2**, et jusqu'à son prochain tour, c'est
   le guerrier qui **prend les coups qui lui sont destinés** (s'il est toujours collé à lui).
 - Sa jauge s'affiche en grand au-dessus de ses boutons quand c'est son tour (« Revanche prête ! »).
 - **Provocation** : sans dé, 1 tour sur 3. Toutes les créatures à 3 cases ou moins **doivent

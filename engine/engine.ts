@@ -1117,11 +1117,9 @@ function coverCells(combat: CombatState, party: Character[], hero: Character, ra
 	return cells;
 }
 
-/** Le compagnon que le guerrier vient défendre depuis cette case : le plus mal en point de ceux qui y sont collés. */
-function wardAt(combat: CombatState, party: Character[], hero: Character, at: Hex): Character | undefined {
-	return activeHeroes(party)
-		.filter((c) => c.id !== hero.id && distance(combat.pos[c.id], at) <= 1)
-		.sort((a, b) => a.pv / a.pvMax - b.pv / b.pvMax)[0];
+/** Intervention : les compagnons qu'il peut défendre depuis cette case (ceux qui y sont collés). */
+export function coverWards(combat: CombatState, party: Character[], hero: Character, at: Hex): Character[] {
+	return activeHeroes(party).filter((c) => c.id !== hero.id && distance(combat.pos[c.id], at) <= 1);
 }
 
 /** Une action peut-elle être lancée maintenant (quelqu'un à portée) ? */
@@ -1183,10 +1181,10 @@ function resolveAbility(work: Game, hero: Character, ab: Ability, action: Extrac
 	} else if (ab.target === 'all') foes = inRange.foes;
 	if (['foe', 'foes', 'all'].includes(ab.target) && !foes.length) throw new Error('Personne à portée');
 	const ally = ab.target === 'ally' ? inRange.allies.find((c) => c.id === action.targets?.[0]) : undefined;
-	// Intervention : la case choisie, et le compagnon qu'il vient y défendre.
+	// Intervention : la case choisie, puis le compagnon (collé à cette case) qu'il vient y défendre.
 	const cell = ab.target === 'cell' ? inRange.cells.find((h) => action.at && sameHex(h, action.at)) : undefined;
-	if (ab.target === 'cell' && !cell) throw new Error('Case hors de portée');
-	const ward = cell ? wardAt(combat, work.party, hero, cell) : undefined;
+	const ward = cell ? coverWards(combat, work.party, hero, cell).find((c) => c.id === action.targets?.[0]) : undefined;
+	if (ab.target === 'cell' && !ward) throw new Error('Case ou compagnon hors de portée');
 	if (ab.target === 'ally' && !ally) throw new Error('Compagnon hors de portée');
 
 	if (cooldownLeft(combat, hero, ab)) throw new Error('Compétence pas encore prête');

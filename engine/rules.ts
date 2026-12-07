@@ -266,7 +266,7 @@ export const ABILITIES: Record<AbilityId, Ability> = {
 		shield: true,
 		base: 2,
 		every: 2,
-		text: 'Tu bondis sur la case de ton choix, collée à un compagnon (4 cases au plus) : il reçoit un bouclier de 2, et jusqu’à ton prochain tour, c’est toi qui prends les coups qui lui sont destinés.',
+		text: 'Choisis ta case (4 cases au plus), puis le compagnon collé à elle que tu viens protéger : tu y bondis, il reçoit un bouclier de 2, et jusqu’à ton prochain tour, c’est toi qui prends les coups qui lui sont destinés.',
 	}),
 	provocation: A({
 		id: 'provocation',
