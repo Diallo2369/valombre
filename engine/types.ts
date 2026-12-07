@@ -588,7 +588,7 @@ export type GameEvent =
 	 * Une compétence part (pour les effets visuels) : qui, laquelle, vers qui, et si elle réussit.
 	 * `rolls` : les dés lancés, pour chaque cible (attaque du héros, défense de la créature) ; pour le barde, ses dés de chant.
 	 */
-	| { kind: 'ability'; heroId: string; ability: string; foeIds: string[]; allyId?: string; success: boolean; rolls?: { targetId?: string; attack: DiceRoll; defense?: DiceRoll }[] }
+	| { kind: 'ability'; heroId: string; ability: string; foeIds: string[]; allyId?: string; success: boolean; rolls?: { targetId?: string; attack: DiceRoll; defense?: DiceRoll }[]; leapFrom?: Hex }
 	/** Fin du combat (victoire, défaite, paix ou fuite), avec le plateau tel qu'il était au dernier coup. */
 	| { kind: 'combat-end'; result: 'victory' | 'defeat' | 'peace' | 'escape'; name: string; combat: CombatState }
 	/** Début du tour des monstres (l'attaque du groupe, racontée par le conteur). */
@@ -647,7 +647,7 @@ export type GameEvent =
 	/** Ordre de jeu tiré au début du combat. */
 	| { kind: 'initiative'; order: { id: string; name: string; die: number; bonus: number; total: number }[] }
 	/** Soutien : soigner, bouclier, chanson. `targetIds` + `label` : un effet sur plusieurs héros, raconté à part. */
-	| { kind: 'support'; heroId: string; what: 'heal' | 'shield' | 'inspire' | 'guard'; targetId?: string; targetIds?: string[]; amount?: number; label?: string }
+	| { kind: 'support'; heroId: string; what: 'heal' | 'shield' | 'inspire' | 'guard' | 'purge'; targetId?: string; targetIds?: string[]; amount?: number; label?: string }
 	/** Un effet se déclenche (bulle de BD) : Exécution… */
 	| { kind: 'proc'; heroId: string; name: string; icon: string; foeId?: string }
 	/** Début du tour d'un héros (bandeau « Au tour de… »). */

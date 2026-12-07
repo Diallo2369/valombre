@@ -1077,11 +1077,26 @@ export function passiveAbilities(hero: Character): Ability[] {
 	return CLASSES[hero.classId].abilities.map((id) => ABILITIES[id]).filter((a) => a.passive);
 }
 
+/**
+ * Bond : la case où le héros retombe, collée à la créature visée et à `leap` cases au plus de lui (il saute par-dessus tout) ;
+ * celle qui le met au contact du plus de créatures, puis la plus proche. Aucune case libre : pas de bond.
+ */
+function landingFor(combat: CombatState, hero: Character, foe: FoeState, leap: number): Hex | undefined {
+	const here = combat.pos[hero.id];
+	const taken = occupied(combat, hero.id);
+	const crowd = (h: Hex) => livingFoes(combat).filter((f) => distance(h, combat.pos[f.id]) <= 1).length;
+	return neighbors(combat.pos[foe.id])
+		.filter((h) => !taken.has(hexKey(h)) && distance(here, h) <= leap)
+		.sort((a, b) => crowd(b) - crowd(a) || distance(here, a) - distance(here, b))[0];
+}
+
 /** Ce qu'une action peut viser depuis la case du héros (créatures et compagnons à portée). */
 export function targetsFor(combat: CombatState, party: Character[], hero: Character, ab: Ability): { foes: FoeState[]; allies: Character[] } {
 	const here = combat.pos[hero.id];
 	const range = ab.range ?? Infinity;
-	const foes = ['foe', 'foes', 'all'].includes(ab.target) ? livingFoes(combat).filter((f) => distance(here, combat.pos[f.id]) <= range) : [];
+	const foes = ['foe', 'foes', 'all'].includes(ab.target)
+		? livingFoes(combat).filter((f) => distance(here, combat.pos[f.id]) <= range && (!ab.leap || landingFor(combat, hero, f, ab.leap)))
+		: [];
 	const allies = ab.target === 'ally' ? (ab.revive ? party : activeHeroes(party)).filter((c) => (c.id === hero.id ? Boolean(ab.self) : distance(here, combat.pos[c.id]) <= range)) : [];
 	return { foes: foes.sort((a, b) => distance(here, combat.pos[a.id]) - distance(here, combat.pos[b.id])), allies };
 }
@@ -1132,10 +1147,18 @@ function resolveAbility(work: Game, hero: Character, ab: Ability, action: Extrac
 	const cls = CLASSES[hero.classId];
 	const inRange = targetsFor(combat, work.party, hero, ab);
 	let foes: FoeState[] = [];
+	let leapFrom: Hex | undefined;
 	if (ab.target === 'foe') {
 		const f = inRange.foes.find((x) => x.id === action.targets?.[0]) ?? (inRange.foes.length === 1 ? inRange.foes[0] : undefined);
 		if (!f) throw new Error('Cible hors de portée');
 		foes = [f];
+		// Bond : il retombe au milieu de la mêlée, et frappe chaque créature collée à lui.
+		if (ab.leap) {
+			const land = landingFor(combat, hero, f, ab.leap)!;
+			leapFrom = combat.pos[hero.id];
+			combat.pos[hero.id] = land;
+			foes.push(...livingFoes(combat).filter((o) => o.id !== f.id && distance(land, combat.pos[o.id]) <= 1));
+		}
 		if (ab.area) foes.push(...livingFoes(combat).filter((o) => o.id !== f.id && distance(combat.pos[o.id], combat.pos[f.id]) <= 1));
 	} else if (ab.target === 'foes') {
 		const chosen = inRange.foes.filter((f) => action.targets?.includes(f.id));
@@ -1174,10 +1197,10 @@ function resolveAbility(work: Game, hero: Character, ab: Ability, action: Extrac
 		for (const foe of foes) {
 			// Prise au piège : les flèches du rôdeur doublent leurs dés, et tout touche (elle ne pare rien).
 			const trapped = cls.id === 'rodeur' && foe.stunned !== undefined && foe.stunKind === 'piege';
-			// Le guerrier frappe une créature immobilisée (sonnée, piégée, folle) : 2 dés de plus, et tout touche.
+			// Le guerrier frappe une créature immobilisée (sonnée, piégée, folle) : tout touche.
 			const helpless = cls.id === 'guerrier' && foe.stunned !== undefined;
 			const sure = trapped || helpless;
-			const n = ab.dice * (trapped ? 2 : 1) + (helpless ? 2 : 0) + boost;
+			const n = ab.dice * (trapped ? 2 : 1) + boost;
 			const attack = rollDice(cls.attackDie, n, sure);
 			if (thirst && foe === foes[0]) {
 				const blood = rollDice(cls.attackDie, thirst, sure);
@@ -1290,6 +1313,21 @@ function resolveAbility(work: Game, hero: Character, ab: Ability, action: Extrac
 			for (const f of livingFoes(combat)) addThreat(f, hero, amount / 2);
 		}
 	}
+	/* ---- Chant de pureté : les maux s'envolent, les endormis se réveillent ---- */
+	if (ab.purge) {
+		const here = combat.pos[hero.id];
+		const near = activeHeroes(work.party).filter((c) => distance(here, combat.pos[c.id]) <= ab.purge!);
+		const freed = near.filter((c) => combat.heroes[c.id]?.afflict || combat.heroes[c.id]?.stunned);
+		for (const c of freed) {
+			delete combat.heroes[c.id].afflict;
+			delete combat.heroes[c.id].stunned;
+		}
+		success = true;
+		after.push({ kind: 'sfx', id: 'sfx-soin' });
+		after.push({ kind: 'support', heroId: hero.id, what: 'purge', targetIds: freed.map((c) => c.id), label: '🕊️ Chant de pureté' });
+		log(work.state, 'combat', freed.length ? `${hero.name} chante le Chant de pureté : ${freed.map((c) => c.name).join(', ')} ${freed.length > 1 ? 'sont libérés' : 'est libéré·e'} de leurs maux.` : `${hero.name} chante le Chant de pureté : personne n’avait de mal à chasser.`);
+	}
+
 	/* ---- Chanson de bravoure : des dés en plus à la prochaine attaque du compagnon ---- */
 	if (ally && ab.inspire) {
 		const hs = heroState(combat, ally.id);
@@ -1300,7 +1338,7 @@ function resolveAbility(work: Game, hero: Character, ab: Ability, action: Extrac
 		log(work.state, 'combat', `${hero.name} chante la ${ab.name} pour ${ally.name} : +${ab.inspire} dés à sa prochaine attaque.`);
 	}
 
-	events.push({ kind: 'ability', heroId: hero.id, ability: ab.id, foeIds: foes.map((f) => f.id), ...(ally ? { allyId: ally.id } : {}), success, ...(rolls.length ? { rolls } : {}) });
+	events.push({ kind: 'ability', heroId: hero.id, ability: ab.id, foeIds: foes.map((f) => f.id), ...(ally ? { allyId: ally.id } : {}), success, ...(rolls.length ? { rolls } : {}), ...(leapFrom ? { leapFrom } : {}) });
 	if (!success) events.push({ kind: 'miss', heroId: hero.id });
 	events.push(...after);
 }

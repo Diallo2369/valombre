@@ -16,7 +16,28 @@ export interface TrayRow {
 	base?: number;
 	baseIcon?: string;
 	/** Le dessin des faces réussies, à l'image de la compétence (🏹 pour une flèche, 💚 pour un soin…). */
-	look?: Partial<Record<Face, string>>;
+	look?: string;
+}
+
+/** Les faces qui font quelque chose en plus : le dessin principal, et leur petite icône en haut à droite. */
+const EXTRA = new Set<Face>(['heart', 'venom', 'magic', 'star', 'arrow', 'rage', 'note']);
+
+/**
+ * Ce qui est dessiné sur une face : le dessin principal (`main` : celui de la compétence en attaque, 🛡️ en défense),
+ * avec en petit, en haut à droite, l'effet en plus (❤️, 🧪, ✨…). Les dés des monstres gardent leurs 💀 et 🌑.
+ */
+function FaceArt({ f, main, guard }: { f: Face; main?: string; guard: boolean }) {
+	if (f === 'blank') return <span className="cube__blank">✕</span>;
+	if (!main) return <>{FACE_ICON[f]}</>;
+	// La note du barde, en attaque, c'est le soin lui-même : pas de petite icône.
+	if (f === 'hit' || f === 'shield' || (f === 'note' && !guard)) return <>{main}</>;
+	if (!EXTRA.has(f)) return <>{FACE_ICON[f]}</>;
+	return (
+		<>
+			{main}
+			<span className="cube__extra">{FACE_ICON[f]}</span>
+		</>
+	);
 }
 
 /** Le socle garanti, posé devant les dés : « 💚 2 + ». */
@@ -73,7 +94,10 @@ const FRONT: [number, number][] = [
  * Un vrai dé : un cube en 3D, avec les 6 faces du dé de la classe. Il tombe en tournoyant
  * et s'arrête sur la face tirée. En attente (`waiting`), il tourne doucement sur lui-même.
  */
-function Cube({ die, face, i, bonus = false, delay = 0, waiting = false, look }: { die: DieId; face?: Face; i: number; bonus?: boolean; delay?: number; waiting?: boolean; look?: TrayRow['look'] }) {
+function Cube({ die, face, i, bonus = false, delay = 0, waiting = false, look }: { die: DieId; face?: Face; i: number; bonus?: boolean; delay?: number; waiting?: boolean; look?: string }) {
+	// Un dé de défense de héros : 🛡️ en dessin principal.
+	const guard = die.endsWith('-def') && !die.startsWith('monstre');
+	const main = guard ? '🛡️' : look;
 	const faces = DICE[die];
 	const side = face ? Math.max(0, faces.indexOf(face)) : 0;
 	const [fx, fy] = FRONT[side];
@@ -89,7 +113,7 @@ function Cube({ die, face, i, bonus = false, delay = 0, waiting = false, look }:
 			<span className="cube__body">
 				{faces.map((f, n) => (
 					<span key={n} className={`cube__side cube__side--${n + 1}`}>
-						{f === 'blank' ? <span className="cube__blank">✕</span> : (look?.[f] ?? FACE_ICON[f])}
+						<FaceArt f={f} main={main} guard={guard} />
 					</span>
 				))}
 			</span>

@@ -34,7 +34,9 @@ code : `engine/rules.ts` (dés, compétences, classes) et `engine/engine.ts` (d�
 | 🌑 | parade de monstre |
 | ⬜ | rien |
 
-À l'écran, la face 💥 (et 🎵 du barde) prend **le dessin de la compétence lancée** : 🏹 pour la Flèche
+À l'écran, la face 💥 (et 🎵 du barde) prend **le dessin de la compétence lancée**. Les faces qui font
+quelque chose en plus gardent ce dessin, avec leur petite icône en haut à droite (🪓 + ❤️, 🏹 + 🧪, 🛡️ + ⭐…).
+Le dessin de la compétence : 🏹 pour la Flèche
 et la Salve, 🪓 pour la Double attaque, ⚔️ pour la Revanche, 🔮 pour l'Orbe, 💚 pour l'Air de guérison…
 (champ `face` d'une compétence, sinon son `icon`). On voit tout de suite ce qu'on a réussi.
 
@@ -59,7 +61,7 @@ spéciale de défense) pare un 💀. Ce qui passe retire d'abord le bouclier du 
 - **Un dé bonus ne peut pas en faire apparaître un autre.**
 
 **Les créatures immobilisées.**
-- Le **Guerrier** frappe une créature sonnée, piégée ou folle : **+2 dés, et tout touche**.
+- Le **Guerrier** frappe une créature sonnée, piégée ou folle : **tout touche**.
 - Le **Rôdeur** tire sur une créature prise au piège : **dés doublés, et tout touche**.
 
 **Les délais.** « 1 tour sur N » : la compétence attend N tours avant de resservir.
@@ -78,7 +80,7 @@ L'identifiant interne du Cœur-sauvage est `danseur`.
 
 ### Guerrier·ère — le rempart
 Il attire les coups, les encaisse… et les rend d'un seul coup.
-- **Revanche** : 3 dés, chaque tour, plus **1 dé par 💢** (5 au plus). Il gagne un 💢 à chaque coup
+- **Revanche** : 2 dés, chaque tour, plus **1 dé par 💢** (3 au plus). Il gagne un 💢 à chaque coup
   qu'il encaisse (même paré) et un de plus pour chaque ⭐ de sa défense. La Revanche vide les 💢.
 - **Coup assommant** : 2 dés, 1 tour sur 2. Si au moins un coup porte, la créature passe son
   prochain tour.
@@ -86,7 +88,7 @@ Il attire les coups, les encaisse… et les rend d'un seul coup.
   l'attaquer** à leur prochain tour (📣 sur leur jeton), et il lance **1 dé de défense de plus**
   jusqu'à son prochain tour. Provocation → encaisser → Revanche, c'est sa boucle.
 - **Rancune** (passif) : chaque ⭐ en défense pare **et** donne un 💢. Sur une créature immobilisée,
-  ses coups lancent 2 dés de plus et touchent tous.
+  tous ses coups touchent.
 - Il démarre chaque combat avec +2 de menace sur tous les monstres.
 
 ### Cœur-sauvage — bourrin, mais très risqué
@@ -96,6 +98,9 @@ Il fait le plus de dégâts, mais n'a presque pas de défense et prend vite l'ag
 - **Tourbillon** : 4 dés sur chaque créature collée à lui, 1 tour sur 2.
 - **Cœur battant** (passif) : chaque ❤️ touche **et** lui rend 1 PV. Au-delà de ses PV max, le soin
   devient un bouclier, limité à 3 et effacé à la fin du combat.
+- **Bond sauvage** : 2 dés, 1 tour sur 2. Il saute (jusqu'à 4 cases, par-dessus tout) sur une case
+  collée à la créature visée, celle qui le met au contact du plus de créatures, et frappe **chaque
+  créature autour de lui** à l'atterrissage.
 - **Provocation** : comme le Guerrier. Avec son trop-plein de PV en bouclier et sa Rage de vivre,
   c'est un « off-tank » : plus on le frappe, plus il se soigne en frappant.
 - **Rage de vivre** (passif) : chaque 🔥 en défense pare **et** lui donne 1 dé de plus à sa prochaine
@@ -129,6 +134,8 @@ Il ne fait aucun dégât.
   1 tour sur 2. Le bouclier absorbe aussi les dégâts de poison et de froid.
 - **Chanson de bravoure** : sans dé, 1 tour sur 2, portée 4. Un compagnon lance **2 dés de plus** à
   sa prochaine attaque (🎶 sur son jeton).
+- **Chant de pureté** : sans dé, 1 tour sur 3. Tous les compagnons à 3 cases ou moins (lui compris)
+  perdent leurs maux (brûlure, froid…) et se réveillent s'ils étaient assommés ou endormis.
 - **Chant de garde** (passif) : chaque 🎵 en défense pare **et** rend 1 PV au compagnon le plus blessé.
 - **Magie bonus** (passif) : voir « Les dés bonus ✨ ».
 

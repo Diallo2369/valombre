@@ -3097,6 +3097,16 @@ $dice-colors: (
 		filter: brightness(0.75) saturate(0.6);
 	}
 
+	/* L'effet en plus d'une face (❤️ 🧪 ✨ ⭐…) : en petit, en haut à droite du dessin principal. */
+	&__extra {
+		position: absolute;
+		top: 6%;
+		right: 6%;
+		font-size: 0.48em;
+		line-height: 1;
+		filter: drop-shadow(0 0 2px rgb(0 0 0 / 80%));
+	}
+
 	/* Une face vide : un ✕ gravé, discret (« rien »). */
 	&__blank {
 		color: rgb(0 0 0 / 30%);

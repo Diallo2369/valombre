@@ -140,6 +140,7 @@ export type AbilityId =
 	// Cœur-sauvage
 	| 'double-attaque'
 	| 'tourbillon'
+	| 'bond'
 	| 'coeur-battant'
 	| 'rage'
 	// Rôdeur
@@ -157,6 +158,7 @@ export type AbilityId =
 	| 'air-guerison'
 	| 'bouclier-lune'
 	| 'chanson'
+	| 'purete'
 	| 'chant-garde';
 
 /** Qui l'action vise : une créature, plusieurs, toutes celles au contact ; un compagnon ; le groupe. */
@@ -195,6 +197,10 @@ export interface Ability {
 	taunt?: number;
 	/** Revanche : 1 dé de plus par coup encaissé depuis la dernière fois (au plus ce nombre). */
 	revenge?: number;
+	/** Bond : le héros saute (jusqu'à ce nombre de cases, par-dessus tout) sur une case collée à la cible, au milieu de la mêlée ; les dés frappent chaque créature collée à lui. */
+	leap?: number;
+	/** Purge : enlève les maux et réveille les compagnons à cette distance du héros (lui compris). */
+	purge?: number;
 	/** Le dessin de la face réussie (💥, ou 🎵 du barde) quand on lance les dés de cette compétence ; sinon son icône. */
 	face?: string;
 	/** La cible passe ses prochains tours (un monstre seul : 1 tour au plus). `needHit` : seulement si un coup porte. */
@@ -221,10 +227,10 @@ export const ABILITIES: Record<AbilityId, Ability> = {
 		icon: '💢',
 		face: '⚔️',
 		target: 'foe',
-		dice: 3,
-		revenge: 5,
+		dice: 2,
+		revenge: 3,
 		threatMul: 1.5,
-		text: '3 dés, et 1 dé de plus par 💢 (5 au plus) : tu gagnes un 💢 à chaque coup que tu encaisses, et un de plus pour chaque ⭐ de ta défense. Provoque, encaisse… et rends tout d’un seul coup !',
+		text: '2 dés, et 1 dé de plus par 💢 (3 au plus) : tu gagnes un 💢 à chaque coup que tu encaisses, et un de plus pour chaque ⭐ de ta défense. Provoque, encaisse… et rends tout d’un seul coup !',
 	}),
 	'coup-assommant': A({
 		id: 'coup-assommant',
@@ -253,7 +259,7 @@ export const ABILITIES: Record<AbilityId, Ability> = {
 		icon: '⭐',
 		passive: true,
 		target: 'none',
-		text: 'Sur tes dés de défense, chaque ⭐ pare un coup ET te donne un 💢 : 1 dé de plus à ta prochaine Revanche. Et sur une créature immobilisée (sonnée, piégée, folle), tes coups lancent 2 dés de plus et touchent tous.',
+		text: 'Sur tes dés de défense, chaque ⭐ pare un coup ET te donne un 💢 : 1 dé de plus à ta prochaine Revanche. Et sur une créature immobilisée (sonnée, piégée, folle), tous tes coups touchent.',
 	}),
 
 	/* ---- Cœur-sauvage : deux haches, aucun répit ---- */
@@ -276,6 +282,17 @@ export const ABILITIES: Record<AbilityId, Ability> = {
 		dice: 4,
 		every: 2,
 		text: '4 dés sur chaque créature collée à toi : les deux haches tournoient.',
+	}),
+	bond: A({
+		id: 'bond',
+		range: 4,
+		name: 'Bond sauvage',
+		icon: '🐾',
+		target: 'foe',
+		dice: 2,
+		leap: 4,
+		every: 2,
+		text: 'Tu bondis (jusqu’à 4 cases, par-dessus tout le monde) et tu retombes au milieu de la mêlée, collé à la créature visée : 2 dés sur chaque créature autour de toi à l’atterrissage !',
 	}),
 	'coeur-battant': A({
 		id: 'coeur-battant',
@@ -430,6 +447,16 @@ export const ABILITIES: Record<AbilityId, Ability> = {
 		every: 2,
 		text: 'Un air héroïque pour un compagnon : il lance 2 dés de plus à sa prochaine attaque.',
 	}),
+	purete: A({
+		id: 'purete',
+		name: 'Chant de pureté',
+		icon: '🕊️',
+		target: 'none',
+		purge: 3,
+		spell: true,
+		every: 3,
+		text: 'Un chant clair comme l’eau : tous les compagnons à 3 cases ou moins (toi compris) sont libérés de leurs maux (brûlure, froid, poison…) et se réveillent s’ils étaient assommés ou endormis.',
+	}),
 	'chant-garde': A({
 		id: 'chant-garde',
 		name: 'Chant de garde',
@@ -505,7 +532,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
 		threat: 1.7,
 		speed: 2,
 		move: 4,
-		abilities: ['double-attaque', 'tourbillon', 'provocation', 'coeur-battant', 'rage'],
+		abilities: ['double-attaque', 'tourbillon', 'bond', 'provocation', 'coeur-battant', 'rage'],
 		power: { name: 'Ambidextre', text: 'Une hache dans chaque main : le plus de dégâts, mais rien qu’une fourrure sur le dos. Les monstres lui en veulent vite.' },
 		kit: ['Deux haches de guerre', 'Manteau de fourrure', 'Pot de peinture de guerre'],
 	},
@@ -556,7 +583,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
 		defense: 1,
 		speed: 0,
 		move: 3,
-		abilities: ['air-guerison', 'bouclier-lune', 'chanson', 'echo', 'chant-garde'],
+		abilities: ['air-guerison', 'bouclier-lune', 'chanson', 'purete', 'echo', 'chant-garde'],
 		power: { name: 'Chant de courage', text: 'Hors combat : tout le groupe récupère 2 PV. Rechargé au repos.' },
 		kit: ['Luth de voyage', 'Dague', 'Carnet de chansons'],
 	},

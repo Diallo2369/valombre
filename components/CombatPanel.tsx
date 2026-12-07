@@ -287,7 +287,7 @@ export function CombatPanel(props: Props) {
 			// La face réussie prend le dessin de la compétence : on voit ce qu'on a lancé.
 			const ab = ABILITIES[e.ability as AbilityId];
 			const mark = ab ? (ab.face ?? ab.icon) : undefined;
-			const look = mark ? { hit: mark, note: mark } : undefined;
+			const look = mark;
 			return { attack: r.attack, defense: r.defense, who: nameOf(e.heroId), vs: r.targetId ? nameOf(r.targetId) : undefined, result, good: Boolean(hit || sup), ...bonus, ...(look ? { look } : {}) };
 		});
 
@@ -319,7 +319,9 @@ export function CombatPanel(props: Props) {
 				const dice = trayOf(e);
 				// Le coup part une fois les dés lus et la piste effacée.
 				const diceAt = dice.length ? diceMs(dice) + DICE_HOLD + DICE_FADE : 0;
-				beats.push({ kind: 'act', ev: e, dice, diceAt, ms: diceAt + 950 });
+				// Bond : le jeton reste à sa case de départ jusqu'au saut.
+				if (e.leapFrom) from[e.heroId] = e.leapFrom;
+				beats.push({ kind: 'act', ev: e, dice, diceAt, ms: diceAt + 950 + (e.leapFrom ? 400 : 0) });
 				acted = true;
 			} else if (e.kind === 'hit' || e.kind === 'miss' || (e.kind === 'support' && !e.targetIds) || e.kind === 'foe-status') {
 				if (e.kind === 'hit') pending[e.foeId] = (pending[e.foeId] ?? 0) + e.amount;
@@ -368,8 +370,8 @@ export function CombatPanel(props: Props) {
 				beats.push({ kind: 'say', tone: 'hero', ms: 1000, text: `💤 ${nameOf(e.heroId)}, qui était KO, se relève avec 1 PV.` });
 			} else if (e.kind === 'support' && e.targetIds) {
 				const who = e.targetIds.length > 2 ? 'tout le groupe' : e.targetIds.map(nameOf).join(', ');
-				const what = e.what === 'guard' ? `lance ${e.amount ?? 1} dé de défense de plus jusqu’à son prochain tour` : e.what === 'shield' ? `reçoit un bouclier de ${e.amount ?? 1}` : `+${e.amount ?? 1} PV`;
-				beats.push({ kind: 'say', tone: 'hero', ms: 900, text: `${e.label ?? '✨'} : ${who} ${what}.` });
+				const what = e.what === 'purge' ? (e.targetIds.length > 1 ? 'sont libérés de leurs maux' : 'est libéré·e de ses maux') : e.what === 'guard' ? `lance ${e.amount ?? 1} dé de défense de plus jusqu’à son prochain tour` : e.what === 'shield' ? `reçoit un bouclier de ${e.amount ?? 1}` : `+${e.amount ?? 1} PV`;
+				beats.push({ kind: 'say', tone: 'hero', ms: 900, text: e.targetIds.length ? `${e.label ?? '✨'} : ${who} ${what}.` : `${e.label ?? '✨'} : personne n’avait de mal à chasser.` });
 			} else if (e.kind === 'proc') {
 				beats.push({ kind: 'say', tone: 'hero', foeId: e.foeId, ms: 800, text: `${e.icon} ${e.name.toUpperCase()} !` });
 			} else if (e.kind === 'aggro') {
@@ -435,9 +437,20 @@ export function CombatPanel(props: Props) {
 					});
 				};
 				// Les dés roulent d'abord ; puis l'élan (le jeton grossit), et le coup part.
+				// Bond : il saute d'abord (le jeton file vers sa case d'arrivée) et l'onde part quand il retombe.
+				const jump = ev.leapFrom ? 400 : 0;
 				later(b.diceAt, () => {
 					setCastId(ev.heroId);
-					later(WINDUP, () => {
+					if (jump) {
+						setPosFrom((p) => {
+							const next = { ...p };
+							delete next[ev.heroId];
+							return next;
+						});
+						later(jump - 80, () => setLandId(ev.heroId));
+						later(jump + 600, () => setLandId(null));
+					}
+					later(WINDUP + jump, () => {
 						const eng = fxEngine.current;
 						const hitAt = eng ? playAbility(eng, ev.ability, { from: at(ev.heroId), foes: ev.foeIds.map(at), allies, success: ev.success, crit: false }) : 250;
 						later(hitAt, land);
@@ -826,7 +839,7 @@ export function CombatPanel(props: Props) {
 									style={
 										c.id === actor.id && drag
 											? ({ ...place(combat.pos[c.id]), '--dx': `${drag.dx}px`, '--dy': `${drag.dy}px` } as React.CSSProperties)
-											: place(combat.pos[c.id])
+											: place(posOf(c.id))
 									}
 									{...(c.id === actor.id ? dragHandlers : {})}
 									data-hex={chex}

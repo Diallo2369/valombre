@@ -803,6 +803,15 @@ const ABILITY_FX: Record<string, Fx> = {
 		return 320;
 	},
 
+	bond: (e, c) => {
+		// Il retombe au milieu de la mêlée : onde de choc au sol, poussière, et chaque créature autour est secouée.
+		const at = c.from;
+		for (let i = 0; i < 3; i += 1) e.add({ x: at.x, y: at.y, life: 650, delay: i * 90, size: 24, sizeEnd: 150, color: i % 2 ? '#ffc76b' : '#ff7a3c', shape: 'ring', neon: true });
+		e.burst(at, 22, { speed: 300, life: 600, size: 7, sizeEnd: 2, color: ['#d8c4a0', '#8a7458'], drag: 2.2 });
+		c.foes.forEach((f, i) => (c.success ? impact(e, f, FURY, 1, 120 + i * 60) : puff(e, f, 120)));
+		return 120;
+	},
+
 	/* Rôdeur */
 	tir: (e, c) => shot(e, c.from, c.foes[0], c, '#ffd27a'),
 	salve: (e, c) => {
@@ -964,6 +973,13 @@ const ABILITY_FX: Record<string, Fx> = {
 		return 300;
 	},
 	provocation: (e, c) => ABILITY_FX['cri-de-rage'](e, c),
+	purete: (e, c) => {
+		// Des colombes de lumière et des notes blanches : la fumée sombre des maux s'envole de chaque compagnon.
+		const t = ABILITY_FX.chant(e, c);
+		rising(e, c.from, ['🕊', '♪'], '#ffffff', 4, 0, 22);
+		c.allies.forEach((a, i) => e.add({ x: a.x, y: a.y, life: 800, delay: 250 + i * 80, size: 18, sizeEnd: 80, color: '#e8f4ff', shape: 'ring', neon: true }));
+		return t;
+	},
 	chanson: (e, c) => {
 		// Des notes dorées qui volent vers le compagnon et l'entourent d'un halo : il se sent pousser des ailes.
 		rising(e, c.from, ['♪', '♫', '♪'], '#ffe28a', 6, 0, 20);
@@ -1023,6 +1039,8 @@ const LINK: Record<string, string> = {
 /** Onomatopée et couleur de bulle de chaque compétence. */
 const WORDS: Record<string, { word: string; fill: string; melee?: boolean }> = {
 	revanche: { word: 'REVANCHE !', fill: '#ff7a4a', melee: true },
+	bond: { word: 'BOUM !', fill: '#ffc76b', melee: true },
+	purete: { word: 'AAAH…', fill: '#e8f4ff' },
 	'coup-assommant': { word: 'BONK !', fill: '#ffd23f', melee: true },
 	'mur-boucliers': { word: 'TCHONK !', fill: '#ffd23f' },
 	intervention: { word: 'HOP !', fill: '#ffe28a' },
@@ -1129,7 +1147,7 @@ export function speedLines(eng: FxEngine, at: P, delay = 0, color = '#ffffff') {
 export function playAbility(eng: FxEngine, ability: string, c: FxCall) {
 	const fx = ABILITY_FX[ability];
 	let t: number;
-	if (!fx || (!c.foes.length && !c.allies.length && !['chant', 'tourbillon', 'deflagration', 'cri-de-rage', 'provocation', 'mur-boucliers'].includes(ability))) {
+	if (!fx || (!c.foes.length && !c.allies.length && !['chant', 'purete', 'tourbillon', 'deflagration', 'cri-de-rage', 'provocation', 'mur-boucliers'].includes(ability))) {
 		impact(eng, c.foes[0] ?? c.allies[0] ?? c.from, STEEL, 0.8);
 		t = 120;
 	} else t = fx(eng, c);
@@ -1141,7 +1159,7 @@ export function playAbility(eng: FxEngine, ability: string, c: FxCall) {
 	if (!c.success || !w) return eng.real(t);
 	// La bulle sur la cible principale (le cœur-sauvage pour le tourbillon, le barde pour un chant),
 	// et de plus petites sur les autres cibles.
-	const main = ['tourbillon', 'deflagration', 'cri-de-rage', 'provocation'].includes(ability) || (!c.foes.length && !c.allies.length) ? c.from : (c.foes[0] ?? c.allies[0]);
+	const main = ['tourbillon', 'bond', 'deflagration', 'cri-de-rage', 'provocation'].includes(ability) || (!c.foes.length && !c.allies.length) ? c.from : (c.foes[0] ?? c.allies[0]);
 	const word = c.crit ? w.word.replace(/ ?!*$/, ' !!!') : w.word;
 	// Une seule petite bulle, au-dessus de la cible principale : elle ne doit pas cacher le plateau.
 	kapow(eng, main, word, c.crit ? '#ff5a3c' : w.fill, t, BUBBLE);
@@ -1208,4 +1226,4 @@ export function celebrate(eng: FxEngine, at: P) {
 }
 
 /** Les compétences spectaculaires : l'écran tremble à l'impact, même sans coup critique. */
-export const BIG_FX = new Set(['revanche', 'rune-ricochet', 'tourbillon', 'coup-assommant', 'rune-eclat', 'orbe-runique', 'deflagration', 'revers-sauvage', 'fureur-ours', 'onde-de-choc', 'pieges', 'cri-de-rage']);
+export const BIG_FX = new Set(['revanche', 'bond', 'rune-ricochet', 'tourbillon', 'coup-assommant', 'rune-eclat', 'orbe-runique', 'deflagration', 'revers-sauvage', 'fureur-ours', 'onde-de-choc', 'pieges', 'cri-de-rage']);
