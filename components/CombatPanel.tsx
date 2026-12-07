@@ -106,7 +106,7 @@ function need(stat: number, target: number) {
 	return `il faut ${min} ou plus`;
 }
 
-const STUN_TEXT = { assomme: 'est encore sonnée', piege: 'est coincée dans le piège', folie: 'tourne en rond, complètement folle' } as const;
+const STUN_TEXT = { assomme: 'est encore sonnée', piege: 'est prise dans la glace', folie: 'tourne en rond, complètement folle' } as const;
 
 /**
  * Barre de vie façon jeu de tactique : un cadre noir gradué, une jauge pleine (verte pour les héros,
@@ -187,6 +187,8 @@ const DICE_HOLD = 650;
 const DICE_FADE = 180;
 /** Les textes restent plus longtemps à l'écran que leur durée de base (le roulement des dés, lui, ne change pas). */
 const PACE = 1.5;
+/** Cases de la jauge de Revanche (💢) sur la fiche du guerrier ; les 5 premières pleines partent à la prochaine Revanche. */
+const GRUDGE_SHOWN = 10;
 /** La défense part toute seule si personne ne lance les dés (ms). */
 const DEFEND_AUTO = 4500;
 
@@ -319,9 +321,7 @@ export function CombatPanel(props: Props) {
 				const dice = trayOf(e);
 				// Le coup part une fois les dés lus et la piste effacée.
 				const diceAt = dice.length ? diceMs(dice) + DICE_HOLD + DICE_FADE : 0;
-				// Bond : le jeton reste à sa case de départ jusqu'au saut.
-				if (e.leapFrom) from[e.heroId] = e.leapFrom;
-				beats.push({ kind: 'act', ev: e, dice, diceAt, ms: diceAt + 950 + (e.leapFrom ? 400 : 0) });
+				beats.push({ kind: 'act', ev: e, dice, diceAt, ms: diceAt + 950 });
 				acted = true;
 			} else if (e.kind === 'hit' || e.kind === 'miss' || (e.kind === 'support' && !e.targetIds) || e.kind === 'foe-status') {
 				if (e.kind === 'hit') pending[e.foeId] = (pending[e.foeId] ?? 0) + e.amount;
@@ -437,20 +437,9 @@ export function CombatPanel(props: Props) {
 					});
 				};
 				// Les dés roulent d'abord ; puis l'élan (le jeton grossit), et le coup part.
-				// Bond : il saute d'abord (le jeton file vers sa case d'arrivée) et l'onde part quand il retombe.
-				const jump = ev.leapFrom ? 400 : 0;
 				later(b.diceAt, () => {
 					setCastId(ev.heroId);
-					if (jump) {
-						setPosFrom((p) => {
-							const next = { ...p };
-							delete next[ev.heroId];
-							return next;
-						});
-						later(jump - 80, () => setLandId(ev.heroId));
-						later(jump + 600, () => setLandId(null));
-					}
-					later(WINDUP + jump, () => {
+					later(WINDUP, () => {
 						const eng = fxEngine.current;
 						const hitAt = eng ? playAbility(eng, ev.ability, { from: at(ev.heroId), foes: ev.foeIds.map(at), allies, success: ev.success, crit: false }) : 250;
 						later(hitAt, land);
@@ -718,7 +707,10 @@ export function CombatPanel(props: Props) {
 				{a.dice ? (
 					<span className="hud-skill__dice" aria-hidden="true">
 						{a.base ? `+${a.base} ` : ''}🎲{a.dice}
-						{a.revenge && combat.heroes[actor.id]?.grudge ? `+${Math.min(a.revenge, combat.heroes[actor.id]!.grudge!)}` : ''}
+					</span>
+				) : a.revenge ? (
+					<span className="hud-skill__dice" aria-hidden="true">
+						🎲{Math.min(a.revenge, combat.heroes[actor.id]?.grudge ?? 0)}
 					</span>
 				) : null}
 				<span className="hud-skill__name" aria-hidden="true">
@@ -839,7 +831,7 @@ export function CombatPanel(props: Props) {
 									style={
 										c.id === actor.id && drag
 											? ({ ...place(combat.pos[c.id]), '--dx': `${drag.dx}px`, '--dy': `${drag.dy}px` } as React.CSSProperties)
-											: place(posOf(c.id))
+											: place(combat.pos[c.id])
 									}
 									{...(c.id === actor.id ? dragHandlers : {})}
 									data-hex={chex}
@@ -986,7 +978,14 @@ export function CombatPanel(props: Props) {
 							{hs.rage ? <span>🔥 Rage de vivre : +{hs.rage} dé{hs.rage > 1 ? 's' : ''} qui soignent à la prochaine attaque</span> : null}
 							{hs.inspired ? <span>🎶 Chanson de bravoure : +{hs.inspired} dés à la prochaine attaque</span> : null}
 							{hs.guard ? <span>📣 Provocation : +{hs.guard} dé de défense</span> : null}
-							{hs.grudge ? <span>💢 Revanche : +{hs.grudge} dé{hs.grudge > 1 ? 's' : ''} à la prochaine</span> : null}
+							{hs.grudge ? (
+								<span className="grudge-gauge" aria-label={`Jauge de Revanche : ${hs.grudge} sur ${GRUDGE_SHOWN}`}>
+									💢
+									{Array.from({ length: GRUDGE_SHOWN }, (_, i) => (
+										<span key={i} className={`grudge-gauge__pip${i < hs.grudge! ? ' is-full' : ''}${i < Math.min(5, hs.grudge!) ? ' is-next' : ''}`} />
+									))}
+								</span>
+							) : null}
 						</p>
 					) : null}
 					{passives.length ? (

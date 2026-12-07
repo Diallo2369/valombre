@@ -492,7 +492,7 @@ export interface HeroCombatState {
 	inspired?: number;
 	/** Provocation : dés de défense en plus jusqu'à son prochain tour. */
 	guard?: number;
-	/** Revanche du guerrier (💢) : coups encaissés depuis sa dernière Revanche. */
+	/** Jauge de Revanche du guerrier (💢) : un point par ⭐ de défense ; une Revanche en dépense 5 au plus. */
 	grudge?: number;
 }
 
@@ -588,7 +588,7 @@ export type GameEvent =
 	 * Une compétence part (pour les effets visuels) : qui, laquelle, vers qui, et si elle réussit.
 	 * `rolls` : les dés lancés, pour chaque cible (attaque du héros, défense de la créature) ; pour le barde, ses dés de chant.
 	 */
-	| { kind: 'ability'; heroId: string; ability: string; foeIds: string[]; allyId?: string; success: boolean; rolls?: { targetId?: string; attack: DiceRoll; defense?: DiceRoll }[]; leapFrom?: Hex }
+	| { kind: 'ability'; heroId: string; ability: string; foeIds: string[]; allyId?: string; success: boolean; rolls?: { targetId?: string; attack: DiceRoll; defense?: DiceRoll }[] }
 	/** Fin du combat (victoire, défaite, paix ou fuite), avec le plateau tel qu'il était au dernier coup. */
 	| { kind: 'combat-end'; result: 'victory' | 'defeat' | 'peace' | 'escape'; name: string; combat: CombatState }
 	/** Début du tour des monstres (l'attaque du groupe, racontée par le conteur). */

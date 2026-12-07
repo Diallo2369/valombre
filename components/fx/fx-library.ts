@@ -3,7 +3,7 @@
  * réglées par compétence. Chaque effet renvoie le moment (ms) où il touche sa cible : c'est là que les
  * cœurs tombent et que le jeton tremble.
  */
-import { ease, glowFill, glowStroke, INK, lerp, starPath, type FxCtx, type FxEngine, type P } from './fx-engine';
+import { ease, glowFill, glowStroke, INK, lerp, type FxCtx, type FxEngine, type P } from './fx-engine';
 
 export interface FxCall {
 	from: P;
@@ -298,23 +298,6 @@ export function projectile(eng: FxEngine, from: P, to: P, o: ProjectileOpts) {
 		},
 	});
 	return delay + life;
-}
-
-/** Des étoiles qui tournent au-dessus d'une tête (sonné). */
-function dizzy(eng: FxEngine, at: P, delay: number, color = '#ffe28a') {
-	eng.draw({
-		life: 1300,
-		delay,
-		draw(ctx, t) {
-			ctx.globalCompositeOperation = 'source-over';
-			ctx.globalAlpha = t < 0.8 ? 1 : (1 - t) / 0.2;
-			for (let i = 0; i < 3; i += 1) {
-				const a = t * Math.PI * 4 + (i * Math.PI * 2) / 3;
-				starPath(ctx, at.x + Math.cos(a) * 32, at.y - 48 + Math.sin(a) * 10, 10, a);
-				glowFill(ctx, color, 3);
-			}
-		},
-	});
 }
 
 /** Une bulle protectrice lumineuse qui se gonfle autour d'un jeton. */
@@ -619,9 +602,10 @@ const ABILITY_FX: Record<string, Fx> = {
 		}
 		return t;
 	},
-	'coup-assommant': (e, c) => {
-		const t = melee(e, c, STEEL, 1.3);
-		if (c.success && c.foes[0]) dizzy(e, c.foes[0], t + 100);
+	'coup-bouclier': (e, c) => {
+		// Le bouclier qui cogne : entaille d'acier, gros impact et un « clang » d'étincelles.
+		const t = melee(e, c, STEEL, 1.2);
+		if (c.success && c.foes[0]) clang(e, c.foes[0], t);
 		return t;
 	},
 	'mur-boucliers': (e, c) => {
@@ -803,15 +787,6 @@ const ABILITY_FX: Record<string, Fx> = {
 		return 320;
 	},
 
-	bond: (e, c) => {
-		// Il retombe au milieu de la mêlée : onde de choc au sol, poussière, et chaque créature autour est secouée.
-		const at = c.from;
-		for (let i = 0; i < 3; i += 1) e.add({ x: at.x, y: at.y, life: 650, delay: i * 90, size: 24, sizeEnd: 150, color: i % 2 ? '#ffc76b' : '#ff7a3c', shape: 'ring', neon: true });
-		e.burst(at, 22, { speed: 300, life: 600, size: 7, sizeEnd: 2, color: ['#d8c4a0', '#8a7458'], drag: 2.2 });
-		c.foes.forEach((f, i) => (c.success ? impact(e, f, FURY, 1, 120 + i * 60) : puff(e, f, 120)));
-		return 120;
-	},
-
 	/* Rôdeur */
 	tir: (e, c) => shot(e, c.from, c.foes[0], c, '#ffd27a'),
 	salve: (e, c) => {
@@ -821,20 +796,17 @@ const ABILITY_FX: Record<string, Fx> = {
 		return t - 220;
 	},
 	filet: (e, c) => {
-		// Le piège à mâchoires : il file en tournoyant, puis les mâchoires d'acier claquent sur chaque créature prise.
+		// Le piège glacé : un flocon file vers la créature, puis la glace éclate et se referme sur elle en éclats bleutés.
 		const to = c.foes[0];
 		const end = c.success ? to : beside(c.from, to);
-		const t = projectile(e, c.from, end, { color: '#b9c3cf', head: 'glyph', glyph: '⚙', speed: 750, arc: 50, size: 8 });
+		const t = projectile(e, c.from, end, { color: '#aee0ff', head: 'glyph', glyph: '❄', speed: 750, arc: 40, size: 8, trail: '#e8f6ff' });
 		if (!c.success) {
 			puff(e, end, t);
 			return t;
 		}
-		c.foes.forEach((f, i) => {
-			const d = t + i * 140;
-			const shut = d + bite(e, f, '#b9c3cf', d) - 110;
-			e.burst(f, 10, { speed: 220, life: 380, delay: shut, size: 4, color: ['#ffffff', '#b9c3cf'], shape: 'spark', drag: 2, neon: true });
-			impact(e, f, STEEL, i ? 0.9 : 1.2, shut);
-		});
+		e.burst(to, 18, { speed: 260, life: 520, delay: t, size: 5, sizeEnd: 2, color: ['#ffffff', '#aee0ff', '#5fb4f0'], shape: 'spark', drag: 2, neon: true });
+		for (let i = 0; i < 2; i += 1) e.add({ x: to.x, y: to.y, life: 600, delay: t + i * 90, size: 70, sizeEnd: 26, color: '#cfeeff', shape: 'ring', neon: true });
+		impact(e, to, ['#ffffff', '#aee0ff', '#5fb4f0'], 1.1, t + 120);
 		return t + 120;
 	},
 	pieges: (e, c) => {
@@ -1039,9 +1011,8 @@ const LINK: Record<string, string> = {
 /** Onomatopée et couleur de bulle de chaque compétence. */
 const WORDS: Record<string, { word: string; fill: string; melee?: boolean }> = {
 	revanche: { word: 'REVANCHE !', fill: '#ff7a4a', melee: true },
-	bond: { word: 'BOUM !', fill: '#ffc76b', melee: true },
 	purete: { word: 'AAAH…', fill: '#e8f4ff' },
-	'coup-assommant': { word: 'BONK !', fill: '#ffd23f', melee: true },
+	'coup-bouclier': { word: 'BONG !', fill: '#ffd23f', melee: true },
 	'mur-boucliers': { word: 'TCHONK !', fill: '#ffd23f' },
 	intervention: { word: 'HOP !', fill: '#ffe28a' },
 	'double-attaque': { word: 'TCHAK-TCHAK !', fill: '#ff7a4a', melee: true },
@@ -1053,7 +1024,7 @@ const WORDS: Record<string, { word: string; fill: string; melee?: boolean }> = {
 	tourbillon: { word: 'WHOOSH !', fill: '#7fe3ff', melee: true },
 	tir: { word: 'TCHAC !', fill: '#ffe28a' },
 	salve: { word: 'TAC TAC TAC !', fill: '#ffe28a' },
-	filet: { word: 'CLAC !', fill: '#d5dbe6', melee: true },
+	filet: { word: 'CRAC !', fill: '#cfeeff' },
 	'fleche-empoisonnee': { word: 'BLURP !', fill: '#8cff7a' },
 	pieges: { word: 'CLAC-CLAC !', fill: '#e8dcb5' },
 	'projectiles-runes': { word: 'PIOU PIOU !', fill: '#e0b8ff' },
@@ -1159,7 +1130,7 @@ export function playAbility(eng: FxEngine, ability: string, c: FxCall) {
 	if (!c.success || !w) return eng.real(t);
 	// La bulle sur la cible principale (le cœur-sauvage pour le tourbillon, le barde pour un chant),
 	// et de plus petites sur les autres cibles.
-	const main = ['tourbillon', 'bond', 'deflagration', 'cri-de-rage', 'provocation'].includes(ability) || (!c.foes.length && !c.allies.length) ? c.from : (c.foes[0] ?? c.allies[0]);
+	const main = ['tourbillon', 'deflagration', 'cri-de-rage', 'provocation'].includes(ability) || (!c.foes.length && !c.allies.length) ? c.from : (c.foes[0] ?? c.allies[0]);
 	const word = c.crit ? w.word.replace(/ ?!*$/, ' !!!') : w.word;
 	// Une seule petite bulle, au-dessus de la cible principale : elle ne doit pas cacher le plateau.
 	kapow(eng, main, word, c.crit ? '#ff5a3c' : w.fill, t, BUBBLE);
@@ -1226,4 +1197,4 @@ export function celebrate(eng: FxEngine, at: P) {
 }
 
 /** Les compétences spectaculaires : l'écran tremble à l'impact, même sans coup critique. */
-export const BIG_FX = new Set(['revanche', 'bond', 'rune-ricochet', 'tourbillon', 'coup-assommant', 'rune-eclat', 'orbe-runique', 'deflagration', 'revers-sauvage', 'fureur-ours', 'onde-de-choc', 'pieges', 'cri-de-rage']);
+export const BIG_FX = new Set(['revanche', 'rune-ricochet', 'tourbillon', 'rune-eclat', 'orbe-runique', 'deflagration', 'revers-sauvage', 'fureur-ours', 'onde-de-choc', 'pieges', 'cri-de-rage']);

@@ -44,7 +44,8 @@ export const DIFFICULTY: Record<Difficulty, { label: string; target: number }> =
  * - 💥 touche · ❤️ touche + 1 PV pour le Cœur-sauvage · 🧪 (attaque du rôdeur) touche + poison ;
  * - ✨ touche (ou soigne, ou pare) + un dé bonus, lumineux (le bonus, lui, n'en relance pas d'autre) ;
  * - 🎵 soigne 1 PV (barde) ; en défense, pare + 1 PV au compagnon le plus blessé ;
- * - 🛡️ pare un coup · ⭐ (défense du guerrier) pare + 💢 : 1 dé de plus à sa prochaine Revanche ;
+ * - ⭐ (attaque du guerrier) touche + assomme · ⭐ (défense du guerrier) pare + 1 💢 dans sa jauge de Revanche ;
+ * - 🛡️ pare un coup ;
  * - 🏹 (défense du rôdeur) pare + une flèche : 1 dégât à l'attaquant, même de loin ;
  * - 🔥 (défense du Cœur-sauvage) pare + rage de vivre : +1 dé à sa prochaine attaque, dont chaque coup soigne comme un ❤️ ;
  * - 💀 coup de monstre · 🌑 parade de monstre · ⬜ rien.
@@ -82,7 +83,7 @@ export type DieId =
 
 /** Les 6 faces de chaque dé. */
 export const DICE: Record<DieId, Face[]> = {
-	'guerrier-att': ['hit', 'hit', 'hit', 'hit', 'blank', 'blank'],
+	'guerrier-att': ['hit', 'hit', 'hit', 'star', 'blank', 'blank'],
 	'guerrier-def': ['shield', 'shield', 'shield', 'star', 'blank', 'blank'],
 	'danseur-att': ['hit', 'hit', 'hit', 'heart', 'blank', 'blank'],
 	'danseur-def': ['shield', 'shield', 'rage', 'blank', 'blank', 'blank'],
@@ -133,6 +134,7 @@ export const countFace = (r: DiceRoll, face: Face) => allFaces(r).filter((f) => 
 /** Actions de combat (et faces spéciales, affichées comme des passifs). Chaque classe a les siennes. */
 export type AbilityId =
 	// Guerrier
+	| 'coup-bouclier'
 	| 'revanche'
 	| 'coup-assommant'
 	| 'provocation'
@@ -140,7 +142,6 @@ export type AbilityId =
 	// Cœur-sauvage
 	| 'double-attaque'
 	| 'tourbillon'
-	| 'bond'
 	| 'coeur-battant'
 	| 'rage'
 	// Rôdeur
@@ -195,18 +196,14 @@ export interface Ability {
 	inspire?: number;
 	/** Provocation : les créatures à cette distance doivent attaquer le héros à leur prochain tour ; +1 dé de défense jusque-là. */
 	taunt?: number;
-	/** Revanche : 1 dé de plus par coup encaissé depuis la dernière fois (au plus ce nombre). */
+	/** Revanche : elle lance 1 dé par 💢 de la jauge, et en dépense au plus ce nombre. Sans 💢, pas de Revanche. */
 	revenge?: number;
-	/** Bond : le héros saute (jusqu'à ce nombre de cases, par-dessus tout) sur une case collée à la cible, au milieu de la mêlée ; les dés frappent chaque créature collée à lui. */
-	leap?: number;
 	/** Purge : enlève les maux et réveille les compagnons à cette distance du héros (lui compris). */
 	purge?: number;
 	/** Le dessin de la face réussie (💥, ou 🎵 du barde) quand on lance les dés de cette compétence ; sinon son icône. */
 	face?: string;
 	/** La cible passe ses prochains tours (un monstre seul : 1 tour au plus). `needHit` : seulement si un coup porte. */
 	stun?: { kind: StunKind; turns: number; needHit?: boolean };
-	/** Piège : une 🧪 sur les dés, et la créature la plus proche de la cible est prise aussi. */
-	extraTarget?: boolean;
 	/** Quand elle achève sa cible : le héros peut se replacer et la relancer (au plus ce nombre de fois par tour). */
 	chainOnKill?: number;
 	/** Multiplie la menace (Coup de bouclier : la créature ne pense plus qu'à lui). */
@@ -220,6 +217,16 @@ const A = (a: Ability) => a;
 
 export const ABILITIES: Record<AbilityId, Ability> = {
 	/* ---- Guerrier : il encaisse ---- */
+	'coup-bouclier': A({
+		id: 'coup-bouclier',
+		range: 1,
+		name: 'Coup de bouclier',
+		icon: '🛡️',
+		target: 'foe',
+		dice: 3,
+		threatMul: 2,
+		text: '3 dés. Un grand coup de bouclier : la créature, vexée, ne pense plus qu’à toi (menace doublée). Une ⭐ assomme la créature !',
+	}),
 	revanche: A({
 		id: 'revanche',
 		range: 1,
@@ -227,22 +234,9 @@ export const ABILITIES: Record<AbilityId, Ability> = {
 		icon: '💢',
 		face: '⚔️',
 		target: 'foe',
-		dice: 2,
-		revenge: 3,
+		revenge: 5,
 		threatMul: 1.5,
-		text: '2 dés, et 1 dé de plus par 💢 (3 au plus) : tu gagnes un 💢 à chaque coup que tu encaisses, et un de plus pour chaque ⭐ de ta défense. Provoque, encaisse… et rends tout d’un seul coup !',
-	}),
-	'coup-assommant': A({
-		id: 'coup-assommant',
-		range: 1,
-		name: 'Coup assommant',
-		icon: '💫',
-		face: '🔨',
-		target: 'foe',
-		dice: 2,
-		stun: { kind: 'assomme', turns: 1, needHit: true },
-		every: 2,
-		text: '2 dés. Un coup de pommeau sur le crâne : si au moins un coup porte, la créature, sonnée, passe son prochain tour.',
+		text: 'Chaque ⭐ de ta défense remplit ta jauge 💢. La Revanche lance 1 dé par 💢, et en dépense 5 au plus : le reste t’attend pour la prochaine. Sans 💢, pas de Revanche !',
 	}),
 	provocation: A({
 		id: 'provocation',
@@ -256,10 +250,18 @@ export const ABILITIES: Record<AbilityId, Ability> = {
 	'oeil-pour-oeil': A({
 		id: 'oeil-pour-oeil',
 		name: 'Rancune',
+		icon: '💢',
+		passive: true,
+		target: 'none',
+		text: 'Sur tes dés de défense, chaque ⭐ pare un coup ET met un 💢 dans ta jauge. La jauge garde tout : tu la vides avec ta Revanche.',
+	}),
+	'coup-assommant': A({
+		id: 'coup-assommant',
+		name: 'Coup assommant',
 		icon: '⭐',
 		passive: true,
 		target: 'none',
-		text: 'Sur tes dés de défense, chaque ⭐ pare un coup ET te donne un 💢 : 1 dé de plus à ta prochaine Revanche. Et sur une créature immobilisée (sonnée, piégée, folle), tous tes coups touchent.',
+		text: 'Sur tes dés d’attaque, une ⭐ touche ET assomme la créature : elle passe son prochain tour (un chef ne se laisse pas assommer deux tours de suite).',
 	}),
 
 	/* ---- Cœur-sauvage : deux haches, aucun répit ---- */
@@ -282,17 +284,6 @@ export const ABILITIES: Record<AbilityId, Ability> = {
 		dice: 4,
 		every: 2,
 		text: '4 dés sur chaque créature collée à toi : les deux haches tournoient.',
-	}),
-	bond: A({
-		id: 'bond',
-		range: 4,
-		name: 'Bond sauvage',
-		icon: '🐾',
-		target: 'foe',
-		dice: 2,
-		leap: 4,
-		every: 2,
-		text: 'Tu bondis (jusqu’à 4 cases, par-dessus tout le monde) et tu retombes au milieu de la mêlée, collé à la créature visée : 2 dés sur chaque créature autour de toi à l’atterrissage !',
 	}),
 	'coeur-battant': A({
 		id: 'coeur-battant',
@@ -336,14 +327,13 @@ export const ABILITIES: Record<AbilityId, Ability> = {
 	filet: A({
 		id: 'filet',
 		range: 4,
-		name: 'Piège à mâchoires',
-		icon: '🪤',
+		name: 'Piège glacé',
+		icon: '🧊',
 		target: 'foe',
 		dice: 2,
 		stun: { kind: 'piege', turns: 2 },
-		extraTarget: true,
 		every: 3,
-		text: '2 dés, et les mâchoires d’acier se referment à tous les coups : la créature reste coincée 2 tours, et tes flèches la touchent à coup sûr. Une 🧪, et la créature la plus proche est prise aussi !',
+		text: '2 dés, et la glace se referme à tous les coups : la créature reste prise dans un bloc de glace pendant 2 tours. Et une créature immobilisée, tu la cribles de flèches !',
 	}),
 	'plaie-beante': A({
 		id: 'plaie-beante',
@@ -514,7 +504,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
 		threat: 1.5,
 		speed: 0,
 		move: 2,
-		abilities: ['revanche', 'coup-assommant', 'provocation', 'oeil-pour-oeil'],
+		abilities: ['coup-bouclier', 'revanche', 'provocation', 'oeil-pour-oeil', 'coup-assommant'],
 		power: { name: 'Le rempart', text: 'Le plus de PV et 4 dés de défense : il attire les coups, les encaisse et les rend d’un seul coup (Revanche).' },
 		kit: ['Épée courte', 'Bouclier cabossé', 'Gourde'],
 	},
@@ -532,7 +522,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
 		threat: 1.7,
 		speed: 2,
 		move: 4,
-		abilities: ['double-attaque', 'tourbillon', 'bond', 'provocation', 'coeur-battant', 'rage'],
+		abilities: ['double-attaque', 'tourbillon', 'provocation', 'coeur-battant', 'rage'],
 		power: { name: 'Ambidextre', text: 'Une hache dans chaque main : le plus de dégâts, mais rien qu’une fourrure sur le dos. Les monstres lui en veulent vite.' },
 		kit: ['Deux haches de guerre', 'Manteau de fourrure', 'Pot de peinture de guerre'],
 	},
@@ -583,7 +573,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
 		defense: 1,
 		speed: 0,
 		move: 3,
-		abilities: ['air-guerison', 'bouclier-lune', 'chanson', 'purete', 'echo', 'chant-garde'],
+		abilities: ['air-guerison', 'bouclier-lune', 'chanson', 'echo', 'chant-garde'],
 		power: { name: 'Chant de courage', text: 'Hors combat : tout le groupe récupère 2 PV. Rechargé au repos.' },
 		kit: ['Luth de voyage', 'Dague', 'Carnet de chansons'],
 	},

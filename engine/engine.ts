@@ -603,7 +603,7 @@ const bandSize = (listed: number, partySize: number) => Math.min(listed, Math.ma
 const HP_SOLO = 1.3;
 const HP_BAND = 2.2;
 /** Dés 💀 d'une créature : sa force × DICE_PER + 1. */
-const DICE_PER = 2.2;
+const DICE_PER = 2.7;
 
 /** Dés 🌑 de défense d'une créature : 1, 2 si difficile ; +1 pour un gros monstre seul. */
 const defenseOf = (def: CombatDef, band: boolean) => (def.enemy.difficulty === 'difficile' ? 2 : 1) + (band ? 0 : 1);
@@ -768,6 +768,9 @@ function computeIntents(game: Game, combat: CombatState): Intent[] {
 	}
 	return out;
 }
+
+/** La jauge de Revanche du guerrier (💢) : elle garde jusqu'à ce nombre de points. */
+const GRUDGE_MAX = 10;
 
 /** Le tour des monstres : le poison les ronge, puis chacune agit. */
 function enemyTurn(game: Game, def: CombatDef, events: GameEvent[]): 'done' | 'victory' {
@@ -941,10 +944,9 @@ function foeAttack(game: Game, foe: FoeState, victim: Character, events: GameEve
 		hs.afflict = { ...mal };
 		afflict = mal.name;
 	}
-	// 💢 Revanche : chaque coup encaissé (même paré), et chaque ⭐ de sa défense, donne au guerrier un dé de plus pour sa prochaine Revanche.
-	const vengeful = cls.abilities.map((id) => ABILITIES[id].revenge ?? 0).find(Boolean);
+	// 💢 Rancune : chaque ⭐ de sa défense met un point dans la jauge du guerrier (elle garde tout, jusqu'à GRUDGE_MAX).
 	const stars = countFace(defense, 'star');
-	if (vengeful && (hitsOf(attack) || stars)) hs.grudge = Math.min(vengeful, (hs.grudge ?? 0) + (hitsOf(attack) ? 1 : 0) + stars);
+	if (stars && cls.abilities.some((id) => ABILITIES[id].revenge)) hs.grudge = Math.min(GRUDGE_MAX, (hs.grudge ?? 0) + stars);
 	// 🔥 Rage de vivre : chaque flamme pare, et donne un dé qui soigne à sa prochaine attaque.
 	const flames = countFace(defense, 'rage');
 	if (flames) hs.rage = Math.min(3, (hs.rage ?? 0) + flames);
@@ -1077,26 +1079,11 @@ export function passiveAbilities(hero: Character): Ability[] {
 	return CLASSES[hero.classId].abilities.map((id) => ABILITIES[id]).filter((a) => a.passive);
 }
 
-/**
- * Bond : la case où le héros retombe, collée à la créature visée et à `leap` cases au plus de lui (il saute par-dessus tout) ;
- * celle qui le met au contact du plus de créatures, puis la plus proche. Aucune case libre : pas de bond.
- */
-function landingFor(combat: CombatState, hero: Character, foe: FoeState, leap: number): Hex | undefined {
-	const here = combat.pos[hero.id];
-	const taken = occupied(combat, hero.id);
-	const crowd = (h: Hex) => livingFoes(combat).filter((f) => distance(h, combat.pos[f.id]) <= 1).length;
-	return neighbors(combat.pos[foe.id])
-		.filter((h) => !taken.has(hexKey(h)) && distance(here, h) <= leap)
-		.sort((a, b) => crowd(b) - crowd(a) || distance(here, a) - distance(here, b))[0];
-}
-
 /** Ce qu'une action peut viser depuis la case du héros (créatures et compagnons à portée). */
 export function targetsFor(combat: CombatState, party: Character[], hero: Character, ab: Ability): { foes: FoeState[]; allies: Character[] } {
 	const here = combat.pos[hero.id];
 	const range = ab.range ?? Infinity;
-	const foes = ['foe', 'foes', 'all'].includes(ab.target)
-		? livingFoes(combat).filter((f) => distance(here, combat.pos[f.id]) <= range && (!ab.leap || landingFor(combat, hero, f, ab.leap)))
-		: [];
+	const foes = ['foe', 'foes', 'all'].includes(ab.target) ? livingFoes(combat).filter((f) => distance(here, combat.pos[f.id]) <= range) : [];
 	const allies = ab.target === 'ally' ? (ab.revive ? party : activeHeroes(party)).filter((c) => (c.id === hero.id ? Boolean(ab.self) : distance(here, combat.pos[c.id]) <= range)) : [];
 	return { foes: foes.sort((a, b) => distance(here, combat.pos[a.id]) - distance(here, combat.pos[b.id])), allies };
 }
@@ -1106,6 +1093,8 @@ export function canUse(combat: CombatState, party: Character[], hero: Character,
 	// Exécution : seule la Double attaque peut repartir.
 	if (combat.frenzy?.heroId === hero.id) return ab.id === combat.frenzy.ability && targetsFor(combat, party, hero, ab).foes.length > 0;
 	if (cooldownLeft(combat, hero, ab)) return false;
+	// Revanche : il faut au moins un 💢 dans la jauge.
+	if (ab.revenge && !combat.heroes[hero.id]?.grudge) return false;
 	if (ab.target === 'party' || ab.target === 'none') return true;
 	const t = targetsFor(combat, party, hero, ab);
 	return ab.target === 'ally' ? t.allies.length > 0 : t.foes.length > 0;
@@ -1147,18 +1136,10 @@ function resolveAbility(work: Game, hero: Character, ab: Ability, action: Extrac
 	const cls = CLASSES[hero.classId];
 	const inRange = targetsFor(combat, work.party, hero, ab);
 	let foes: FoeState[] = [];
-	let leapFrom: Hex | undefined;
 	if (ab.target === 'foe') {
 		const f = inRange.foes.find((x) => x.id === action.targets?.[0]) ?? (inRange.foes.length === 1 ? inRange.foes[0] : undefined);
 		if (!f) throw new Error('Cible hors de portée');
 		foes = [f];
-		// Bond : il retombe au milieu de la mêlée, et frappe chaque créature collée à lui.
-		if (ab.leap) {
-			const land = landingFor(combat, hero, f, ab.leap)!;
-			leapFrom = combat.pos[hero.id];
-			combat.pos[hero.id] = land;
-			foes.push(...livingFoes(combat).filter((o) => o.id !== f.id && distance(land, combat.pos[o.id]) <= 1));
-		}
 		if (ab.area) foes.push(...livingFoes(combat).filter((o) => o.id !== f.id && distance(combat.pos[o.id], combat.pos[f.id]) <= 1));
 	} else if (ab.target === 'foes') {
 		const chosen = inRange.foes.filter((f) => action.targets?.includes(f.id));
@@ -1179,28 +1160,25 @@ function resolveAbility(work: Game, hero: Character, ab: Ability, action: Extrac
 	let success = false;
 
 	/* ---- Une attaque : ses dés contre la défense de chaque créature ---- */
-	if (ab.dice && foes.length) {
+	if ((ab.dice || ab.revenge) && foes.length) {
 		let hearts = 0;
 		const lines: string[] = [];
-		const caught: FoeState[] = [];
 		// Chanson de bravoure : des dés en plus, sur chaque cible de cette attaque.
 		const mine = heroState(combat, hero.id);
-		// Revanche : les coups encaissés (💢) reviennent en dés.
+		// Revanche : 1 dé par 💢 dépensé (5 au plus) ; le reste de la jauge attend la prochaine.
 		const grudge = ab.revenge ? Math.min(ab.revenge, mine.grudge ?? 0) : 0;
 		const boost = (mine.inspired ?? 0) + grudge;
+		if (grudge) mine.grudge! -= grudge;
+		if (mine.grudge === 0) delete mine.grudge;
 		// Rage de vivre (🔥) : des dés en plus sur la cible principale ; chacun de leurs coups est un ❤️ (il touche et soigne).
 		const thirst = mine.rage ?? 0;
 		delete mine.rage;
 		delete mine.inspired;
-		if (ab.revenge) delete mine.grudge;
-		if (grudge) events.push({ kind: 'proc', heroId: hero.id, name: `Revanche +${grudge} dé${grudge > 1 ? 's' : ''}`, icon: '💢', foeId: foes[0].id });
+		if (grudge) events.push({ kind: 'proc', heroId: hero.id, name: `Revanche : ${grudge} dé${grudge > 1 ? 's' : ''}`, icon: '💢', foeId: foes[0].id });
 		for (const foe of foes) {
-			// Prise au piège : les flèches du rôdeur doublent leurs dés, et tout touche (elle ne pare rien).
-			const trapped = cls.id === 'rodeur' && foe.stunned !== undefined && foe.stunKind === 'piege';
-			// Le guerrier frappe une créature immobilisée (sonnée, piégée, folle) : tout touche.
-			const helpless = cls.id === 'guerrier' && foe.stunned !== undefined;
-			const sure = trapped || helpless;
-			const n = ab.dice * (trapped ? 2 : 1) + boost;
+			// Une créature immobilisée (sonnée, gelée, folle) : le rôdeur la crible, ses dés doublent et tout touche (elle ne pare rien).
+			const sure = cls.id === 'rodeur' && foe.stunned !== undefined;
+			const n = (ab.dice ?? 0) * (sure ? 2 : 1) + boost;
 			const attack = rollDice(cls.attackDie, n, sure);
 			if (thirst && foe === foes[0]) {
 				const blood = rollDice(cls.attackDie, thirst, sure);
@@ -1222,6 +1200,12 @@ function resolveAbility(work: Game, hero: Character, ab: Ability, action: Extrac
 			}
 			lines.push(`${foe.name} ${amount ? `−${amount} PV${foe.hp <= 0 ? ' (vaincue !)' : ''}` : 'pare tout'}`);
 			if (foe.hp <= 0) continue;
+			// ⭐ Coup assommant (dé d'attaque du guerrier) : si le coup porte, la créature passe son prochain tour.
+			if (amount && countFace(attack, 'star') && !foe.stunned) {
+				const held = stunFoe(combat, foe, 'assomme', 1);
+				addThreat(foe, hero, 2);
+				after.push({ kind: 'foe-status', foeId: foe.id, heroId: hero.id, what: 'assomme', ...(held ? {} : { failed: true }) });
+			}
 			// 🧪 Pointes empoisonnées : 1 PV à chacun de ses 2 prochains tours.
 			if (countFace(attack, 'venom')) {
 				foe.poison = Math.max(foe.poison ?? 0, 2);
@@ -1232,21 +1216,8 @@ function resolveAbility(work: Game, hero: Character, ab: Ability, action: Extrac
 				addThreat(foe, hero, 2);
 				success ||= held;
 				after.push({ kind: 'foe-status', foeId: foe.id, heroId: hero.id, what: ab.stun.kind, ...(held ? {} : { failed: true }) });
-				// Piège à mâchoires : une 🧪, et la créature la plus proche est prise aussi.
-				if (held && ab.extraTarget && countFace(attack, 'venom')) {
-					const next = livingFoes(combat)
-						.filter((o) => !foes.includes(o) && !caught.includes(o) && !o.stunned && distance(combat.pos[o.id], combat.pos[foe.id]) <= 2)
-						.sort((a, b) => distance(combat.pos[a.id], combat.pos[foe.id]) - distance(combat.pos[b.id], combat.pos[foe.id]))[0];
-					if (next && stunFoe(combat, next, ab.stun.kind, ab.stun.turns)) {
-						addThreat(next, hero, 2);
-						caught.push(next);
-						after.push({ kind: 'foe-status', foeId: next.id, heroId: hero.id, what: ab.stun.kind });
-						lines.push(`${next.name} prise aussi`);
-					}
-				}
 			}
 		}
-		foes.push(...caught);
 		after.push({ kind: 'sfx', id: success ? (ab.spell ? 'sfx-coeur-brise' : 'sfx-coup') : 'sfx-rate' });
 		log(work.state, 'combat', `${hero.name} : ${ab.name}. ${lines.join(' · ')}.`);
 		// Cœur battant : chaque ❤️ rend 1 PV ; au-delà du max, un bouclier (3 au plus).
@@ -1338,7 +1309,7 @@ function resolveAbility(work: Game, hero: Character, ab: Ability, action: Extrac
 		log(work.state, 'combat', `${hero.name} chante la ${ab.name} pour ${ally.name} : +${ab.inspire} dés à sa prochaine attaque.`);
 	}
 
-	events.push({ kind: 'ability', heroId: hero.id, ability: ab.id, foeIds: foes.map((f) => f.id), ...(ally ? { allyId: ally.id } : {}), success, ...(rolls.length ? { rolls } : {}), ...(leapFrom ? { leapFrom } : {}) });
+	events.push({ kind: 'ability', heroId: hero.id, ability: ab.id, foeIds: foes.map((f) => f.id), ...(ally ? { allyId: ally.id } : {}), success, ...(rolls.length ? { rolls } : {}) });
 	if (!success) events.push({ kind: 'miss', heroId: hero.id });
 	events.push(...after);
 }
