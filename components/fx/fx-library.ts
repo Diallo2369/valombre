@@ -608,7 +608,17 @@ function shot(eng: FxEngine, from: P, to: P, c: FxCall, color: string, delay = 0
 
 const ABILITY_FX: Record<string, Fx> = {
 	/* Guerrier */
-	frapper: (e, c) => melee(e, c, STEEL),
+	revanche: (e, c) => {
+		// Deux grandes entailles croisées, puis un gros impact rouge et or : tout ce qu'il a encaissé revient d'un coup.
+		const t = melee(e, c, STEEL, 1.5);
+		const to = c.foes[0];
+		if (c.success && to) {
+			slash(e, to, '#ff7a3c', angleTo(c.from, to) - Math.PI / 2.4, 70, 1.4);
+			impact(e, to, ['#fff2c4', '#ff8a3c', '#ff2d4a'], 1.6, t + 40);
+			e.add({ x: to.x, y: to.y, life: 600, delay: t, size: 20, sizeEnd: 160, color: '#ff7a3c', shape: 'ring', neon: true });
+		}
+		return t;
+	},
 	'coup-assommant': (e, c) => {
 		const t = melee(e, c, STEEL, 1.3);
 		if (c.success && c.foes[0]) dizzy(e, c.foes[0], t + 100);
@@ -1012,7 +1022,7 @@ const LINK: Record<string, string> = {
 
 /** Onomatopée et couleur de bulle de chaque compétence. */
 const WORDS: Record<string, { word: string; fill: string; melee?: boolean }> = {
-	frapper: { word: 'BONG !', fill: '#ffd23f', melee: true },
+	revanche: { word: 'REVANCHE !', fill: '#ff7a4a', melee: true },
 	'coup-assommant': { word: 'BONK !', fill: '#ffd23f', melee: true },
 	'mur-boucliers': { word: 'TCHONK !', fill: '#ffd23f' },
 	intervention: { word: 'HOP !', fill: '#ffe28a' },
@@ -1177,52 +1187,12 @@ export function playRally(eng: FxEngine, at: P) {
 	rising(eng, at, ['!', '!', '!'], '#ffb03f', 5, 0, 26);
 }
 
-/**
- * Riposte : Œil pour œil (⭐, le coup revient sur la créature, un éclat doré) ou une flèche du rôdeur (🏹) ;
- * renvoie le moment (ms réelles) où elle perd ses PV.
- */
-export function playRiposte(eng: FxEngine, at: P, from?: P, face: 'star' | 'arrow' = 'star') {
-	if (face === 'arrow' && from) {
-		const t = projectile(eng, from, at, { color: '#ffd27a', head: 'arrow', speed: 1200, arc: 22, size: 5 });
-		impact(eng, at, ARROW, 1, t);
-		kapow(eng, at, 'TCHAC !', '#ffe28a', t, BUBBLE * 0.85);
-		return eng.real(t);
-	}
-	// L'œil doré qui s'ouvre au-dessus du guerrier, puis le coup de bouclier qui part vers la créature.
-	if (from) {
-		eng.draw({
-			life: 700,
-			draw(ctx, t) {
-				const open = t < 0.25 ? ease.out(t / 0.25) : t > 0.75 ? 1 - (t - 0.75) / 0.25 : 1;
-				const x = from.x;
-				const y = from.y - 64 - 10 * ease.out(Math.min(1, t * 2));
-				ctx.globalCompositeOperation = 'source-over';
-				ctx.globalAlpha = open;
-				ctx.beginPath();
-				ctx.moveTo(x - 26, y);
-				ctx.quadraticCurveTo(x, y - 22 * open, x + 26, y);
-				ctx.quadraticCurveTo(x, y + 22 * open, x - 26, y);
-				ctx.fillStyle = '#fff6dc';
-				ctx.fill();
-				ctx.lineWidth = 4;
-				ctx.strokeStyle = INK;
-				ctx.stroke();
-				ctx.beginPath();
-				ctx.arc(x, y, 9 * open, 0, Math.PI * 2);
-				ctx.fillStyle = '#ffb03f';
-				ctx.fill();
-				ctx.beginPath();
-				ctx.arc(x, y, 4 * open, 0, Math.PI * 2);
-				ctx.fillStyle = INK;
-				ctx.fill();
-			},
-		});
-		slash(eng, at, '#ffc76b', angleTo(from, at) + Math.PI / 2, 140, 1.1);
-	}
-	impact(eng, at, STEEL, 1.2, 220);
-	speedLines(eng, at, 220, '#ffe28a');
-	kapow(eng, at, 'ŒIL POUR ŒIL !', '#ffc76b', 220, BUBBLE);
-	return eng.real(220);
+/** Riposte à l'arc : une flèche part du rôdeur vers la créature qui l'a frappé ; renvoie le moment (ms réelles) où elle perd ses PV. */
+export function playRiposte(eng: FxEngine, from: P, at: P) {
+	const t = projectile(eng, from, at, { color: '#ffd27a', head: 'arrow', speed: 1200, arc: 22, size: 5 });
+	impact(eng, at, ARROW, 1, t);
+	kapow(eng, at, 'TCHAC !', '#ffe28a', t, BUBBLE * 0.85);
+	return eng.real(t);
 }
 
 /** Le poison qui ronge une créature à son tour ; renvoie le moment (ms réelles) où elle perd ses PV. */
@@ -1238,4 +1208,4 @@ export function celebrate(eng: FxEngine, at: P) {
 }
 
 /** Les compétences spectaculaires : l'écran tremble à l'impact, même sans coup critique. */
-export const BIG_FX = new Set(['rune-ricochet', 'tourbillon', 'coup-assommant', 'rune-eclat', 'orbe-runique', 'deflagration', 'revers-sauvage', 'fureur-ours', 'onde-de-choc', 'pieges', 'cri-de-rage']);
+export const BIG_FX = new Set(['revanche', 'rune-ricochet', 'tourbillon', 'coup-assommant', 'rune-eclat', 'orbe-runique', 'deflagration', 'revers-sauvage', 'fureur-ours', 'onde-de-choc', 'pieges', 'cri-de-rage']);

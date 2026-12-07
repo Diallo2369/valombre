@@ -80,10 +80,9 @@ type Beat =
 			diceAt?: number;
 			/** Alerte façon BD : les créatures en veulent à ce héros. */
 			alert?: string;
-			/** Riposte : la créature reçoit ces PV en retour, à ce moment-là, du héros `riposteBy` (⭐ coup de bouclier, 🏹 flèche). */
+			/** Riposte à l'arc : la créature reçoit ces PV, à ce moment-là, de la flèche du rôdeur `riposteBy`. */
 			riposte?: number;
 			riposteBy?: string;
-			riposteFace?: 'star' | 'arrow';
 			/** Le héros visé lance lui-même ses dés de défense (la séquence l'attend). */
 			defend?: boolean;
 			/** 🎵 Chant de garde : ce compagnon reprend des PV quand le coup tombe. */
@@ -216,8 +215,6 @@ export function CombatPanel(props: Props) {
 	const [hurtId, setHurtId] = useState<string | null>(null);
 	/** Le héros qui prend son élan (il grossit avant de frapper, façon jeu de tactique). */
 	const [castId, setCastId] = useState<string | null>(null);
-	/** Œil pour œil : le guerrier fait un aller-retour vers la créature qui l'a frappé (direction en px). */
-	const [lunge, setLunge] = useState<{ id: string; dx: number; dy: number } | null>(null);
 	/** Glisser-déposer du héros qui joue : décalage depuis sa case, et case survolée. */
 	const [drag, setDrag] = useState<{ dx: number; dy: number; over: string | null } | null>(null);
 	const dragStart = useRef<{ x: number; y: number; moved: boolean } | null>(null);
@@ -356,12 +353,8 @@ export function CombatPanel(props: Props) {
 				beats.push({ kind: 'say', tone: 'foe', foeId: e.foeId, heroId: e.heroId, amount: e.amount, spell: Boolean(e.spell), dice, diceAt, ms: diceAt + 750 + (rage || song ? 500 : 0), text, defend: Boolean(e.defense?.faces.length), ...(e.songTarget && e.songHeal ? { songTarget: e.songTarget, songHeal: e.songHeal } : {}) });
 			} else if (e.kind === 'riposte') {
 				pending[e.foeId] = (pending[e.foeId] ?? 0) + e.amount;
-				const tail = `${cap(e.name)} −${e.amount}${e.dead ? ', elle s’effondre !' : ''}`;
-				const text =
-					e.face === 'arrow'
-						? `🏹 ${nameOf(e.heroId)} décoche ${e.amount > 1 ? `${e.amount} flèches` : 'une flèche'} ! ${tail}`
-						: `⭐ Œil pour œil : ${nameOf(e.heroId)} renvoie ${e.amount > 1 ? `${e.amount} coups` : 'le coup'} ! ${tail}`;
-				beats.push({ kind: 'say', tone: 'hero', foeId: e.foeId, riposte: e.amount, riposteBy: e.heroId, riposteFace: e.face, ms: 900, text });
+				const text = `🏹 ${nameOf(e.heroId)} décoche ${e.amount > 1 ? `${e.amount} flèches` : 'une flèche'} ! ${cap(e.name)} −${e.amount}${e.dead ? ', elle s’effondre !' : ''}`;
+				beats.push({ kind: 'say', tone: 'hero', foeId: e.foeId, riposte: e.amount, riposteBy: e.heroId, ms: 900, text });
 			} else if (e.kind === 'hero-skip') {
 				beats.push({ kind: 'say', tone: 'foe', ms: 900, text: `💫 ${nameOf(e.heroId)}, encore sonné·e, passe son tour.` });
 			} else if (e.kind === 'affliction') {
@@ -473,15 +466,7 @@ export function CombatPanel(props: Props) {
 			if (b.riposte && b.foeId) {
 				const id = b.foeId;
 				const amount = b.riposte;
-				// Le guerrier s'élance vers la créature et revient (sur le plateau, la distance en pourcentage du jeton).
-				if (b.riposteBy && b.riposteFace !== 'arrow') {
-					const a = center(combat.pos[b.riposteBy]);
-					const f = center(combat.pos[id]);
-					const len = Math.hypot(f.x - a.x, f.y - a.y) || 1;
-					setLunge({ id: b.riposteBy, dx: ((f.x - a.x) / len) * 38, dy: ((f.y - a.y) / len) * 38 });
-					later(500, () => setLunge(null));
-				}
-				const hurtAt = fxEngine.current ? playRiposte(fxEngine.current, center(combat.pos[id]), b.riposteBy ? center(combat.pos[b.riposteBy]) : undefined, b.riposteFace) : 250;
+				const hurtAt = fxEngine.current && b.riposteBy ? playRiposte(fxEngine.current, center(combat.pos[b.riposteBy]), center(combat.pos[id])) : 250;
 				later(hurtAt, () => setDmgLeft((d) => ({ ...d, [id]: Math.max(0, (d[id] ?? 0) - amount) })));
 			}
 			if (b.move && b.foeId) {
@@ -716,6 +701,7 @@ export function CombatPanel(props: Props) {
 				{a.dice ? (
 					<span className="hud-skill__dice" aria-hidden="true">
 						{a.base ? `+${a.base} ` : ''}🎲{a.dice}
+						{a.revenge && combat.heroes[actor.id]?.grudge ? `+${Math.min(a.revenge, combat.heroes[actor.id]!.grudge!)}` : ''}
 					</span>
 				) : null}
 				<span className="hud-skill__name" aria-hidden="true">
@@ -832,13 +818,11 @@ export function CombatPanel(props: Props) {
 								<button
 									key={`${c.id}-${landed && ((support?.what === 'heal' && !support.targetId) || support?.targetId === c.id || missedBy === c.id) ? seq : 0}`}
 									type="button"
-									className={`token token--hero${isTurn ? ' is-turn' : ''}${!ability && shown.id === c.id && shown.id !== actor.id ? ' is-viewed' : ''}${hurtId === c.id ? ' is-hurt' : ''}${castId === c.id ? ' is-casting' : ''}${c.id === actor.id && canDrag ? ' is-draggable' : ''}${c.id === actor.id && drag ? ' is-dragging' : ''}${landId === c.id ? ' is-landing' : ''}${pv <= 0 ? ' is-out' : ''}${targetable ? ' is-target' : ''}${lunge?.id === c.id ? ' is-lunging' : ''}${alertId === c.id ? ' is-alert' : ''}`}
+									className={`token token--hero${isTurn ? ' is-turn' : ''}${!ability && shown.id === c.id && shown.id !== actor.id ? ' is-viewed' : ''}${hurtId === c.id ? ' is-hurt' : ''}${castId === c.id ? ' is-casting' : ''}${c.id === actor.id && canDrag ? ' is-draggable' : ''}${c.id === actor.id && drag ? ' is-dragging' : ''}${landId === c.id ? ' is-landing' : ''}${pv <= 0 ? ' is-out' : ''}${targetable ? ' is-target' : ''}${alertId === c.id ? ' is-alert' : ''}`}
 									style={
 										c.id === actor.id && drag
 											? ({ ...place(combat.pos[c.id]), '--dx': `${drag.dx}px`, '--dy': `${drag.dy}px` } as React.CSSProperties)
-											: lunge?.id === c.id
-												? ({ ...place(combat.pos[c.id]), '--lx': `${lunge.dx}%`, '--ly': `${lunge.dy}%` } as React.CSSProperties)
-												: place(combat.pos[c.id])
+											: place(combat.pos[c.id])
 									}
 									{...(c.id === actor.id ? dragHandlers : {})}
 									data-hex={chex}
@@ -858,6 +842,7 @@ export function CombatPanel(props: Props) {
 										{st?.rage ? '🔥'.repeat(st.rage) : ''}
 										{st?.inspired ? '🎶' : ''}
 										{st?.guard ? '📣' : ''}
+										{st?.grudge ? `💢${st.grudge}` : ''}
 										{st?.afflict ? '🤒' : ''}
 									</span>
 									<HealthBar id={c.id} memo={hpMemo.current} value={pv} max={c.pvMax} tone="hero" shield={st?.shield ?? 0} />
@@ -977,13 +962,14 @@ export function CombatPanel(props: Props) {
 							<DieFaces die={cls.defenseDie} label={`Dé de défense, ${cls.defense} dé${cls.defense > 1 ? 's' : ''}`} />
 						</p>
 					</div>
-					{hs?.stunned || hs?.afflict || hs?.rage || hs?.inspired || hs?.guard ? (
+					{hs?.stunned || hs?.afflict || hs?.rage || hs?.inspired || hs?.guard || hs?.grudge ? (
 						<p className="hud-card__states">
 							{hs.stunned ? <span className="is-bad">💫 assommé·e : passe son prochain tour</span> : null}
 							{hs.afflict ? <span className="is-bad">🤒 {hs.afflict.name}</span> : null}
 							{hs.rage ? <span>🔥 Rage : +{hs.rage} dé{hs.rage > 1 ? 's' : ''} à la prochaine attaque</span> : null}
 							{hs.inspired ? <span>🎶 Chanson de bravoure : +{hs.inspired} dés à la prochaine attaque</span> : null}
 							{hs.guard ? <span>📣 Provocation : +{hs.guard} dé de défense</span> : null}
+							{hs.grudge ? <span>💢 Revanche : +{hs.grudge} dé{hs.grudge > 1 ? 's' : ''} à la prochaine</span> : null}
 						</p>
 					) : null}
 					{passives.length ? (

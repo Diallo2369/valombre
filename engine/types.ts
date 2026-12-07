@@ -492,6 +492,8 @@ export interface HeroCombatState {
 	inspired?: number;
 	/** Provocation : dés de défense en plus jusqu'à son prochain tour. */
 	guard?: number;
+	/** Revanche du guerrier (💢) : coups encaissés depuis sa dernière Revanche. */
+	grudge?: number;
 }
 
 export interface CombatState {
@@ -625,8 +627,8 @@ export type GameEvent =
 	| { kind: 'foe-cast'; foeId: string; name: string; spell: string; icon: string; spellKind: FoeSpell['kind'] }
 	/** Le sort ne part pas : elle a été immobilisée pendant qu'elle le préparait. */
 	| { kind: 'foe-fizzle'; foeId: string; name: string; spell: string }
-	/** Riposte : chaque ⭐ de défense du guerrier (Œil pour œil) ou 🏹 du rôdeur renvoie 1 dégât. */
-	| { kind: 'riposte'; heroId: string; foeId: string; name: string; amount: number; dead: boolean; face: 'star' | 'arrow' }
+	/** Riposte à l'arc : chaque 🏹 de défense du rôdeur renvoie une flèche (1 dégât). */
+	| { kind: 'riposte'; heroId: string; foeId: string; name: string; amount: number; dead: boolean }
 	/** Une créature se met à en vouloir à ce héros (il lui a pris la menace) : bulle d'alerte façon BD. */
 	| { kind: 'aggro'; heroId: string; foeIds: string[] }
 	/** Une créature passe son tour (sonnée, prise au piège, folle). */

@@ -784,7 +784,7 @@ function enemyTurn(game: Game, def: CombatDef, events: GameEvent[]): 'done' | 'v
 	}
 	if (!livingFoes(combat).length) return 'victory';
 	resolveEnemies(game, events);
-	// Œil pour œil a pu abattre la dernière.
+	// Une flèche (🏹) a pu abattre la dernière.
 	return livingFoes(combat).length ? 'done' : 'victory';
 }
 
@@ -913,7 +913,7 @@ interface Blow {
 /**
  * Une créature frappe (ou son sort touche) : elle lance ses dés 💀, le héros lance ses dés de défense.
  * Chaque 🛡️ (ou face spéciale de défense, sauf 🔥) pare un 💀 ; ce qui passe, le bouclier l'encaisse d'abord, puis les PV.
- * Puis les faces spéciales du héros : ⭐ Œil pour œil (au contact) et 🏹 (de loin aussi) renvoient 1 dégât,
+ * Puis les faces spéciales du héros : ⭐ nourrit la Revanche du guerrier (💢), 🏹 renvoie une flèche (même de loin),
  * 🔥 met le Cœur-sauvage en rage, 🎵 soigne le compagnon le plus blessé.
  */
 function foeAttack(game: Game, foe: FoeState, victim: Character, events: GameEvent[], o: Blow = {}) {
@@ -941,6 +941,10 @@ function foeAttack(game: Game, foe: FoeState, victim: Character, events: GameEve
 		hs.afflict = { ...mal };
 		afflict = mal.name;
 	}
+	// 💢 Revanche : chaque coup encaissé (même paré), et chaque ⭐ de sa défense, donne au guerrier un dé de plus pour sa prochaine Revanche.
+	const vengeful = cls.abilities.map((id) => ABILITIES[id].revenge ?? 0).find(Boolean);
+	const stars = countFace(defense, 'star');
+	if (vengeful && (hitsOf(attack) || stars)) hs.grudge = Math.min(vengeful, (hs.grudge ?? 0) + (hitsOf(attack) ? 1 : 0) + stars);
 	// 🔥 Rage : chaque flamme, un dé de plus à sa prochaine attaque.
 	const flames = countFace(defense, 'rage');
 	if (flames) hs.rage = Math.min(3, (hs.rage ?? 0) + flames);
@@ -982,19 +986,14 @@ function foeAttack(game: Game, foe: FoeState, victim: Character, events: GameEve
 	const verb = o.spell ? `touche avec ${o.spell}` : o.cleave ? 'balaie aussi' : 'frappe';
 	log(game.state, 'combat', `${capitalize(foe.name)} ${verb} ${victim.name} : ${parts.join(' ')}`);
 	if (victim.pv === 0) log(game.state, 'combat', `${victim.name} tombe, ${epuise(victim)} !`);
-	// Œil pour œil : un coup au contact revient à l'envoyeur, une fois par ⭐ ; une flèche par 🏹, même de loin.
-	if (o.spell) return;
-	const close = distance(combat.pos[foe.id], combat.pos[victim.id]) <= 1;
-	for (const face of ['star', 'arrow'] as const) {
-		const n = face === 'star' && !close ? 0 : countFace(defense, face);
-		if (!n || foe.hp <= 0) continue;
-		const hurt = Math.min(n, foe.hp);
-		foe.hp -= hurt;
-		addThreat(foe, victim, hurt);
-		events.push({ kind: 'riposte', heroId: victim.id, foeId: foe.id, name: foe.name, amount: hurt, dead: foe.hp <= 0, face });
-		const who = face === 'star' ? `Œil pour œil : ${victim.name} renvoie ${plural(hurt, 'coup')}` : `${victim.name} décoche ${hurt > 1 ? `${hurt} flèches` : 'une flèche'}`;
-		log(game.state, 'combat', `${who}, ${foe.name} −${hurt} PV${foe.hp <= 0 ? ' (vaincue !)' : '.'}`);
-	}
+	// Riposte à l'arc : une flèche par 🏹, même de loin (pas contre un sort).
+	const arrows = countFace(defense, 'arrow');
+	if (!arrows || o.spell || foe.hp <= 0) return;
+	const hurt = Math.min(arrows, foe.hp);
+	foe.hp -= hurt;
+	addThreat(foe, victim, hurt);
+	events.push({ kind: 'riposte', heroId: victim.id, foeId: foe.id, name: foe.name, amount: hurt, dead: foe.hp <= 0 });
+	log(game.state, 'combat', `${victim.name} décoche ${hurt > 1 ? `${hurt} flèches` : 'une flèche'}, ${foe.name} −${hurt} PV${foe.hp <= 0 ? ' (vaincue !)' : '.'}`);
 }
 
 /** Passe au suivant dans l'ordre de jeu ; les monstres agissent à leur place dans la file. */
@@ -1163,9 +1162,13 @@ function resolveAbility(work: Game, hero: Character, ab: Ability, action: Extrac
 		const caught: FoeState[] = [];
 		// Rage (🔥) et Chanson de bravoure : des dés en plus, sur chaque cible de cette attaque.
 		const mine = heroState(combat, hero.id);
-		const boost = (mine.rage ?? 0) + (mine.inspired ?? 0);
+		// Revanche : les coups encaissés (💢) reviennent en dés.
+		const grudge = ab.revenge ? Math.min(ab.revenge, mine.grudge ?? 0) : 0;
+		const boost = (mine.rage ?? 0) + (mine.inspired ?? 0) + grudge;
 		delete mine.rage;
 		delete mine.inspired;
+		if (ab.revenge) delete mine.grudge;
+		if (grudge) events.push({ kind: 'proc', heroId: hero.id, name: `Revanche +${grudge} dé${grudge > 1 ? 's' : ''}`, icon: '💢', foeId: foes[0].id });
 		for (const foe of foes) {
 			// Prise au piège : les flèches du rôdeur doublent leurs dés, et tout touche (elle ne pare rien).
 			const trapped = cls.id === 'rodeur' && foe.stunned !== undefined && foe.stunKind === 'piege';

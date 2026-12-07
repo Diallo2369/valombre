@@ -1924,7 +1924,7 @@
 		filter: drop-shadow(0 1px 2px rgb(0 0 0 / 80%));
 	}
 
-	/* Un passif toujours là (Œil pour œil) : une petite pastille. */
+	/* Un passif toujours là (Rancune, Rage…) : une petite pastille. */
 	&__passive {
 		display: inline-grid;
 		place-items: center;
@@ -1964,11 +1964,6 @@
 			mask: radial-gradient(circle, transparent 62%, #000 66%, #000 74%, transparent 76%);
 			animation: aura-spin 3s linear infinite;
 		}
-	}
-
-	/* Œil pour œil : le guerrier s'élance vers la créature qui l'a frappé, et revient. */
-	&.is-lunging {
-		animation: riposte-lunge 0.6s cubic-bezier(0.3, 0.7, 0.4, 1);
 	}
 
 	&__name {
@@ -2419,12 +2414,6 @@
 	}
 }
 
-@keyframes riposte-lunge {
-	35% {
-		translate: calc(-50% + var(--lx, 0%)) calc(-50% + var(--ly, 0%));
-	}
-}
-
 @keyframes turn-pulse {
 	50% {
 		box-shadow: 0 0 0 8px rgb(255 226 138 / 85%), 0 0 48px 16px rgb(255 226 138 / 45%);
@@ -2437,11 +2426,6 @@
 	.token__aura,
 	.token__aura::after {
 		animation: none;
-	}
-
-	/* Le va-et-vient est court et utile (on voit qui riposte) : on le garde, en plus doux. */
-	.token.is-lunging {
-		animation-duration: 0.9s;
 	}
 
 	.tuto__spot {

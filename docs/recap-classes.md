@@ -24,7 +24,7 @@ code : `engine/rules.ts` (dés, compétences, classes) et `engine/engine.ts` (d�
 | 💥 | touché : 1 dégât |
 | ❤️ | touché **et** 1 PV rendu (Cœur-sauvage, en attaque) |
 | 🧪 | touché **et** poison : 1 PV à chacun des 2 prochains tours de la créature (Rôdeur, en attaque) |
-| ⭐ | pare **et** renvoie 1 dégât au contact (Guerrier, en défense) |
+| ⭐ | pare **et** donne un 💢 : 1 dé de plus à la prochaine Revanche (Guerrier, en défense) |
 | 🏹 | pare **et** décoche une flèche : 1 dégât à l'attaquant, même de loin (Rôdeur, en défense) |
 | 🔥 | ne pare pas, mais +1 dé à sa prochaine attaque, 3 au plus (Cœur-sauvage, en défense) |
 | ✨ | compte comme un succès (touche, soigne ou pare) **et** fait apparaître un dé bonus lumineux |
@@ -73,16 +73,16 @@ spéciale de défense, sauf 🔥) pare un 💀. Ce qui passe retire d'abord le b
 L'identifiant interne du Cœur-sauvage est `danseur`.
 
 ### Guerrier·ère — le rempart
-Il attire les coups et les renvoie. Plus on le frappe, plus il lance de dés de défense.
-- **Coup de bouclier** : 2 dés, chaque tour. La menace est doublée.
+Il attire les coups, les encaisse… et les rend d'un seul coup.
+- **Revanche** : 3 dés, chaque tour, plus **1 dé par 💢** (5 au plus). Il gagne un 💢 à chaque coup
+  qu'il encaisse (même paré) et un de plus pour chaque ⭐ de sa défense. La Revanche vide les 💢.
 - **Coup assommant** : 2 dés, 1 tour sur 2. Si au moins un coup porte, la créature passe son
   prochain tour.
 - **Provocation** : sans dé, 1 tour sur 3. Toutes les créatures à 3 cases ou moins **doivent
   l'attaquer** à leur prochain tour (📣 sur leur jeton), et il lance **1 dé de défense de plus**
-  jusqu'à son prochain tour.
-- **Œil pour œil** (passif) : sur ses dés de défense, chaque ⭐ pare **et** renvoie 1 dégât au
-  monstre qui le frappe au contact. Sans plafond. Pas de riposte contre les sorts. Sur une créature
-  immobilisée, ses coups lancent 2 dés de plus et touchent tous.
+  jusqu'à son prochain tour. Provocation → encaisser → Revanche, c'est sa boucle.
+- **Rancune** (passif) : chaque ⭐ en défense pare **et** donne un 💢. Sur une créature immobilisée,
+  ses coups lancent 2 dés de plus et touchent tous.
 - Il démarre chaque combat avec +2 de menace sur tous les monstres.
 
 ### Cœur-sauvage — bourrin, mais très risqué
@@ -92,6 +92,8 @@ Il fait le plus de dégâts, mais n'a presque pas de défense et prend vite l'ag
 - **Tourbillon** : 4 dés sur chaque créature collée à lui, 1 tour sur 2.
 - **Cœur battant** (passif) : chaque ❤️ touche **et** lui rend 1 PV. Au-delà de ses PV max, le soin
   devient un bouclier, limité à 3 et effacé à la fin du combat.
+- **Provocation** : comme le Guerrier. Avec son trop-plein de PV en bouclier et sa Rage, c'est un
+  « off-tank » : plus on le frappe, plus il cogne.
 - **Rage** (passif) : chaque 🔥 en défense lui donne 1 dé de plus à sa prochaine attaque (3 au plus,
   sur chaque cible). Plus on le frappe, plus il cogne.
 - Sa menace est ×1,7.
@@ -116,9 +118,9 @@ Il fait le plus de dégâts, mais n'a presque pas de défense et prend vite l'ag
 
 ### Barde — le soutien
 Il ne fait aucun dégât.
-- **Air de guérison** : **2 PV garantis**, puis 2 dés : chaque 🎵 ou ✨ rend 1 PV de plus (et chaque ✨
+- **Air de guérison** : **3 PV garantis**, puis 3 dés : chaque 🎵 ou ✨ rend 1 PV de plus (et chaque ✨
   fait apparaître un dé bonus). Sur un compagnon ou sur lui-même. **Il relève un compagnon KO.**
-- **Bouclier de lune** : **1 point de bouclier garanti**, puis 2 dés : chaque 🎵 ou ✨ en ajoute 1.
+- **Bouclier de lune** : **2 points de bouclier garantis**, puis 2 dés : chaque 🎵 ou ✨ en ajoute 1.
   1 tour sur 2. Le bouclier absorbe aussi les dégâts de poison et de froid.
 - **Chanson de bravoure** : sans dé, 1 tour sur 2, portée 4. Un compagnon lance **2 dés de plus** à
   sa prochaine attaque (🎶 sur son jeton).
