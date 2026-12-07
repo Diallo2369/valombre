@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { WoodPanel } from './WoodPanel';
 
 /**
  * Le tutoriel du premier combat (tant qu'il n'a pas été terminé sur le compte, il revient au combat suivant).
@@ -142,10 +143,11 @@ export function CombatTutorial(props: Props) {
 	// La bulle, toujours entière dans l'écran : sous l'élément éclairé s'il y a la place, sinon au-dessus,
 	// sinon posée sur le bas de l'élément (le plateau, souvent) ; au centre sans élément.
 	const pad = 10;
-	const gap = 16;
+	// Assez de marge pour les rondins qui dépassent du cadre.
+	const gap = 26;
 	const vw = typeof window !== 'undefined' ? window.innerWidth : 1200;
 	const vh = typeof window !== 'undefined' ? window.innerHeight : 800;
-	const w = Math.min(380, vw - 32);
+	const w = Math.min(400, vw - 2 * gap);
 	const h = Math.min(bubbleH, vh - 2 * gap);
 	let style: React.CSSProperties = { width: w, left: (vw - w) / 2, top: Math.max(gap, (vh - h) / 2) };
 	if (rect) {
@@ -164,7 +166,7 @@ export function CombatTutorial(props: Props) {
 				style={rect ? { left: rect.left - pad, top: rect.top - pad, width: rect.width + 2 * pad, height: rect.height + 2 * pad } : undefined}
 				aria-hidden="true"
 			/>
-			<div ref={bubble} className="tuto__bubble card" role="dialog" aria-modal="false" aria-labelledby="tuto-title" style={style}>
+			<WoodPanel ref={bubble} className="tuto__bubble card" role="dialog" modal={false} labelledBy="tuto-title" style={style} bodyClassName="tuto__scroll">
 				<p className="tuto__step" aria-hidden="true">
 					Tutoriel · {Math.min(order.indexOf(step) + 1, order.length)}/{order.length}
 				</p>
@@ -189,7 +191,7 @@ export function CombatTutorial(props: Props) {
 						</button>
 					) : null}
 				</div>
-			</div>
+			</WoodPanel>
 		</div>,
 		document.body,
 	);

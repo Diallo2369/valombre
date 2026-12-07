@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BOARD, BOARD_H, BOARD_W, HEX_W, center, distance, hexKey, hexPoints, type Hex } from '@/engine/board';
 import { availableAbilities, canUse, cooldownLeft, moveOptions, passiveAbilities, targetsFor } from '@/engine/engine';
-import { ABILITIES, CLASSES, DIFFICULTY, STAT_LABEL, className, everyText, type Ability, type AbilityId } from '@/engine/rules';
+import { ABILITIES, CLASSES, DIFFICULTY, STAT_LABEL, blocksOf, className, everyText, hitsOf, notesOf, type Ability, type AbilityId } from '@/engine/rules';
 import type { Character, CombatDef, CombatState, GameEvent } from '@/engine/types';
 import type { MediaMap } from '@/lib/media-types';
 import { CombatTutorial } from './CombatTutorial';
@@ -11,6 +11,7 @@ import { CombatIntro } from './fx/CombatIntro';
 import { FxEngine } from './fx/fx-engine';
 import { BIG_FX, celebrate, playAbility, playFoeAttack, playFoeSpell, playPoison, playRally, playRiposte } from './fx/fx-library';
 import { DiceTray, DieFaces, diceMs, type TrayRow } from './DiceTray';
+import { WoodPanel } from './WoodPanel';
 import { HeroPortrait } from './HeroPortrait';
 import { STUN_ICON, STUN_LABEL, TokenStatus } from './TokenStatus';
 import { MediaView } from './MediaView';
@@ -59,9 +60,13 @@ type Beat =
 	| { kind: 'wait'; ms: number }
 	/** Le fondu d'entrée en combat. */
 	| { kind: 'intro'; ms: number }
+	/**
+	 * Les dés, au milieu de l'écran : on les lance (`roll` : nos dés d'attaque, ou de défense), on lit le résultat,
+	 * puis la piste se ferme (toute seule, ou avec ✕) et le coup part. `waiting` : ils attendent qu'on les lance.
+	 */
+	| { kind: 'dice'; ms: number; rows: TrayRow[]; roll?: 'attack' | 'defense'; text: string; tone: 'foe' | 'hero'; foeId?: string; heroId?: string; waiting?: boolean }
 	/** Une compétence part : effet animé, puis impact. */
-	/** `waiting` : les dés sont posés, le joueur doit les lancer lui-même. */
-	| { kind: 'act'; ms: number; ev: Ev<'ability'>; dice: TrayRow[]; diceAt: number; waiting?: boolean }
+	| { kind: 'act'; ms: number; ev: Ev<'ability'> }
 	| { kind: 'banner'; title: string; subtitle?: string; lines?: string[]; tone: 'start' | 'hero' | 'foe' | 'win'; ms: number; voice?: string }
 	| {
 			kind: 'say';
@@ -75,16 +80,11 @@ type Beat =
 			heroId?: string;
 			/** Le poison la ronge : ses PV baissent à ce moment-là. */
 			poison?: boolean;
-			/** Les dés lancés (le coup de la créature contre la défense du héros), et quand le coup tombe ensuite. */
-			dice?: TrayRow[];
-			diceAt?: number;
 			/** Alerte façon BD : les créatures en veulent à ce héros. */
 			alert?: string;
 			/** Riposte à l'arc : la créature reçoit ces PV, à ce moment-là, de la flèche du rôdeur `riposteBy`. */
 			riposte?: number;
 			riposteBy?: string;
-			/** Le héros visé lance lui-même ses dés de défense (la séquence l'attend). */
-			defend?: boolean;
 			/** 🎵 Chant de garde : ce compagnon reprend des PV quand le coup tombe. */
 			songTarget?: string;
 			songHeal?: number;
@@ -97,6 +97,8 @@ type Beat =
 	  };
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+/** « 1 parade », « 3 parades ». */
+const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? 's' : ''}`;
 
 /** Ce que le héros doit faire au dé (un 6 réussit toujours). */
 function need(stat: number, target: number) {
@@ -182,8 +184,7 @@ function place(h: Hex) {
  */
 /** Durée de l'élan avant un coup (ms) : le jeton grossit, puis le coup part. */
 const WINDUP = 160;
-/** Le résultat des dés reste lisible ce temps-là ; puis la piste s'efface (en DICE_FADE) et le coup part. */
-const DICE_HOLD = 650;
+/** Les dés restent à l'écran jusqu'au « OK » (ou ✕) du joueur ; puis la piste s'efface en DICE_FADE et le coup part. */
 const DICE_FADE = 180;
 /** Les textes restent plus longtemps à l'écran que leur durée de base (le roulement des dés, lui, ne change pas). */
 const PACE = 1.5;
@@ -192,11 +193,10 @@ const GRUDGE_SHOWN = 10;
 /** La défense part toute seule si personne ne lance les dés (ms). */
 const DEFEND_AUTO = 4500;
 
-/** La durée d'une étape à l'écran : les dés roulent à leur rythme, le reste laisse le temps de lire. */
+/** La durée d'une étape à l'écran : les déplacements à leur rythme, le reste laisse le temps de lire. */
 function beatLength(b: Beat): number {
 	if (b.kind === 'say' && b.move) return b.ms;
-	const dice = b.kind === 'act' ? b.diceAt : b.kind === 'say' ? b.diceAt ?? 0 : 0;
-	return dice + (b.ms - dice) * PACE;
+	return b.ms * PACE;
 }
 
 export function CombatPanel(props: Props) {
@@ -205,7 +205,9 @@ export function CombatPanel(props: Props) {
 	/** Nos dés attendent qu'on les lance : ceux d'une attaque, ou ceux de la défense. */
 	const [rolling, setRolling] = useState<false | 'attack' | 'defense'>(false);
 	/** La piste de dés s'efface (`leaving`), puis disparaît (`gone`) : c'est là que l'animation du coup commence. */
-	const [diceOut, setDiceOut] = useState<'leaving' | 'gone' | null>(null);
+	const [diceOut, setDiceOut] = useState<'leaving' | null>(null);
+	/** Les dés sont posés : le bouton « OK » apparaît. */
+	const [diceReady, setDiceReady] = useState(false);
 	/** Numéro du moment joué dans la séquence (les dés se relancent à chaque nouveau moment, pas quand on les lance). */
 	const [beatNo, setBeatNo] = useState(0);
 	const [selected, setSelected] = useState<AbilityId | null>(null);
@@ -224,6 +226,8 @@ export function CombatPanel(props: Props) {
 	const [landId, setLandId] = useState<string | null>(null);
 	/** Dernière valeur de chaque barre de vie (voir HealthBar). */
 	const hpMemo = useRef<Record<string, number>>({});
+	/** Ferme la piste de dés (✕) : le coup part tout de suite. */
+	const closeDice = useRef<(() => void) | null>(null);
 	/** Termine la mise en scène en cours (bouton « Accélérer », clic sur le plateau). */
 	const finish = useRef<(() => void) | null>(null);
 	/** L'action du héros a touché (les bulles de dégâts et les cœurs qui tombent n'apparaissent qu'à l'impact). */
@@ -290,7 +294,13 @@ export function CombatPanel(props: Props) {
 			const ab = ABILITIES[e.ability as AbilityId];
 			const mark = ab ? (ab.face ?? ab.icon) : undefined;
 			const look = mark;
-			return { attack: r.attack, defense: r.defense, who: nameOf(e.heroId), vs: r.targetId ? nameOf(r.targetId) : undefined, result, good: Boolean(hit || sup), ...bonus, ...(look ? { look } : {}) };
+			// Le calcul en clair : ce qui réussit, moins ce qui est paré (ou résisté).
+			const got = sup ? notesOf(r.attack) : hitsOf(r.attack);
+			const parts = [`${got} ${sup ? (sup.what === 'shield' ? '🌕' : '🎵') : got > 1 ? 'touchent' : 'touche'}`];
+			if (r.defense) parts.push(plural(blocksOf(r.defense), 'parade'));
+			else if (foe?.resist) parts.push(`🔮 ${foe.resist}`);
+			const sum = (bonus.base ? `${bonus.base} sûr${bonus.base > 1 ? 's' : ''} + ` : '') + parts.join(' − ');
+			return { attack: r.attack, defense: r.defense, who: nameOf(e.heroId), vs: r.targetId ? nameOf(r.targetId) : undefined, result, sum, good: Boolean(hit || sup), ...bonus, ...(look ? { look } : {}) };
 		});
 
 	// À chaque étape : on compose la séquence (ouverture, action du héros, tour des monstres, tour suivant) et on la joue.
@@ -318,10 +328,11 @@ export function CombatPanel(props: Props) {
 					ms: 2600,
 				});
 			} else if (e.kind === 'ability') {
-				const dice = trayOf(e);
-				// Le coup part une fois les dés lus et la piste effacée.
-				const diceAt = dice.length ? diceMs(dice) + DICE_HOLD + DICE_FADE : 0;
-				beats.push({ kind: 'act', ev: e, dice, diceAt, ms: diceAt + 950 });
+				// D'abord les dés (on les lance, on lit), puis le coup part.
+				const rows = trayOf(e);
+				const ab = ABILITIES[e.ability as AbilityId];
+				if (rows.length) beats.push({ kind: 'dice', rows, roll: 'attack', tone: 'hero', heroId: e.heroId, ms: diceMs(rows), text: `${ab?.icon ?? '🎲'} ${nameOf(e.heroId)} : ${ab?.name ?? ''}` });
+				beats.push({ kind: 'act', ev: e, ms: 950 });
 				acted = true;
 			} else if (e.kind === 'hit' || e.kind === 'miss' || (e.kind === 'support' && !e.targetIds) || e.kind === 'foe-status') {
 				if (e.kind === 'hit') pending[e.foeId] = (pending[e.foeId] ?? 0) + e.amount;
@@ -348,15 +359,15 @@ export function CombatPanel(props: Props) {
 				pending[e.heroId] = (pending[e.heroId] ?? 0) + e.amount;
 				if (e.songTarget && e.songHeal) pending[e.songTarget] = (pending[e.songTarget] ?? 0) - e.songHeal;
 				const victim = nameOf(e.heroId);
-				const dice: TrayRow[] = e.attack
-					? [{ attack: e.attack, defense: e.defense, who: cap(e.name), vs: victim, result: e.amount ? `−${e.amount}` : e.shielded ? `🌕 ${e.shielded}` : 'Paré !', good: !e.amount }]
+				const rows: TrayRow[] = e.attack
+					? [{ attack: e.attack, defense: e.defense, who: cap(e.name), vs: victim, sum: [plural(hitsOf(e.attack), 'coup'), ...(e.defense ? [plural(blocksOf(e.defense), 'parade')] : []), ...(e.shielded ? [`🌕 ${e.shielded}`] : [])].join(' − '), result: e.amount ? `−${e.amount} PV` : e.shielded ? `🌕 ${e.shielded}` : 'Paré !', good: !e.amount, ...(e.shielded ? { shielded: e.shielded } : {}) }]
 					: [];
-				const diceAt = dice.length ? diceMs(dice) + DICE_HOLD + DICE_FADE : 0;
 				const stun = e.stunned ? (e.spell ? ` 💤 ${victim} s’endort !` : ` 💫 ${victim} est assommé·e !`) : '';
 				const rage = e.rage ? ` 🔥 ${victim} enrage : ${e.rage} face${e.rage > 1 ? 's' : ''} 💥 → ❤️ à sa prochaine attaque !` : '';
 				const song = e.songTarget && e.songHeal ? ` 🎵 ${nameOf(e.songTarget)} +${e.songHeal} PV !` : '';
 				const text = `${e.spell ? `${cap(e.spell)} touche ${victim} !` : `${cap(e.name)} ${e.cleave ? 'balaie aussi' : 'frappe'} ${victim} !`}${e.afflict ? ` 🔥 ${cap(e.afflict)} !` : ''}${stun}${rage}${song}`;
-				beats.push({ kind: 'say', tone: 'foe', foeId: e.foeId, heroId: e.heroId, amount: e.amount, spell: Boolean(e.spell), dice, diceAt, ms: diceAt + 750 + (rage || song ? 500 : 0), text, defend: Boolean(e.defense?.faces.length), ...(e.songTarget && e.songHeal ? { songTarget: e.songTarget, songHeal: e.songHeal } : {}) });
+				if (rows.length) beats.push({ kind: 'dice', rows, roll: e.defense?.faces.length ? 'defense' : undefined, tone: 'foe', foeId: e.foeId, heroId: e.heroId, ms: diceMs(rows), text: e.spell ? `${cap(e.spell)} vise ${victim} !` : `${cap(e.name)} attaque ${victim} !` });
+				beats.push({ kind: 'say', tone: 'foe', foeId: e.foeId, heroId: e.heroId, amount: e.amount, spell: Boolean(e.spell), ms: 750 + (rage || song ? 500 : 0), text, ...(e.songTarget && e.songHeal ? { songTarget: e.songTarget, songHeal: e.songHeal } : {}) });
 			} else if (e.kind === 'riposte') {
 				pending[e.foeId] = (pending[e.foeId] ?? 0) + e.amount;
 				const text = `🏹 ${nameOf(e.heroId)} décoche ${e.amount > 1 ? `${e.amount} flèches` : 'une flèche'} ! ${cap(e.name)} −${e.amount}${e.dead ? ', elle s’effondre !' : ''}`;
@@ -413,12 +424,22 @@ export function CombatPanel(props: Props) {
 			setBeat(b.kind === 'wait' ? null : b);
 			setBeatNo(i);
 			setDiceOut(null);
-			// La piste de dés s'efface juste avant que le coup parte.
-			const diceAt = b.kind === 'act' ? b.diceAt : b.kind === 'say' ? b.diceAt ?? 0 : 0;
-			if (diceAt) {
-				later(diceAt - DICE_FADE, () => setDiceOut('leaving'));
-				later(diceAt, () => setDiceOut('gone'));
+			setDiceReady(false);
+			// Les dés : on lit, puis la piste s'efface (✕ la ferme plus tôt) et l'étape suivante (le coup) commence.
+			if (b.kind === 'dice') {
+				// Le bouton « OK » n'arrive qu'une fois les dés posés.
+				later(b.ms, () => setDiceReady(true));
+				closeDice.current = () => {
+					closeDice.current = null;
+					timers.current.forEach(clearTimeout);
+					timers.current = [];
+					setDiceOut('leaving');
+					later(DICE_FADE, () => run(i + 1));
+				};
+				finish.current = closeDice.current;
+				return;
 			}
+			closeDice.current = null;
 			if (b.kind === 'banner' && b.tone === 'win' && fxEngine.current) {
 				const eng = fxEngine.current;
 				for (const c of party) if (c.pv > 0) celebrate(eng, center(combat.pos[c.id]));
@@ -436,14 +457,12 @@ export function CombatPanel(props: Props) {
 						return next;
 					});
 				};
-				// Les dés roulent d'abord ; puis l'élan (le jeton grossit), et le coup part.
-				later(b.diceAt, () => {
-					setCastId(ev.heroId);
-					later(WINDUP, () => {
-						const eng = fxEngine.current;
-						const hitAt = eng ? playAbility(eng, ev.ability, { from: at(ev.heroId), foes: ev.foeIds.map(at), allies, success: ev.success, crit: false }) : 250;
-						later(hitAt, land);
-					});
+				// L'élan (le jeton grossit), et le coup part.
+				setCastId(ev.heroId);
+				later(WINDUP, () => {
+					const eng = fxEngine.current;
+					const hitAt = eng ? playAbility(eng, ev.ability, { from: at(ev.heroId), foes: ev.foeIds.map(at), allies, success: ev.success, crit: false }) : 250;
+					later(hitAt, land);
 				});
 				return;
 			}
@@ -494,38 +513,36 @@ export function CombatPanel(props: Props) {
 					setHurtId(id);
 					if (amount > 0) onSfx('sfx-blessure');
 				};
-				later(b.diceAt ?? 0, () => {
-					if (foe) onSfx('sfx-griffe');
-					const eng = fxEngine.current;
-					if (foe && eng) {
-						const from = center(combat.pos[foe.id]);
-						const to = center(combat.pos[id]);
-						later(b.spell ? playFoeSpell(eng, foe.name, from, to, amount > 0) : playFoeAttack(eng, foe.name, from, to, amount > 0), hurt);
-					} else later(200, hurt);
-				});
+				if (foe) onSfx('sfx-griffe');
+				const eng = fxEngine.current;
+				if (foe && eng) {
+					const from = center(combat.pos[foe.id]);
+					const to = center(combat.pos[id]);
+					later(b.spell ? playFoeSpell(eng, foe.name, from, to, amount > 0) : playFoeAttack(eng, foe.name, from, to, amount > 0), hurt);
+				} else later(200, hurt);
 			}
 		};
 		// Les dés, c'est nous qui les lançons : nos attaques, et notre défense quand une créature nous frappe.
 		// La séquence s'arrête sur eux et attend le clic (la défense part toute seule au bout de quelques secondes).
 		const rolled = new Set<number>();
-		const gated = (b: Beat) => (b.kind === 'act' && b.dice.length > 0) || (b.kind === 'say' && Boolean(b.defend && b.dice?.length));
+		const gated = (b: Beat) => b.kind === 'dice' && Boolean(b.roll);
 		const gateAfter = (start: number) => beats.findIndex((b, i) => i >= start && gated(b) && !rolled.has(i));
 		const wait = (i: number) => {
 			timers.current.forEach(clearTimeout);
 			timers.current = [];
 			const b = beats[i];
-			if (b.kind === 'act') setBeat({ ...b, waiting: true });
-			else if (b.kind === 'say') setBeat({ ...b, text: `🛡️ ${nameOf(b.heroId ?? '')}, défends-toi !` });
+			if (b.kind !== 'dice' || !b.roll) return;
+			setBeat({ ...b, waiting: true, ...(b.roll === 'defense' ? { text: `🛡️ ${nameOf(b.heroId ?? '')}, défends-toi !` } : {}) });
 			setBeatNo(i);
 			setDiceOut(null);
-			setRolling(b.kind === 'act' ? 'attack' : 'defense');
+			setRolling(b.roll);
 			const go = () => {
 				rolled.add(i);
 				setRolling(false);
 				run(i);
 			};
 			finish.current = go;
-			if (b.kind === 'say') later(DEFEND_AUTO, go);
+			if (b.roll === 'defense') later(DEFEND_AUTO, go);
 		};
 		const run = (start: number) => {
 			const gate = gateAfter(start);
@@ -539,6 +556,15 @@ export function CombatPanel(props: Props) {
 				}
 				const b = beats[i];
 				later(t, () => play(b, i));
+				// Après les dés, on attend le « OK » du joueur (✕ ou OK) : la suite part de là.
+				if (b.kind === 'dice') {
+					finish.current = () => {
+						timers.current.forEach(clearTimeout);
+						timers.current = [];
+						play(b, i);
+					};
+					return;
+				}
 				t += beatLength(b);
 			}
 			later(t, done);
@@ -560,7 +586,9 @@ export function CombatPanel(props: Props) {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [phase, busy]);
 	const say = beat?.kind === 'say' ? beat : null;
-	const tray = beat?.kind === 'act' ? beat.dice : say?.dice ?? [];
+	const dice = beat?.kind === 'dice' ? beat : null;
+	/** La phrase en haut du plateau : celle de l'étape, ou ce que les dés décident. */
+	const caption = say ?? dice;
 	const ability = selected ? availableAbilities(actor).find((a) => a.id === selected) : undefined;
 	const targets = ability ? targetsFor(combat, party, actor, ability) : { foes: [], allies: [] };
 	/** Salve : on choisit jusqu'à `maxTargets` créatures, puis on tire. */
@@ -780,7 +808,7 @@ export function CombatPanel(props: Props) {
 							const status = landed ? statuses.find((s) => s.foeId === f.id) : undefined;
 							const targetable = targets.foes.some((t) => t.id === f.id);
 							const picked = picks.includes(f.id);
-							const acting = say?.foeId === f.id;
+							const acting = caption?.foeId === f.id;
 							const hp = f.hp + (dmgLeft[f.id] ?? 0);
 							return (
 								<button
@@ -882,13 +910,11 @@ export function CombatPanel(props: Props) {
 				</div>
 
 				{/* La phrase d'action, en haut du plateau (hors de la table penchée). */}
-				{say?.text ? (
+				{caption?.text ? (
 					<div className="board__center">
-						{say?.text ? (
-							<p className={`board__say board__say--${say.tone}${say.alert ? ' board__say--alert' : ''}`} role="status" aria-live="assertive">
-								{say.text}
-							</p>
-						) : null}
+						<p className={`board__say board__say--${caption.tone}${say?.alert ? ' board__say--alert' : ''}`} role="status" aria-live="assertive">
+							{caption.text}
+						</p>
 					</div>
 				) : null}
 				{busy && !rolling && finish.current ? (
@@ -899,15 +925,19 @@ export function CombatPanel(props: Props) {
 			</div>
 
 			{/* ---------- La piste de lancer, en bas au centre, hors du plateau ---------- */}
-			{tray.length && diceOut !== 'gone' ? (
-				<div className={`dice-zone${rolling ? ' is-rolling' : ''}${diceOut === 'leaving' ? ' is-leaving' : ''}`}>
-					<DiceTray key={`${seq}-${beatNo}`} rows={tray} waiting={rolling} />
+			{dice ? (
+				<WoodPanel className={`dice-zone${rolling ? ' is-rolling' : ''}${diceOut === 'leaving' ? ' is-leaving' : ''}`} onClose={rolling ? undefined : () => closeDice.current?.()} closeLabel="Fermer les dés">
+					<DiceTray key={`${seq}-${beatNo}`} rows={dice.rows} waiting={rolling} />
 					{rolling ? (
 						<button type="button" className={`roll-button${rolling === 'defense' ? ' roll-button--defense' : ''}`} autoFocus onClick={() => finish.current?.()}>
 							{rolling === 'defense' ? '🛡️ Se défendre !' : '🎲 Lancer les dés !'}
 						</button>
+					) : diceReady ? (
+						<button type="button" className="roll-button roll-button--ok" autoFocus onClick={() => closeDice.current?.()}>
+							OK !
+						</button>
 					) : null}
-				</div>
+				</WoodPanel>
 			) : null}
 
 			{log.length ? (

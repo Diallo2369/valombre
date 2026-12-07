@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { DIFFICULTY, STAT_LABEL, className, evaluateRoll, type RollResult } from '@/engine/rules';
 import type { Character, Difficulty, StatKey } from '@/engine/types';
 import { Die, rollWithSuspense } from './Die';
+import { WoodPanel } from './WoodPanel';
 
 export interface RollRequest {
 	title: string;
@@ -83,7 +84,7 @@ export function RollDialog({ request, party, realDice, onSfx, onResolve, onCance
 
 	return (
 		<div className="overlay" role="presentation">
-			<div className="roll" role="dialog" aria-modal="true" aria-labelledby="roll-title" ref={dialogRef}>
+			<WoodPanel className="roll" role="dialog" modal labelledBy="roll-title" ref={dialogRef} bodyClassName="roll__scroll">
 				<p className="roll__eyebrow">
 					Test de {STAT_LABEL[request.stat]} · {target.label}
 				</p>
@@ -206,7 +207,7 @@ export function RollDialog({ request, party, realDice, onSfx, onResolve, onCance
 						Finalement, on fait autre chose
 					</button>
 				) : null}
-			</div>
+			</WoodPanel>
 		</div>
 	);
 }

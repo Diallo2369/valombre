@@ -4,6 +4,8 @@ import type { StunKind } from '@/engine/types';
 export const STUN_ICON = { assomme: '💫', piege: '🧊', folie: '🌀' } as const;
 /** L'état en mots (pour les lecteurs d'écran et la bulle d'info). */
 export const STUN_LABEL = { assomme: 'sonnée', piege: 'prise dans la glace', folie: 'folle' } as const;
+/** Les six faces du bloc de glace (celles de derrière se voient à travers la glace). */
+const ICE_SIDES = ['back', 'left', 'bottom', 'right', 'top', 'front'] as const;
 
 /**
  * Les états qui durent, dessinés sur le jeton tant qu'ils sont là : on voit tout de suite qui est gelé (piège glacé),
@@ -16,9 +18,13 @@ export function TokenStatus({ stun, turns = 0, poison = 0, resist = 0, taunt = f
 		<>
 			{stun === 'piege' ? (
 				<span className="status-ice" aria-hidden="true">
-					<span className="status-ice__shine" />
-					<span className="status-ice__crack" />
 					<span className="status-ice__frost" />
+					{/* Un vrai bloc de glace en 3D, vu de trois quarts et un peu d'en haut : la créature est dedans. */}
+					<span className="status-ice__block">
+						{ICE_SIDES.map((side) => (
+							<span key={side} className={`status-ice__side status-ice__side--${side}`} />
+						))}
+					</span>
 				</span>
 			) : null}
 			{stun === 'assomme' ? (

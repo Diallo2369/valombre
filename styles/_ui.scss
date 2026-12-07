@@ -461,3 +461,187 @@
 		transition: none;
 	}
 }
+
+/* ================= Popins façon cabane : un cadre de rondins et un gros ✕ cartoon ================= */
+
+.wood-panel {
+	position: relative;
+	isolation: isolate;
+}
+
+.wood-panel__logs {
+	position: absolute;
+	inset: 0;
+	z-index: 2;
+	pointer-events: none;
+}
+
+/*
+ * Un rondin : un boudin de bois cerclé de noir (trait de BD), veiné, avec un nœud,
+ * et une tranche à chaque bout (les cernes de l'arbre). Chacun est un peu de travers et dépasse aux coins.
+ */
+.wood-log {
+	--log: 22px;
+
+	position: absolute;
+	border: 3px solid #2e1a0c;
+	border-radius: 999px;
+	background:
+		radial-gradient(ellipse 9px 6px at 63% 50%, #5a3418 0 40%, #8a5528 45%, transparent 75%),
+		repeating-linear-gradient(0deg, transparent 0 5px, rgb(70 36 12 / 28%) 5px 7px),
+		linear-gradient(180deg, #e0a464, #b8763a 45%, #7c4a22);
+	box-shadow: 0 4px 0 rgb(0 0 0 / 35%), inset 0 3px 0 rgb(255 225 170 / 45%);
+
+	/* Les tranches, aux deux bouts : des cernes clairs. */
+	&::before,
+	&::after {
+		content: '';
+		position: absolute;
+		width: calc(var(--log) + 4px);
+		height: calc(var(--log) + 4px);
+		border: 3px solid #2e1a0c;
+		border-radius: 50%;
+		background: repeating-radial-gradient(circle, #f2cf95 0 2px, #d79e5e 2px 4px, #c08548 4px 5px);
+	}
+
+	&--top,
+	&--bottom {
+		left: -18px;
+		right: -14px;
+		height: var(--log);
+
+		&::before,
+		&::after {
+			top: 50%;
+			translate: 0 -50%;
+		}
+
+		&::before {
+			left: -6px;
+		}
+
+		&::after {
+			right: -6px;
+		}
+	}
+
+	&--top {
+		top: calc(var(--log) / -2 - 2px);
+		rotate: -1.4deg;
+	}
+
+	&--bottom {
+		bottom: calc(var(--log) / -2 - 3px);
+		left: -12px;
+		right: -20px;
+		rotate: 1deg;
+	}
+
+	&--left,
+	&--right {
+		top: -10px;
+		bottom: -14px;
+		width: var(--log);
+		background:
+			radial-gradient(ellipse 6px 9px at 50% 38%, #5a3418 0 40%, #8a5528 45%, transparent 75%),
+			repeating-linear-gradient(90deg, transparent 0 5px, rgb(70 36 12 / 28%) 5px 7px),
+			linear-gradient(90deg, #e0a464, #b8763a 45%, #7c4a22);
+
+		&::before,
+		&::after {
+			left: 50%;
+			translate: -50% 0;
+		}
+
+		&::before {
+			top: -6px;
+		}
+
+		&::after {
+			bottom: -6px;
+		}
+	}
+
+	&--left {
+		left: calc(var(--log) / -2 - 3px);
+		rotate: 1.2deg;
+	}
+
+	&--right {
+		right: calc(var(--log) / -2 - 2px);
+		top: -16px;
+		bottom: -8px;
+		rotate: -0.8deg;
+	}
+}
+
+/* Le gros ✕ : un bouton rouge tout rond, cerclé de noir, un peu penché, qui se dandine au survol. */
+.wood-close {
+	position: absolute;
+	top: -26px;
+	right: -26px;
+	z-index: 3;
+	display: grid;
+	place-items: center;
+	width: 46px;
+	height: 46px;
+	padding: 0;
+	border: 4px solid #2e1a0c;
+	border-radius: 50%;
+	background: radial-gradient(circle at 35% 30%, #ffb199 0 12%, #ff5a3c 40%, #c0291b);
+	box-shadow: 0 5px 0 #2e1a0c, inset 0 -4px 0 rgb(0 0 0 / 20%);
+	color: #fff;
+	font-family: var(--font-game);
+	font-size: 1.35rem;
+	font-weight: 900;
+	line-height: 1;
+	text-shadow: 0 2px 0 #2e1a0c;
+	rotate: -8deg;
+	cursor: pointer;
+	transition: scale 0.12s ease, rotate 0.12s ease, translate 0.08s ease, box-shadow 0.08s ease;
+
+	&:hover,
+	&:focus-visible {
+		outline: none;
+		scale: 1.12;
+		rotate: 8deg;
+		animation: wood-close-wobble 0.5s ease-in-out;
+	}
+
+	&:focus-visible {
+		box-shadow: 0 5px 0 #2e1a0c, 0 0 0 4px #ffe28a;
+	}
+
+	&:active {
+		translate: 0 4px;
+		box-shadow: 0 1px 0 #2e1a0c;
+	}
+
+	/* Dans un en-tête (tiroirs) : à sa place dans la ligne, un peu plus petit. */
+	&--inline {
+		position: relative;
+		top: auto;
+		right: auto;
+		flex: none;
+		width: 40px;
+		height: 40px;
+		font-size: 1.15rem;
+	}
+}
+
+@keyframes wood-close-wobble {
+	0%, 100% { rotate: 8deg; }
+	30% { rotate: -10deg; }
+	60% { rotate: 12deg; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.wood-close {
+		transition: none;
+
+		&:hover,
+		&:focus-visible {
+			animation: none;
+		}
+	}
+}

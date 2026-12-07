@@ -46,11 +46,13 @@ export function Drawer({
 		<div className="overlay overlay--side" onClick={(e) => e.target === e.currentTarget && onClose()} role="presentation">
 			<div className="drawer-wrap" role="dialog" aria-modal="true" aria-labelledby="drawer-title" ref={ref}>
 				{aside}
+				{/* Un rondin de bois cloué sur le bord du tiroir. */}
+				<span className="wood-log wood-log--left drawer__log" aria-hidden="true" />
 				<div className="drawer">
 					<header className="drawer__head">
 						<h2 id="drawer-title">{title}</h2>
-						<button type="button" className="btn btn--small btn--ghost" onClick={onClose}>
-							Fermer
+						<button type="button" className="wood-close wood-close--inline" onClick={onClose} aria-label="Fermer" title="Fermer">
+							✕
 						</button>
 					</header>
 					<div className="drawer__body">{children}</div>
@@ -77,7 +79,7 @@ export function SidePanel({ title, onClose, children }: { title: string; onClose
 		<section className="drawer-aside" aria-labelledby="drawer-aside-title" ref={ref}>
 			<header className="drawer__head">
 				<h2 id="drawer-aside-title">{title}</h2>
-				<button type="button" className="btn btn--small btn--ghost" onClick={onClose} aria-label={`Fermer : ${title}`}>
+				<button type="button" className="wood-close wood-close--inline" onClick={onClose} aria-label={`Fermer : ${title}`} title="Fermer">
 					✕
 				</button>
 			</header>

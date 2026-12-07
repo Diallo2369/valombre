@@ -184,10 +184,14 @@ saignement (remplacé par le poison 🧪) ni de Mélodie apaisante (remplacée p
   autres autour, et Parler / Fuir / Finir en petit.
 - **Au centre**, les dés roulent : ceux du héros, puis la défense adverse. Les dés bonus apparaissent
   en dernier, lumineux. Le joueur lance lui-même ses dés d'attaque (« Lancer les dés ! ») et de
-  défense (« Se défendre ! »).
-- Les états restent dessinés sur les jetons : bloc de glace (piège glacé), étoiles (sonné), spirale
+  défense (« Se défendre ! »). La piste de dés est une popin encadrée de rondins : une ligne par
+  lanceur, puis le calcul en clair (« 3 touchent − 1 parade ») et le résultat. Elle reste à l'écran
+  jusqu'au « OK ! » (ou au ✕ rouge).
+- Toutes les popins (test de dé, trophée, tutoriel) ont le cadre en rondins ; les tiroirs ont un
+  rondin sur le bord et le ✕ rouge.
+- Les états restent dessinés sur les jetons : bloc de glace en 3D, vu de trois quarts (piège glacé), étoiles (sonné), spirale
   (folie), bulles vertes (poison), 🔮 (résistance aux sorts), 📣 (provoqué) ; 🔥 🎶 📣 sur les héros.
-- Les tours des monstres durent environ 1,5 s chacun, sans bandeau bloquant. Un clic (ou
+- Les tours des monstres durent environ 1,5 s chacun, sans bandeau bloquant (hors dés, qui attendent le « OK »). Un clic (ou
   « Accélérer ») saute l'animation en cours.
 
 ## Écrire un combat dans une campagne

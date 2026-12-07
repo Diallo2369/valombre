@@ -17,6 +17,10 @@ export interface TrayRow {
 	baseIcon?: string;
 	/** Le dessin des faces réussies, à l'image de la compétence (🏹 pour une flèche, 💚 pour un soin…). */
 	look?: string;
+	/** Le calcul en clair : « 3 touchent − 1 parade ». */
+	sum?: string;
+	/** Encaissé par le bouclier. */
+	shielded?: number;
 }
 
 /** Les faces qui font quelque chose en plus : le dessin principal, et leur petite icône en haut à droite. */
@@ -136,33 +140,36 @@ export function DiceTray({ rows, waiting = false }: { rows: TrayRow[]; waiting?:
 				const guardAt = ROLL + (r.defense?.faces.length ?? 0) * STEP + BONUS_GAP;
 				return (
 					<div key={n} className="dice-tray__row">
-						<span className="dice-tray__who">{r.who}</span>
-						<Base row={r} />
-						<span className="dice-tray__dice">
-							{r.attack.faces.map((f, i) => (
-								<Cube key={i} die={r.attack.die} face={still ? undefined : f} i={i} waiting={still} look={r.look} />
-							))}
-							{still ? null : r.attack.bonus.map((f, i) => <Cube key={`b${i}`} die={r.attack.die} face={f} i={i} bonus delay={bonusAt} look={r.look} />)}
-						</span>
-						{still ? (
-							r.vs ? <span className="dice-tray__vs">→ {r.vs}</span> : null
-						) : r.defense ? (
-							<>
-								<span className="dice-tray__vs">{waiting ? `${r.vs} se défend` : 'contre'}</span>
+						{/* Une ligne par lanceur : son nom, puis ses dés. */}
+						<div className="dice-tray__line">
+							<span className="dice-tray__who">{r.who}</span>
+							<Base row={r} />
+							<span className="dice-tray__dice">
+								{r.attack.faces.map((f, i) => (
+									<Cube key={i} die={r.attack.die} face={still ? undefined : f} i={i} waiting={still} look={r.look} />
+								))}
+								{still ? null : r.attack.bonus.map((f, i) => <Cube key={`b${i}`} die={r.attack.die} face={f} i={i} bonus delay={bonusAt} look={r.look} />)}
+							</span>
+						</div>
+						{r.defense && !still ? (
+							<div className="dice-tray__line dice-tray__line--defense">
+								<span className="dice-tray__who">{r.vs} se défend</span>
 								<span className="dice-tray__dice">
 									{r.defense.faces.map((f, i) => (
 										<Cube key={i} die={r.defense!.die} face={waiting ? undefined : f} i={i} waiting={Boolean(waiting)} />
 									))}
 									{waiting ? null : r.defense.bonus.map((f, i) => <Cube key={`b${i}`} die={r.defense!.die} face={f} i={i} bonus delay={guardAt} />)}
 								</span>
-							</>
+							</div>
 						) : r.vs ? (
-							<span className="dice-tray__vs">→ {r.vs}</span>
+							<span className="dice-tray__vs">sur {r.vs}</span>
 						) : null}
+						{/* Le calcul en clair, puis ce qui en sort : « 3 touchent − 1 parade → −2 PV ». */}
 						{waiting ? null : (
-							<span className={`dice-tray__result${r.good ? ' is-good' : ' is-bad'}`} style={{ '--d': `${diceMs([r]) - 200}ms` } as React.CSSProperties}>
-								{r.result}
-							</span>
+							<p className="dice-tray__sum" style={{ '--d': `${diceMs([r]) - 200}ms` } as React.CSSProperties}>
+								{r.sum ? <span>{r.sum}</span> : null}
+								<strong className={`dice-tray__result${r.good ? ' is-good' : ' is-bad'}`}>{r.result}</strong>
+							</p>
 						)}
 					</div>
 				);

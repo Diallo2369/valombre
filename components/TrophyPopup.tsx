@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import type { Item } from '@/engine/types';
 import type { MediaMap } from '@/lib/media-types';
 import { MediaView } from './MediaView';
+import { WoodPanel } from './WoodPanel';
 
 /**
  * Un objet qui compte vraiment : il surgit en grand au milieu de l'écran, comme un trophée gagné
@@ -26,8 +27,11 @@ export function TrophyPopup({ item, media, onClose }: { item: Item; media: Media
 	}, []);
 	return (
 		<div className="trophy" role="dialog" aria-modal="true" aria-labelledby="trophy-title" aria-describedby="trophy-text">
-			<div className="trophy__card">
-				<span className="trophy__rays" aria-hidden="true" />
+			<WoodPanel className="trophy__card">
+				{/* Les rayons tournent dans le cadre, sans déborder sur les rondins. */}
+				<span className="trophy__glow" aria-hidden="true">
+					<span className="trophy__rays" />
+				</span>
 				<p className="trophy__eyebrow">Objet trouvé !</p>
 				<div className="trophy__medal" aria-hidden="true">
 					{item.image && media[item.image] ? <MediaView className="trophy__img" media={media} image={item.image} alt="" /> : <span className="trophy__icon">{item.icon ?? '✨'}</span>}
@@ -41,7 +45,7 @@ export function TrophyPopup({ item, media, onClose }: { item: Item; media: Media
 				<button ref={button} type="button" className="btn" onClick={onClose}>
 					🎒 Ranger dans le sac
 				</button>
-			</div>
+			</WoodPanel>
 		</div>
 	);
 }
