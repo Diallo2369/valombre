@@ -118,7 +118,7 @@ export function CombatTutorial(props: Props) {
 		},
 		resultat: {
 			title: 'Et voilà !',
-			body: 'Les dés roulent : chaque 💥 touche, et chaque 🌑 de la créature pare un coup. Ce qui passe fait baisser la barre de vie, avec un gros chiffre : rouge pour les dégâts, vert pour les soins. Un ✨ fait apparaître un dé bonus, tout lumineux ! Quand une barre est vide, la créature est vaincue… ou le héros épuisé (personne ne meurt à Valombre).',
+			body: 'Les dés roulent : chaque face qui porte le dessin de ton action (🏹 pour une flèche, 🪓 pour la hache…) touche, et chaque 🌑 de la créature pare un coup. Ce qui passe fait baisser la barre de vie, avec un gros chiffre : rouge pour les dégâts, vert pour les soins. Un ✨ fait apparaître un dé bonus, tout lumineux ! Quand une barre est vide, la créature est vaincue… ou le héros épuisé (personne ne meurt à Valombre).',
 			next: 'Suivant',
 		},
 		monstres: {

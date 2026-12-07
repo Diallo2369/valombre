@@ -284,7 +284,11 @@ export function CombatPanel(props: Props) {
 			// Les sorts du mage : 1 dégât à coup sûr, avant les dés.
 			const spellBase = foe ? ABILITIES[e.ability as AbilityId]?.base : undefined;
 			const bonus = base ? { base, baseIcon } : spellBase ? { base: spellBase, baseIcon: '💥' } : {};
-			return { attack: r.attack, defense: r.defense, who: nameOf(e.heroId), vs: r.targetId ? nameOf(r.targetId) : undefined, result, good: Boolean(hit || sup), ...bonus };
+			// La face réussie prend le dessin de la compétence : on voit ce qu'on a lancé.
+			const ab = ABILITIES[e.ability as AbilityId];
+			const mark = ab ? (ab.face ?? ab.icon) : undefined;
+			const look = mark ? { hit: mark, note: mark } : undefined;
+			return { attack: r.attack, defense: r.defense, who: nameOf(e.heroId), vs: r.targetId ? nameOf(r.targetId) : undefined, result, good: Boolean(hit || sup), ...bonus, ...(look ? { look } : {}) };
 		});
 
 	// À chaque étape : on compose la séquence (ouverture, action du héros, tour des monstres, tour suivant) et on la joue.

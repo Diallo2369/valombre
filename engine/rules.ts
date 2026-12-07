@@ -195,6 +195,8 @@ export interface Ability {
 	taunt?: number;
 	/** Revanche : 1 dé de plus par coup encaissé depuis la dernière fois (au plus ce nombre). */
 	revenge?: number;
+	/** Le dessin de la face réussie (💥, ou 🎵 du barde) quand on lance les dés de cette compétence ; sinon son icône. */
+	face?: string;
 	/** La cible passe ses prochains tours (un monstre seul : 1 tour au plus). `needHit` : seulement si un coup porte. */
 	stun?: { kind: StunKind; turns: number; needHit?: boolean };
 	/** Piège : une 🧪 sur les dés, et la créature la plus proche de la cible est prise aussi. */
@@ -217,6 +219,7 @@ export const ABILITIES: Record<AbilityId, Ability> = {
 		range: 1,
 		name: 'Revanche',
 		icon: '💢',
+		face: '⚔️',
 		target: 'foe',
 		dice: 3,
 		revenge: 5,
@@ -228,6 +231,7 @@ export const ABILITIES: Record<AbilityId, Ability> = {
 		range: 1,
 		name: 'Coup assommant',
 		icon: '💫',
+		face: '🔨',
 		target: 'foe',
 		dice: 2,
 		stun: { kind: 'assomme', turns: 1, needHit: true },
@@ -305,6 +309,7 @@ export const ABILITIES: Record<AbilityId, Ability> = {
 		range: 5,
 		name: 'Salve',
 		icon: '🎆',
+		face: '🏹',
 		target: 'foes',
 		maxTargets: 3,
 		dice: 2,

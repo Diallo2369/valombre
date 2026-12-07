@@ -34,6 +34,10 @@ code : `engine/rules.ts` (dés, compétences, classes) et `engine/engine.ts` (d�
 | 🌑 | parade de monstre |
 | ⬜ | rien |
 
+À l'écran, la face 💥 (et 🎵 du barde) prend **le dessin de la compétence lancée** : 🏹 pour la Flèche
+et la Salve, 🪓 pour la Double attaque, ⚔️ pour la Revanche, 🔮 pour l'Orbe, 💚 pour l'Air de guérison…
+(champ `face` d'une compétence, sinon son `icon`). On voit tout de suite ce qu'on a réussi.
+
 Chaque classe a donc **une face spéciale en défense** : on a envie de lancer ses dés de défense,
 pas seulement le Guerrier.
 

@@ -15,6 +15,8 @@ export interface TrayRow {
 	/** Soin ou bouclier : ce qui est gagné à coup sûr, avant les dés. */
 	base?: number;
 	baseIcon?: string;
+	/** Le dessin des faces réussies, à l'image de la compétence (🏹 pour une flèche, 💚 pour un soin…). */
+	look?: Partial<Record<Face, string>>;
 }
 
 /** Le socle garanti, posé devant les dés : « 💚 2 + ». */
@@ -71,7 +73,7 @@ const FRONT: [number, number][] = [
  * Un vrai dé : un cube en 3D, avec les 6 faces du dé de la classe. Il tombe en tournoyant
  * et s'arrête sur la face tirée. En attente (`waiting`), il tourne doucement sur lui-même.
  */
-function Cube({ die, face, i, bonus = false, delay = 0, waiting = false }: { die: DieId; face?: Face; i: number; bonus?: boolean; delay?: number; waiting?: boolean }) {
+function Cube({ die, face, i, bonus = false, delay = 0, waiting = false, look }: { die: DieId; face?: Face; i: number; bonus?: boolean; delay?: number; waiting?: boolean; look?: TrayRow['look'] }) {
 	const faces = DICE[die];
 	const side = face ? Math.max(0, faces.indexOf(face)) : 0;
 	const [fx, fy] = FRONT[side];
@@ -87,7 +89,7 @@ function Cube({ die, face, i, bonus = false, delay = 0, waiting = false }: { die
 			<span className="cube__body">
 				{faces.map((f, n) => (
 					<span key={n} className={`cube__side cube__side--${n + 1}`}>
-						{f === 'blank' ? <span className="cube__blank">✕</span> : FACE_ICON[f]}
+						{f === 'blank' ? <span className="cube__blank">✕</span> : (look?.[f] ?? FACE_ICON[f])}
 					</span>
 				))}
 			</span>
@@ -114,9 +116,9 @@ export function DiceTray({ rows, waiting = false }: { rows: TrayRow[]; waiting?:
 						<Base row={r} />
 						<span className="dice-tray__dice">
 							{r.attack.faces.map((f, i) => (
-								<Cube key={i} die={r.attack.die} face={still ? undefined : f} i={i} waiting={still} />
+								<Cube key={i} die={r.attack.die} face={still ? undefined : f} i={i} waiting={still} look={r.look} />
 							))}
-							{still ? null : r.attack.bonus.map((f, i) => <Cube key={`b${i}`} die={r.attack.die} face={f} i={i} bonus delay={bonusAt} />)}
+							{still ? null : r.attack.bonus.map((f, i) => <Cube key={`b${i}`} die={r.attack.die} face={f} i={i} bonus delay={bonusAt} look={r.look} />)}
 						</span>
 						{still ? (
 							r.vs ? <span className="dice-tray__vs">→ {r.vs}</span> : null
