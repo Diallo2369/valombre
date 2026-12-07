@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BOARD, BOARD_H, BOARD_W, HEX_W, center, distance, hexKey, hexPoints, type Hex } from '@/engine/board';
 import { availableAbilities, canUse, cooldownLeft, moveOptions, passiveAbilities, targetsFor } from '@/engine/engine';
-import { ABILITIES, CLASSES, DIFFICULTY, GRUDGE_READY, STAT_LABEL, blocksOf, className, everyText, hitsOf, notesOf, type Ability, type AbilityId } from '@/engine/rules';
+import { ABILITIES, CLASSES, DIFFICULTY, STAT_LABEL, blocksOf, className, everyText, hitsOf, notesOf, type Ability, type AbilityId } from '@/engine/rules';
 import type { Character, CombatDef, CombatState, GameEvent } from '@/engine/types';
 import type { MediaMap } from '@/lib/media-types';
 import { CombatTutorial } from './CombatTutorial';
@@ -156,6 +156,9 @@ function HealthBar({ id, memo, value, max, tone, shield = 0 }: { id: string; mem
  * La jauge de Revanche de la guerrière : un 💢 par ⭐ parée. Les 3 premiers (ce que dépense la Revanche) sont marqués ;
  * en grand (au-dessus des boutons), elle dit si la Revanche est prête.
  */
+/** Ce que coûte la Revanche : à partir de là, le Coup de bouclier est porté par elle. */
+const GRUDGE_READY = ABILITIES.revanche.revenge ?? 3;
+
 function GrudgeGauge({ value, big = false }: { value: number; big?: boolean }) {
 	const ready = value >= GRUDGE_READY;
 	return (
@@ -734,11 +737,13 @@ export function CombatPanel(props: Props) {
 	const skillButton = (a: Ability, cls: string, style?: React.CSSProperties) => {
 		const ok = myTurn && canUse(combat, party, actor, a);
 		const wait = cooldownLeft(combat, actor, a);
+		// Une compétence qui en améliore une autre (la Revanche) garde le bouton de celle-ci, avec son badge en plus (💢).
+		const shown = a.replaces ? ABILITIES[a.replaces] : a;
 		return (
 			<button
 				key={a.id}
 				type="button"
-				className={`hud-skill ${cls}${selected === a.id ? ' is-selected' : ''}${!ok ? ' is-blocked' : ''}${a.target === 'ally' || a.target === 'party' ? ' hud-skill--support' : ''}`}
+				className={`hud-skill ${cls}${selected === a.id ? ' is-selected' : ''}${!ok ? ' is-blocked' : ''}${a.target === 'ally' || a.target === 'party' ? ' hud-skill--support' : ''}${a.replaces ? ' is-boosted' : ''}`}
 				style={style}
 				disabled={!ok}
 				onClick={() => pickAbility(a)}
@@ -750,15 +755,20 @@ export function CombatPanel(props: Props) {
 				aria-pressed={selected === a.id}
 			>
 				<span className="hud-skill__icon" aria-hidden="true">
-					{a.icon}
+					{shown.icon}
 				</span>
+				{a.replaces ? (
+					<span className="hud-skill__boost" aria-hidden="true">
+						{a.icon}
+					</span>
+				) : null}
 				{wait ? (
 					<span className="hud-skill__wait" aria-hidden="true">
 						{wait}
 					</span>
 				) : null}
 				<span className="hud-skill__name" aria-hidden="true">
-					{a.name}
+					{shown === a ? a.name : `${shown.name} + ${a.name}`}
 				</span>
 			</button>
 		);

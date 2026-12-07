@@ -76,7 +76,7 @@ le mage ; en défense, son ✨ pare simplement.
 | Guerrier·ère | **20** | 💥💥💥⭐⬜⬜ (4/6) | **4 dés** 🛡️⭐⭐⭐⬜⬜ | 2 | +0 |
 | Cœur-sauvage | 14 | 💥💥💥❤️⬜⬜ (4/6) | 2 dés 🛡️🛡️🔥⬜⬜⬜ | 4 | +2 |
 | Rôdeur·se | 12 | 💥💥💥🧪⬜⬜ (4/6) | 2 dés 🛡️🛡️🏹⬜⬜⬜ | 3 | +2 |
-| Mage | 10 | 💥✨✨✨⬜⬜ | 1 dé 🛡️🛡️✨⬜⬜⬜ | 2 | +0 |
+| Mage | 10 | 💥💥✨✨✨⬜ (5/6) | 1 dé 🛡️🛡️✨⬜⬜⬜ | 2 | +0 |
 | Barde | 11 | 🎵✨✨✨⬜⬜ (dé de chant) | 1 dé 🛡️🛡️🎵⬜⬜⬜ | 3 | +0 |
 
 L'identifiant interne du Cœur-sauvage est `danseur`.
@@ -84,9 +84,11 @@ L'identifiant interne du Cœur-sauvage est `danseur`.
 ### Guerrier·ère — le rempart
 Il attire les coups, pare avec ses ⭐ pour remplir sa jauge, puis la vide d'un coup.
 - **Coup de bouclier** : 3 dés, chaque tour, menace doublée. C'est son attaque de base.
-- **Revanche** : dès que la jauge a **3 💢**, elle **prend la place du Coup de bouclier** (même
-  bouton) et dépense les 3 💢 : **5 dés** sur la cible, et le coup **balaie 2 autres créatures
-  collées à elle, 3 dés chacune**. Le reste de la jauge attend la Revanche suivante.
+- **Revanche** : dès que la jauge a **3 💢**, le Coup de bouclier est **porté par la Revanche**
+  (même bouton, icône 🛡️ avec un badge 💢, halo rouge) : **5 dés** au lieu de 3, et il dépense
+  les 3 💢. Le reste de la jauge attend la suivante.
+- **Balayage** (le cleave) : 3 dés sur chacune de **2 créatures collées** à lui (au choix), pour
+  **1 💢**.
 - Sa jauge s'affiche en grand au-dessus de ses boutons quand c'est son tour (« Revanche prête ! »).
 - **Provocation** : sans dé, 1 tour sur 3. Toutes les créatures à 3 cases ou moins **doivent
   l'attaquer** à leur prochain tour (📣 sur leur jeton), et il lance **1 dé de défense de plus**
@@ -180,10 +182,10 @@ saignement (remplacé par le poison 🧪) ni de Mélodie apaisante (remplacée p
 | Gardiens de Sel | 100 % | 20 % | 4 |
 | Gardien de cristal (boss) | 100 % | 28 % | 5 |
 
-- À 2 héros, les Gardiens de Sel sont le combat le plus dur (94 % de victoires, 33 % de PV perdus).
-- Dégâts par tour joué : Rôdeur 3,1 · Cœur-sauvage 3,0 · Mage 2,5 · Guerrier 2,3 (il encaisse le
-  plus) · Barde 0 (il soigne). La Flèche fait 5,4 sur une cible immobilisée, 2,3 sinon ; la
-  Revanche 4, le Coup de bouclier 1,7.
+- À 2 héros, les Gardiens de Sel sont le combat le plus dur (96 % de victoires, 37 % de PV perdus).
+- Dégâts par tour joué : Rôdeur 3,1 · Cœur-sauvage 3,0 · Mage 2,9 · Guerrier 1,9 (il encaisse le
+  plus) · Barde 0 (il soigne). La Flèche fait 5,5 sur une cible immobilisée, 2,3 sinon ; la
+  Revanche 2,9, le Balayage 3,5 (deux cibles), le Coup de bouclier 1,7.
 
 ## L'interface de combat
 

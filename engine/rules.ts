@@ -89,7 +89,7 @@ export const DICE: Record<DieId, Face[]> = {
 	'danseur-def': ['shield', 'shield', 'rage', 'blank', 'blank', 'blank'],
 	'rodeur-att': ['hit', 'hit', 'hit', 'venom', 'blank', 'blank'],
 	'rodeur-def': ['shield', 'shield', 'arrow', 'blank', 'blank', 'blank'],
-	'mage-att': ['hit', 'magic', 'magic', 'magic', 'blank', 'blank'],
+	'mage-att': ['hit', 'hit', 'magic', 'magic', 'magic', 'blank'],
 	'mage-def': ['shield', 'shield', 'magic', 'blank', 'blank', 'blank'],
 	'barde-chant': ['note', 'magic', 'magic', 'magic', 'blank', 'blank'],
 	'barde-def': ['shield', 'shield', 'note', 'blank', 'blank', 'blank'],
@@ -106,9 +106,6 @@ export interface DiceRoll {
 
 /** Une face au hasard du dé. */
 export const rollFace = (die: DieId): Face => DICE[die][Math.floor(Math.random() * 6)];
-
-/** La Revanche est prête (elle remplace le Coup de bouclier) à partir de 3 💢 dans la jauge, et les dépense. */
-export const GRUDGE_READY = 3;
 
 /** Les ✨ du mage ne font pas de dé bonus : ils font écho (la rune rebondit sur une voisine). */
 const ECHO_DICE = new Set<DieId>(['mage-att', 'mage-def']);
@@ -143,6 +140,7 @@ export type AbilityId =
 	// Guerrier
 	| 'coup-bouclier'
 	| 'revanche'
+	| 'balayage'
 	| 'coup-assommant'
 	| 'provocation'
 	| 'oeil-pour-oeil'
@@ -204,7 +202,7 @@ export interface Ability {
 	inspire?: number;
 	/** Provocation : les créatures à cette distance doivent attaquer le héros à leur prochain tour ; +1 dé de défense jusque-là. */
 	taunt?: number;
-	/** Revanche : elle lance 1 dé par 💢 de la jauge, et en dépense au plus ce nombre. Sans 💢, pas de Revanche. */
+	/** Ce qu'elle coûte en 💢 (jauge de Revanche du guerrier) : sans assez de 💢, pas d'utilisation. */
 	revenge?: number;
 	/** Purge : enlève les maux et réveille les compagnons à cette distance du héros (lui compris). */
 	purge?: number;
@@ -217,8 +215,6 @@ export interface Ability {
 	/** Multiplie la menace (Coup de bouclier : la créature ne pense plus qu'à lui). */
 	threatMul?: number;
 	spell?: boolean;
-	/** Balayage : en plus de la cible, jusqu'à `targets` autres créatures collées au héros prennent un coup plus faible (`dice` dés). */
-	sweep?: { targets: number; dice: number };
 	/** Remplace cette compétence quand elle est prête (la Revanche prend la place du Coup de bouclier). */
 	replaces?: AbilityId;
 	/** Écho (mage) : chaque ✨ de l'attaque rebondit, 1 dégât sur une créature collée à la cible. */
@@ -250,10 +246,22 @@ export const ABILITIES: Record<AbilityId, Ability> = {
 		target: 'foe',
 		dice: 5,
 		revenge: 3,
-		sweep: { targets: 2, dice: 3 },
 		replaces: 'coup-bouclier',
 		threatMul: 2,
-		text: 'Avec 3 💢 dans ta jauge, ton Coup de bouclier devient la Revanche (elle dépense les 3 💢) : 5 dés sur ta cible, et le coup balaie 2 autres créatures collées à toi, 3 dés chacune.',
+		text: 'Avec 3 💢 dans ta jauge, ton Coup de bouclier est porté par la Revanche : 5 dés au lieu de 3. Il dépense les 3 💢.',
+	}),
+	balayage: A({
+		id: 'balayage',
+		range: 1,
+		name: 'Balayage',
+		icon: '🌀',
+		face: '⚔️',
+		target: 'foes',
+		maxTargets: 2,
+		dice: 3,
+		revenge: 1,
+		threatMul: 1.5,
+		text: 'Un grand revers : 3 dés sur chacune de 2 créatures collées à toi (au choix). Il dépense 1 💢 de ta jauge.',
 	}),
 	provocation: A({
 		id: 'provocation',
@@ -530,7 +538,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
 		threat: 1.5,
 		speed: 0,
 		move: 2,
-		abilities: ['coup-bouclier', 'revanche', 'provocation', 'oeil-pour-oeil', 'coup-assommant'],
+		abilities: ['coup-bouclier', 'revanche', 'balayage', 'provocation', 'oeil-pour-oeil', 'coup-assommant'],
 		power: { name: 'Le rempart', text: 'Le plus de PV et 4 dés de défense : il attire les coups, les encaisse et les rend d’un seul coup (Revanche).' },
 		kit: ['Épée courte', 'Bouclier cabossé', 'Gourde'],
 	},
