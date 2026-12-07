@@ -117,7 +117,7 @@ export function CharacterSheet({ character: c, media, print = false, tabs = fals
 									{a.icon} {a.name}
 								</strong>{' '}
 								<span className="sheet__small">
-									{a.passive ? '(face spéciale de ses dés)' : a.dice ? `(${a.dice} dé${a.dice > 1 ? 's' : ''})` : '(sans dé)'}{' '}
+									{a.passive ? '(face spéciale de ses dés)' : a.dice ? `(${a.base ? `${a.base} sûr${a.base > 1 ? 's' : ''} + ` : ''}${a.dice} dé${a.dice > 1 ? 's' : ''})` : '(sans dé)'}{' '}
 									{a.every ? `· ${everyText(a)}` : ''}
 								</span>
 								<br />

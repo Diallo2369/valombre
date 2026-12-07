@@ -3,13 +3,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BOARD, BOARD_H, BOARD_W, HEX_W, center, distance, hexKey, hexPoints, type Hex } from '@/engine/board';
 import { availableAbilities, canUse, cooldownLeft, moveOptions, passiveAbilities, targetsFor } from '@/engine/engine';
-import { CLASSES, DIFFICULTY, STAT_LABEL, className, everyText, type Ability, type AbilityId } from '@/engine/rules';
+import { ABILITIES, CLASSES, DIFFICULTY, STAT_LABEL, className, everyText, type Ability, type AbilityId } from '@/engine/rules';
 import type { Character, CombatDef, CombatState, GameEvent } from '@/engine/types';
 import type { MediaMap } from '@/lib/media-types';
 import { CombatTutorial } from './CombatTutorial';
 import { CombatIntro } from './fx/CombatIntro';
 import { FxEngine } from './fx/fx-engine';
-import { BIG_FX, celebrate, kapow, playAbility, playFoeAttack, playFoeSpell, playPoison, playRally, playRiposte } from './fx/fx-library';
+import { BIG_FX, celebrate, playAbility, playFoeAttack, playFoeSpell, playPoison, playRally, playRiposte } from './fx/fx-library';
 import { DiceTray, DieFaces, diceMs, type TrayRow } from './DiceTray';
 import { HeroPortrait } from './HeroPortrait';
 import { MediaView } from './MediaView';
@@ -270,7 +270,10 @@ export function CombatPanel(props: Props) {
 					: e.foeIds.length > 1
 						? '⭐ Une de plus !'
 						: 'Pas d’étoile';
-			return { attack: r.attack, defense: r.defense, who: nameOf(e.heroId), vs: r.targetId ? nameOf(r.targetId) : undefined, result, good: Boolean(hit || sup || e.foeIds.length > 1) };
+			// Soin ou bouclier : le socle garanti s'affiche avant les dés (« 💚 2 + »).
+			const base = sup ? ABILITIES[e.ability as AbilityId]?.base : undefined;
+			const baseIcon = sup?.what === 'shield' ? '🌕' : '💚';
+			return { attack: r.attack, defense: r.defense, who: nameOf(e.heroId), vs: r.targetId ? nameOf(r.targetId) : undefined, result, good: Boolean(hit || sup || e.foeIds.length > 1), ...(base ? { base, baseIcon } : {}) };
 		});
 
 	// À chaque étape : on compose la séquence (ouverture, action du héros, tour des monstres, tour suivant) et on la joue.
@@ -430,7 +433,6 @@ export function CombatPanel(props: Props) {
 				const id = b.alert;
 				setAlertId(id);
 				onSfx('sfx-griffe');
-				if (fxEngine.current) kapow(fxEngine.current, center(combat.pos[id]), 'GRRR !', '#ff4a3c', 0, 1.1);
 			}
 			if (b.poison && b.foeId) {
 				const id = b.foeId;
@@ -675,7 +677,7 @@ export function CombatPanel(props: Props) {
 				) : null}
 				{a.dice ? (
 					<span className="hud-skill__dice" aria-hidden="true">
-						🎲{a.dice}
+						{a.base ? `+${a.base} ` : ''}🎲{a.dice}
 					</span>
 				) : null}
 				<span className="hud-skill__name" aria-hidden="true">

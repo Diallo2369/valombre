@@ -12,6 +12,18 @@ export interface TrayRow {
 	result: string;
 	/** Bon pour le groupe (en vert) ou non (en rouge). */
 	good: boolean;
+	/** Soin ou bouclier : ce qui est gagné à coup sûr, avant les dés. */
+	base?: number;
+	baseIcon?: string;
+}
+
+/** Le socle garanti, posé devant les dés : « 💚 2 + ». */
+function Base({ row }: { row: TrayRow }) {
+	return row.base ? (
+		<span className="dice-tray__base">
+			{row.baseIcon} {row.base} +
+		</span>
+	) : null;
 }
 
 /** Temps de roulement d'un dé, et décalage entre deux dés (ms). */
@@ -63,6 +75,7 @@ export function DiceTray({ rows, waiting = false }: { rows: TrayRow[]; waiting?:
 				{rows.map((r, n) => (
 					<div key={n} className="dice-tray__row">
 						<span className="dice-tray__who">{r.who}</span>
+						<Base row={r} />
 						<span className="dice-tray__dice">
 							{r.attack.faces.map((_, i) => (
 								<span key={i} className={`die die--${r.attack.die} is-waiting`} style={{ '--d': `${i * 90}ms` } as React.CSSProperties}>
@@ -83,6 +96,7 @@ export function DiceTray({ rows, waiting = false }: { rows: TrayRow[]; waiting?:
 				return (
 					<div key={n} className="dice-tray__row">
 						<span className="dice-tray__who">{r.who}</span>
+						<Base row={r} />
 						<span className="dice-tray__dice">
 							{r.attack.faces.map((f, i) => (
 								<Die key={i} die={r.attack.die} face={f} i={i} />

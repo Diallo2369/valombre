@@ -892,7 +892,7 @@ const ABILITY_FX: Record<string, Fx> = {
 			const t = projectile(e, c.from, p, { color: '#b9a27a', head: 'glyph', glyph: '⚙', speed: 750, arc: 70, size: 7, delay: i * 50 });
 			if (c.success) {
 				e.burst(p, 6, { speed: 160, life: 380, delay: t, size: 4, color: ['#e8dcb5', '#8a7a5a'], shape: 'spark', drag: 2 });
-				kapow(e, p, 'CLAC !', '#e8dcb5', t, 0.55);
+				if (i === 0) kapow(e, p, 'CLAC !', '#e8dcb5', t, BUBBLE * 0.8);
 			} else puff(e, p, t);
 			last = Math.max(last, t);
 		}
@@ -1060,6 +1060,9 @@ const ABILITY_FX: Record<string, Fx> = {
 
 /* ---------------- Le côté bande dessinée ---------------- */
 
+/** Taille des bulles d'onomatopées : petites, pour ne pas cacher l'action. */
+const BUBBLE = 0.62;
+
 /** Couleur de l'éclair qui relie le mage ou le barde à sa cible (les sorts seulement). */
 const LINK: Record<string, string> = {
 	'rune-eclat': '#d08cff',
@@ -1108,10 +1111,10 @@ export function kapow(eng: FxEngine, at: P, word: string, fill: string, delay = 
 	const rot = (Math.random() - 0.5) * 0.5;
 	// Un peu sur le côté et au-dessus, sauf tout en haut du plateau (on passe dessous).
 	const side = Math.random() < 0.5 ? -1 : 1;
-	const pos = { x: at.x + side * 34 * k, y: at.y + (at.y < 130 ? 34 : -44) * k };
+	const pos = { x: at.x + side * 30 * k, y: at.y + (at.y < 150 ? 60 : -78) * k };
 	const spikes = Array.from({ length: 14 }, (_, i) => (i % 2 ? 0.58 : 1) * (0.88 + Math.random() * 0.24));
 	eng.draw({
-		life: 900,
+		life: 620,
 		delay,
 		draw(ctx, t) {
 			// Surgit trop grand, rebondit, tient, puis s'éteint.
@@ -1184,15 +1187,15 @@ export function playAbility(eng: FxEngine, ability: string, c: FxCall) {
 	const link = LINK[ability];
 	if (c.success && link) for (const [i, f] of c.foes.slice(0, 3).entries()) zap(eng, c.from, f, link, Math.max(0, t - 60) + i * 60, 260, 6);
 	const w = WORDS[ability];
-	if (!c.success && c.foes[0]) kapow(eng, c.foes[0], 'RATÉ !', '#c9ced8', t, 0.75);
+	if (!c.success && c.foes[0]) kapow(eng, c.foes[0], 'RATÉ !', '#c9ced8', t, BUBBLE * 0.85);
 	if (!c.success || !w) return eng.real(t);
 	// La bulle sur la cible principale (le cœur-sauvage pour le tourbillon, le barde pour un chant),
 	// et de plus petites sur les autres cibles.
 	const main = ['tourbillon', 'deflagration', 'cri-de-rage'].includes(ability) || (!c.foes.length && !c.allies.length) ? c.from : (c.foes[0] ?? c.allies[0]);
 	const word = c.crit ? w.word.replace(/ ?!*$/, ' !!!') : w.word;
-	kapow(eng, main, word, c.crit ? '#ff5a3c' : w.fill, t, c.crit ? 1.25 : 1);
+	// Une seule petite bulle, au-dessus de la cible principale : elle ne doit pas cacher le plateau.
+	kapow(eng, main, word, c.crit ? '#ff5a3c' : w.fill, t, BUBBLE);
 	if (w.melee) for (const f of c.foes.slice(0, 3)) speedLines(eng, f, t);
-	if (ability !== 'cri-de-rage') for (const f of c.foes.slice(['tourbillon', 'deflagration'].includes(ability) ? 0 : 1, 3)) kapow(eng, f, w.word.split(' ')[0], w.fill, t + 120, 0.7);
 	return eng.real(t);
 }
 
@@ -1203,10 +1206,10 @@ export function playFoeAttack(eng: FxEngine, foeName: string, from: P, to: P, hu
 	if (hurt) {
 		impact(eng, to, ['#ffd2c8', '#ff5a3c', '#ff2d4a'], 1, t);
 		speedLines(eng, to, t);
-		kapow(eng, to, beast ? 'CROC !' : 'SCRATCH !', beast ? '#ff8a6a' : '#d9b0ff', t);
+		kapow(eng, to, beast ? 'CROC !' : 'SCRATCH !', beast ? '#ff8a6a' : '#d9b0ff', t, BUBBLE);
 	} else {
 		clang(eng, to, t);
-		kapow(eng, to, 'CLANG !', '#d5dbe6', t, 0.85);
+		kapow(eng, to, 'CLANG !', '#d5dbe6', t, BUBBLE * 0.85);
 	}
 	return eng.real(t);
 }
@@ -1269,7 +1272,7 @@ export function playRiposte(eng: FxEngine, at: P, from?: P) {
 	}
 	impact(eng, at, STEEL, 1.2, 220);
 	speedLines(eng, at, 220, '#ffe28a');
-	kapow(eng, at, 'ŒIL POUR ŒIL !', '#ffc76b', 220, 0.9);
+	kapow(eng, at, 'ŒIL POUR ŒIL !', '#ffc76b', 220, BUBBLE);
 	return eng.real(220);
 }
 

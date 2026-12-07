@@ -1212,7 +1212,8 @@ function resolveAbility(work: Game, hero: Character, ab: Ability, action: Extrac
 	if (ally && ab.dice) {
 		const roll = rollDice(cls.attackDie, ab.dice);
 		rolls.push({ targetId: ally.id, attack: roll });
-		const amount = Math.max(1, notesOf(roll));
+		// Le socle garanti, puis +1 par 🎵 ou ✨ (dés bonus compris).
+		const amount = Math.max(1, (ab.base ?? 0) + notesOf(roll));
 		success = true;
 		if (ab.heal) {
 			const gain = Math.min(amount, ally.pvMax - ally.pv);

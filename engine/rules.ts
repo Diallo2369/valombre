@@ -173,6 +173,8 @@ export interface Ability {
 	/** Ce que donnent les dés du barde : des PV, ou un bouclier. */
 	heal?: boolean;
 	shield?: boolean;
+	/** Le socle garanti (soin ou bouclier), avant les dés : chaque 🎵 ou ✨ ajoute 1 par-dessus. */
+	base?: number;
 	/** Mélodie : chaque héros du groupe reprend `amount` PV au début de ses `turns` prochains tours. */
 	regen?: { amount: number; turns: number };
 	/** La cible passe ses prochains tours (un monstre seul : 1 tour au plus). `needHit` : seulement si un coup porte. */
@@ -345,10 +347,11 @@ export const ABILITIES: Record<AbilityId, Ability> = {
 		target: 'ally',
 		self: true,
 		revive: true,
-		dice: 3,
+		dice: 2,
+		base: 2,
 		heal: true,
 		spell: true,
-		text: '3 dés : chaque 🎵 ou ✨ rend 1 PV (1 au moins) à un compagnon, ou à toi. Il relève même un compagnon KO !',
+		text: '2 PV à coup sûr, à un compagnon ou à toi, puis 2 dés : chaque 🎵 ou ✨ rend 1 PV de plus, et chaque ✨ fait apparaître un dé bonus. Il relève même un compagnon KO !',
 	}),
 	'bouclier-lune': A({
 		id: 'bouclier-lune',
@@ -358,10 +361,11 @@ export const ABILITIES: Record<AbilityId, Ability> = {
 		target: 'ally',
 		self: true,
 		dice: 2,
+		base: 1,
 		shield: true,
 		spell: true,
 		every: 2,
-		text: '2 dés : une bulle argentée qui absorbe 1 dégât par 🎵 ou ✨ (1 au moins), même ceux du poison ou du froid.',
+		text: 'Une bulle argentée qui absorbe 1 dégât à coup sûr, puis 2 dés : chaque 🎵 ou ✨ en absorbe 1 de plus (même le poison ou le froid).',
 	}),
 	melodie: A({
 		id: 'melodie',

@@ -94,10 +94,10 @@ Il fait le plus de dégâts, mais n'a presque pas de défense et prend vite l'ag
 
 ### Barde — le soutien
 Il ne fait aucun dégât.
-- **Air de guérison** : 3 dés, sur un compagnon ou sur lui-même. Chaque 🎵 ou ✨ rend 1 PV, avec
-  1 PV minimum. **Il relève un compagnon KO.**
-- **Bouclier de lune** : 2 dés, 1 tour sur 2. Chaque 🎵 ou ✨ donne 1 point de bouclier (1 minimum).
-  Le bouclier absorbe aussi les dégâts de poison et de froid.
+- **Air de guérison** : **2 PV garantis**, puis 2 dés : chaque 🎵 ou ✨ rend 1 PV de plus (et chaque ✨
+  fait apparaître un dé bonus). Sur un compagnon ou sur lui-même. **Il relève un compagnon KO.**
+- **Bouclier de lune** : **1 point de bouclier garanti**, puis 2 dés : chaque 🎵 ou ✨ en ajoute 1.
+  1 tour sur 2. Le bouclier absorbe aussi les dégâts de poison et de froid.
 - **Mélodie apaisante** (soin sur la durée) : 1 tour sur 3. Tout le groupe reprend 1 PV au début de
   son tour, pendant 3 tours.
 - **Magie bonus** (passif) : voir « Les dés bonus ✨ ».
