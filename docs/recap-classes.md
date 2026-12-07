@@ -26,7 +26,7 @@ code : `engine/rules.ts` (dés, compétences, classes) et `engine/engine.ts` (d�
 | 🧪 | touché **et** poison : 1 PV à chacun des 2 prochains tours de la créature (Rôdeur, en attaque) |
 | ⭐ | Guerrier : en attaque, touche **et** assomme ; en défense, pare **et** met un 💢 dans sa jauge de Revanche |
 | 🏹 | pare **et** décoche une flèche : 1 dégât à l'attaquant, même de loin (Rôdeur, en défense) |
-| 🔥 | pare **et** +1 dé à sa prochaine attaque (3 au plus), dont chaque coup compte comme un ❤️ (Cœur-sauvage, en défense) |
+| 🔥 | pare **et**, à sa prochaine attaque, change une de ses 3 faces 💥 en ❤️ (Cœur-sauvage, en défense) |
 | ✨ | compte comme un succès (touche, soigne ou pare) **et** fait apparaître un dé bonus lumineux |
 | 🎵 | 1 PV soigné ou 1 point de bouclier (Barde) ; en défense, pare **et** soigne 1 PV au compagnon le plus blessé |
 | 🛡️ | pare 1 coup |
@@ -69,7 +69,7 @@ doublés, et tout touche**. Le Guerrier (⭐ assommante) et le Mage (Rune de fol
 
 | Classe | PV | Dé d'attaque | Défense | Mouvement | Initiative |
 |---|---|---|---|---|---|
-| Guerrier·ère | **20** | 💥💥💥⭐⬜⬜ (4/6) | **4 dés** 🛡️🛡️🛡️⭐⬜⬜ | 2 | +0 |
+| Guerrier·ère | **20** | 💥💥💥⭐⬜⬜ (4/6) | **4 dés** 🛡️🛡️⭐⭐⬜⬜ | 2 | +0 |
 | Cœur-sauvage | 14 | 💥💥💥❤️⬜⬜ (4/6) | 2 dés 🛡️🛡️🔥⬜⬜⬜ | 4 | +2 |
 | Rôdeur·se | 12 | 💥💥💥🧪⬜⬜ (4/6) | 2 dés 🛡️🛡️🏹⬜⬜⬜ | 3 | +2 |
 | Mage | 10 | 💥✨✨✨⬜⬜ | 1 dé 🛡️🛡️✨⬜⬜⬜ | 2 | +0 |
@@ -100,9 +100,9 @@ Il fait le plus de dégâts, mais n'a presque pas de défense et prend vite l'ag
   devient un bouclier, limité à 3 et effacé à la fin du combat.
 - **Provocation** : comme le Guerrier. Avec son trop-plein de PV en bouclier et sa Rage de vivre,
   c'est un « off-tank » : plus on le frappe, plus il se soigne en frappant.
-- **Rage de vivre** (passif) : chaque 🔥 en défense pare **et** lui donne 1 dé de plus à sa prochaine
-  attaque (3 au plus, sur la cible principale). Chaque coup de ces dés est un ❤️ : il touche et le
-  soigne. Le guerrier stocke pour faire mal (💢), le Cœur-sauvage stocke pour tenir debout.
+- **Rage de vivre** (passif) : chaque 🔥 en défense pare **et**, à sa prochaine attaque, change une de
+  ses 3 faces 💥 en ❤️ (3 🔥 : toutes). Pas de dé en plus : autant de dégâts, mais bien plus de soins.
+  Le guerrier stocke pour faire mal (💢), le Cœur-sauvage stocke pour tenir debout.
 - Sa menace est ×1,7.
 
 ### Rôdeur·se — de loin, avec ses pièges

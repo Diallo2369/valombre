@@ -47,7 +47,7 @@ export const DIFFICULTY: Record<Difficulty, { label: string; target: number }> =
  * - ⭐ (attaque du guerrier) touche + assomme · ⭐ (défense du guerrier) pare + 1 💢 dans sa jauge de Revanche ;
  * - 🛡️ pare un coup ;
  * - 🏹 (défense du rôdeur) pare + une flèche : 1 dégât à l'attaquant, même de loin ;
- * - 🔥 (défense du Cœur-sauvage) pare + rage de vivre : +1 dé à sa prochaine attaque, dont chaque coup soigne comme un ❤️ ;
+ * - 🔥 (défense du Cœur-sauvage) pare + rage de vivre : à sa prochaine attaque, une de ses 3 faces 💥 devient ❤️ ;
  * - 💀 coup de monstre · 🌑 parade de monstre · ⬜ rien.
  */
 export type Face = 'hit' | 'heart' | 'star' | 'venom' | 'magic' | 'note' | 'shield' | 'arrow' | 'rage' | 'skull' | 'dark' | 'blank';
@@ -84,7 +84,7 @@ export type DieId =
 /** Les 6 faces de chaque dé. */
 export const DICE: Record<DieId, Face[]> = {
 	'guerrier-att': ['hit', 'hit', 'hit', 'star', 'blank', 'blank'],
-	'guerrier-def': ['shield', 'shield', 'shield', 'star', 'blank', 'blank'],
+	'guerrier-def': ['shield', 'shield', 'star', 'star', 'blank', 'blank'],
 	'danseur-att': ['hit', 'hit', 'hit', 'heart', 'blank', 'blank'],
 	'danseur-def': ['shield', 'shield', 'rage', 'blank', 'blank', 'blank'],
 	'rodeur-att': ['hit', 'hit', 'hit', 'venom', 'blank', 'blank'],
@@ -299,7 +299,7 @@ export const ABILITIES: Record<AbilityId, Ability> = {
 		icon: '🔥',
 		passive: true,
 		target: 'none',
-		text: 'Sur tes dés de défense, chaque 🔥 pare un coup ET te donne un dé en plus à ta prochaine attaque (3 au plus) : chacun de ses coups est un ❤️, il touche et te soigne. Plus on te frappe, plus tu tiens debout !',
+		text: 'Sur tes dés de défense, chaque 🔥 pare un coup ET, à ta prochaine attaque, change une de tes faces 💥 en ❤️ (3 🔥 : toutes !). Autant de coups, mais bien plus de soins. Plus on te frappe, plus tu tiens debout !',
 	}),
 
 	/* ---- Rôdeur : de loin, et ses pièges ---- */

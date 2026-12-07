@@ -486,7 +486,7 @@ export interface HeroCombatState {
 	/** Assommé par un gros coup : il passe son prochain tour. */
 	stunned?: boolean;
 	afflict?: Affliction;
-	/** Rage de vivre (🔥 en défense du Cœur-sauvage) : dés en plus à sa prochaine attaque, dont les coups soignent (3 au plus). */
+	/** Rage de vivre (🔥 en défense du Cœur-sauvage) : faces 💥 changées en ❤️ à sa prochaine attaque (3 au plus). */
 	rage?: number;
 	/** Chanson de bravoure : dés en plus à sa prochaine attaque. */
 	inspired?: number;

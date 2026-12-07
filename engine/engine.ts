@@ -947,7 +947,7 @@ function foeAttack(game: Game, foe: FoeState, victim: Character, events: GameEve
 	// 💢 Rancune : chaque ⭐ de sa défense met un point dans la jauge du guerrier (elle garde tout, jusqu'à GRUDGE_MAX).
 	const stars = countFace(defense, 'star');
 	if (stars && cls.abilities.some((id) => ABILITIES[id].revenge)) hs.grudge = Math.min(GRUDGE_MAX, (hs.grudge ?? 0) + stars);
-	// 🔥 Rage de vivre : chaque flamme pare, et donne un dé qui soigne à sa prochaine attaque.
+	// 🔥 Rage de vivre : chaque flamme pare, et change une face 💥 en ❤️ à sa prochaine attaque.
 	const flames = countFace(defense, 'rage');
 	if (flames) hs.rage = Math.min(3, (hs.rage ?? 0) + flames);
 	// 🎵 Chant de garde : le compagnon le plus blessé reprend des PV.
@@ -982,7 +982,7 @@ function foeAttack(game: Game, foe: FoeState, victim: Character, events: GameEve
 		amount ? `${victim.name} perd ${amount} PV.` : !shielded ? `${victim.name} ne perd rien.` : '',
 		afflict ? `${victim.name} souffre de ${afflict}.` : '',
 		stunned ? `${victim.name} est assommé·e et passera son tour.` : '',
-		flames ? `${victim.name} enrage : +${hs.rage} dé${hs.rage! > 1 ? 's' : ''} qui soignent à sa prochaine attaque.` : '',
+		flames ? `${victim.name} enrage : ${hs.rage} face${hs.rage! > 1 ? 's' : ''} 💥 deviendront ❤️ à sa prochaine attaque.` : '',
 		wounded && songHeal ? `Chant de garde : ${wounded.name} +${songHeal} PV.` : '',
 	].filter(Boolean);
 	const verb = o.spell ? `touche avec ${o.spell}` : o.cleave ? 'balaie aussi' : 'frappe';
@@ -1170,7 +1170,7 @@ function resolveAbility(work: Game, hero: Character, ab: Ability, action: Extrac
 		const boost = (mine.inspired ?? 0) + grudge;
 		if (grudge) mine.grudge! -= grudge;
 		if (mine.grudge === 0) delete mine.grudge;
-		// Rage de vivre (🔥) : des dés en plus sur la cible principale ; chacun de leurs coups est un ❤️ (il touche et soigne).
+		// Rage de vivre (🔥) : pas de dé en plus, mais chaque 🔥 change une de ses 3 faces 💥 en ❤️ pour cette attaque.
 		const thirst = mine.rage ?? 0;
 		delete mine.rage;
 		delete mine.inspired;
@@ -1180,11 +1180,7 @@ function resolveAbility(work: Game, hero: Character, ab: Ability, action: Extrac
 			const sure = cls.id === 'rodeur' && foe.stunned !== undefined;
 			const n = (ab.dice ?? 0) * (sure ? 2 : 1) + boost;
 			const attack = rollDice(cls.attackDie, n, sure);
-			if (thirst && foe === foes[0]) {
-				const blood = rollDice(cls.attackDie, thirst, sure);
-				attack.faces.push(...blood.faces.map((f) => (f === 'hit' ? 'heart' : f)));
-				attack.bonus.push(...blood.bonus);
-			}
+			if (thirst) attack.faces = attack.faces.map((f) => (f === 'hit' && Math.random() < thirst / 3 ? 'heart' : f));
 			// Un sort passe à travers les parades, mais la créature y résiste (🔮).
 			const defense = sure || ab.spell ? undefined : rollDice('monstre-def', foe.defense);
 			rolls.push({ targetId: foe.id, attack, ...(defense ? { defense } : {}) });
