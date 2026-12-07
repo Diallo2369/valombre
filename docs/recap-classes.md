@@ -100,6 +100,8 @@ Il attire les coups, pare avec ses ⭐ pour remplir sa jauge, puis la vide d'un 
 - **Coup assommant** (passif) : une ⭐ sur ses dés d'**attaque** touche **et** assomme la créature,
   qui passe son prochain tour.
 - Il démarre chaque combat avec +2 de menace sur tous les monstres.
+- Sa menace est ×1,5 (×1,7 pour le Cœur-sauvage, ×1,3 pour le Rôdeur, le Mage et le Barde : de temps
+  en temps, un monstre s'en prend à l'arrière).
 
 ### Cœur-sauvage — bourrin, mais très risqué
 Il fait le plus de dégâts, mais n'a presque pas de défense et prend vite l'aggro.

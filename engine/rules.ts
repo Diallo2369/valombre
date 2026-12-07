@@ -567,6 +567,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
 	},
 	rodeur: {
 		id: 'rodeur',
+		threat: 1.3,
 		name: 'Rôdeur·se',
 		names: { f: 'Rôdeuse', m: 'Rôdeur' },
 		tagline: 'Les sentiers n’ont pas de secret pour toi.',
@@ -584,6 +585,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
 	},
 	mage: {
 		id: 'mage',
+		threat: 1.3,
 		name: 'Mage',
 		names: { f: 'Mage', m: 'Mage' },
 		tagline: 'Des runes violettes qui s’allument au bout des doigts.',
@@ -601,6 +603,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
 	},
 	barde: {
 		id: 'barde',
+		threat: 1.3,
 		name: 'Barde',
 		names: { f: 'Barde', m: 'Barde' },
 		tagline: 'Ta musique réchauffe les cœurs gelés.',
