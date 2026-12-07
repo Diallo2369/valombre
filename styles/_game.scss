@@ -3604,6 +3604,21 @@ $dice-colors: (
 		}
 	}
 
+	/* Qui joue (et sa jauge), au-dessus de l'arc de boutons. */
+	&__who {
+		display: grid;
+		justify-items: end;
+		gap: 8px;
+		width: 100%;
+
+		@media (min-width: $bp-l) {
+			position: absolute;
+			right: -70px;
+			bottom: 236px;
+			width: max-content;
+		}
+	}
+
 	&.is-waiting .hud-skill {
 		filter: grayscale(0.7) brightness(0.7);
 	}
@@ -3630,10 +3645,11 @@ $dice-colors: (
 			font-weight: 900;
 		}
 
+		/* Au-dessus du héros qui joue. */
 		@media (min-width: $bp-l) {
 			position: absolute;
 			right: -70px;
-			bottom: 320px;
+			bottom: 400px;
 			width: 300px;
 		}
 	}
@@ -3781,19 +3797,6 @@ $dice-colors: (
 		font-weight: 900;
 	}
 
-	&__dice {
-		position: absolute;
-		top: -4px;
-		right: -6px;
-		z-index: 3;
-		padding: 2px 7px;
-		border-radius: 999px;
-		background: #1a1820;
-		border: 2px solid rgb(var(--accent));
-		font-size: 0.8rem;
-		font-weight: 900;
-	}
-
 	&__name {
 		position: absolute;
 		top: 100%;
@@ -3806,6 +3809,53 @@ $dice-colors: (
 		font-weight: 800;
 		white-space: nowrap;
 		pointer-events: none;
+	}
+}
+
+/* Le héros qui joue, au-dessus de ses boutons : son portrait, son nom en gros, son joueur. */
+.hud-turn {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin: 0;
+	padding: 6px 16px 6px 6px;
+	border: 3px solid #2e1a0c;
+	border-radius: 999px;
+	background: linear-gradient(180deg, #ffe28a, #f0a457);
+	box-shadow: 0 5px 0 rgb(0 0 0 / 45%);
+	color: #2a140a;
+	white-space: nowrap;
+	pointer-events: none;
+
+	&__portrait {
+		width: 58px;
+		aspect-ratio: 1;
+		border-radius: 50%;
+		border: 3px solid #2e1a0c;
+		overflow: hidden;
+		object-fit: cover;
+	}
+
+	&__text {
+		display: grid;
+		line-height: 1.05;
+	}
+
+	&__label {
+		font-size: 0.75rem;
+		font-weight: 800;
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+	}
+
+	&__name {
+		font-size: 1.35rem;
+		font-weight: 900;
+	}
+
+	&__class {
+		font-size: 0.8rem;
+		font-weight: 700;
 	}
 }
 
@@ -4126,7 +4176,12 @@ $dice-colors: (
 .grudge-gauge {
 	display: inline-flex;
 	align-items: center;
-	gap: 3px;
+	gap: 4px;
+
+	&__pips {
+		display: inline-flex;
+		gap: 3px;
+	}
 
 	&__pip {
 		width: 9px;
@@ -4140,11 +4195,59 @@ $dice-colors: (
 			border-color: #ff8a6a;
 		}
 
+		/* Les 3 💢 que la Revanche va dépenser. */
 		&.is-next {
 			background: #ff5a3c;
 			box-shadow: 0 0 6px rgb(255 90 60 / 80%);
 		}
+
+		/* Le seuil : à partir d'ici, la Revanche est prête. */
+		&.is-mark {
+			margin-right: 4px;
+		}
 	}
+
+	/* En grand, au-dessus des boutons de la guerrière : une barre de BD, qui s'allume quand la Revanche est prête. */
+	&--big {
+		flex-direction: column;
+		gap: 6px;
+		padding: 8px 14px 10px;
+		border: 3px solid #2e1a0c;
+		border-radius: 14px;
+		background: linear-gradient(180deg, #3a1d1a, #1d0f10);
+		box-shadow: 0 5px 0 rgb(0 0 0 / 45%);
+		font-family: var(--font-game);
+		pointer-events: none;
+		white-space: nowrap;
+
+		.grudge-gauge__label {
+			color: var(--parchment-100);
+			font-size: 0.95rem;
+			font-weight: 900;
+		}
+
+		.grudge-gauge__pip {
+			width: 16px;
+			height: 20px;
+			border-radius: 5px;
+			border-width: 2px;
+		}
+
+		&.is-ready {
+			border-color: #ff5a3c;
+			box-shadow: 0 5px 0 rgb(0 0 0 / 45%), 0 0 18px rgb(255 90 60 / 70%);
+			animation: grudge-ready 1.1s ease-in-out infinite;
+
+			.grudge-gauge__label {
+				color: #ffd2a8;
+			}
+		}
+		white-space: nowrap;
+	}
+}
+
+@keyframes grudge-ready {
+	50% { scale: 1.05; }
 }
 
 /* 🔮 résiste aux sorts, 📣 provoquée : de petites pastilles au coin du jeton. */
@@ -4203,6 +4306,7 @@ $dice-colors: (
 }
 
 @media (prefers-reduced-motion: reduce) {
+	.grudge-gauge--big,
 	.status-ice,
 	.status-ice__side--front::before,
 	.status-dizzy span,

@@ -119,12 +119,12 @@ export function CombatTutorial(props: Props) {
 		},
 		resultat: {
 			title: 'Et voilà !',
-			body: 'Les dés roulent : chaque face qui porte le dessin de ton action (🏹 pour une flèche, 🪓 pour la hache…) touche, et chaque 🌑 de la créature pare un coup. Ce qui passe fait baisser la barre de vie, avec un gros chiffre : rouge pour les dégâts, vert pour les soins. Un ✨ fait apparaître un dé bonus, tout lumineux ! Quand une barre est vide, la créature est vaincue… ou le héros épuisé (personne ne meurt à Valombre).',
+			body: 'Les dés roulent : chaque face qui porte le dessin de ton action (🏹 pour une flèche, 🪓 pour la hache…) touche, et chaque 🌑 de la créature pare un coup. Ce qui passe fait baisser la barre de vie, avec un gros chiffre : rouge pour les dégâts, vert pour les soins. Chez le mage, un ✨ fait rebondir sa rune sur la créature d’à côté ; chez le barde, il fait apparaître un dé bonus, tout lumineux ! Quand une barre est vide, la créature est vaincue… ou le héros épuisé (personne ne meurt à Valombre).',
 			next: 'Suivant',
 		},
 		monstres: {
 			title: 'Le tour des monstres',
-			body: `Les monstres attaquent celui qui les énerve le plus : celui qui leur fait mal, qui soigne ou qui les entrave. Ils lancent leurs dés 💀, et le héros visé lance lui-même ses dés de défense : chaque 🛡️ pare un coup. Chaque héros a sa face spéciale : ⭐ le guerrier prépare sa Revanche 💢, 🏹 le rôdeur décoche une flèche, 🔥 le Cœur-sauvage enrage et se soignera en frappant, ✨ le mage gagne un dé, 🎵 le barde soigne un compagnon ! Certains monstres préparent un sort : on le voit venir un tour à l’avance${spellComing ? ' (comme maintenant !)' : ''}, et on peut l’immobiliser ou s’écarter de la zone rouge.`,
+			body: `Les monstres attaquent celui qui les énerve le plus : celui qui leur fait mal, qui soigne ou qui les entrave. Ils lancent leurs dés 💀, et le héros visé lance lui-même ses dés de défense : chaque 🛡️ pare un coup. Chaque héros a sa face spéciale : ⭐ le guerrier prépare sa Revanche 💢, 🏹 le rôdeur décoche une flèche, 🔥 le Cœur-sauvage enrage et se soignera en frappant, ✨ le mage pare d’un éclat de magie, 🎵 le barde soigne un compagnon ! Certains monstres préparent un sort : on le voit venir un tour à l’avance${spellComing ? ' (comme maintenant !)' : ''}, et on peut l’immobiliser ou s’écarter de la zone rouge.`,
 			next: 'Suivant',
 		},
 		fin: {

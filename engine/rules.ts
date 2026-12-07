@@ -84,7 +84,7 @@ export type DieId =
 /** Les 6 faces de chaque dé. */
 export const DICE: Record<DieId, Face[]> = {
 	'guerrier-att': ['hit', 'hit', 'hit', 'star', 'blank', 'blank'],
-	'guerrier-def': ['shield', 'shield', 'star', 'star', 'blank', 'blank'],
+	'guerrier-def': ['shield', 'star', 'star', 'star', 'blank', 'blank'],
 	'danseur-att': ['hit', 'hit', 'hit', 'heart', 'blank', 'blank'],
 	'danseur-def': ['shield', 'shield', 'rage', 'blank', 'blank', 'blank'],
 	'rodeur-att': ['hit', 'hit', 'hit', 'venom', 'blank', 'blank'],
@@ -107,13 +107,20 @@ export interface DiceRoll {
 /** Une face au hasard du dé. */
 export const rollFace = (die: DieId): Face => DICE[die][Math.floor(Math.random() * 6)];
 
+/** La Revanche est prête (elle remplace le Coup de bouclier) à partir de 3 💢 dans la jauge, et les dépense. */
+export const GRUDGE_READY = 3;
+
+/** Les ✨ du mage ne font pas de dé bonus : ils font écho (la rune rebondit sur une voisine). */
+const ECHO_DICE = new Set<DieId>(['mage-att', 'mage-def']);
+
 /**
- * Lance `n` dés. Chaque ✨ fait apparaître un dé bonus ; un dé bonus ne relance jamais d'autre bonus.
+ * Lance `n` dés. Chaque ✨ fait apparaître un dé bonus (sauf chez le mage) ; un dé bonus ne relance jamais d'autre bonus.
  * `sure` : la cible prise au piège, tout touche (les faces vides deviennent des coups).
  */
 export function rollDice(die: DieId, n: number, sure = false): DiceRoll {
 	const faces = Array.from({ length: Math.max(0, n) }, () => rollFace(die)).map((f) => (sure && f === 'blank' ? 'hit' : f));
-	const bonus = Array.from({ length: faces.filter((f) => f === 'magic').length }, () => rollFace(die)).map((f) => (sure && f === 'blank' ? 'hit' : f));
+	const sparks = ECHO_DICE.has(die) ? 0 : faces.filter((f) => f === 'magic').length;
+	const bonus = Array.from({ length: sparks }, () => rollFace(die)).map((f) => (sure && f === 'blank' ? 'hit' : f));
 	return { die, faces, bonus };
 }
 
@@ -155,6 +162,7 @@ export type AbilityId =
 	| 'orbe-runique'
 	| 'folie-mage'
 	| 'echo'
+	| 'magie-bonus'
 	// Barde
 	| 'air-guerison'
 	| 'bouclier-lune'
@@ -209,6 +217,12 @@ export interface Ability {
 	/** Multiplie la menace (Coup de bouclier : la créature ne pense plus qu'à lui). */
 	threatMul?: number;
 	spell?: boolean;
+	/** Balayage : en plus de la cible, jusqu'à `targets` autres créatures collées au héros prennent un coup plus faible (`dice` dés). */
+	sweep?: { targets: number; dice: number };
+	/** Remplace cette compétence quand elle est prête (la Revanche prend la place du Coup de bouclier). */
+	replaces?: AbilityId;
+	/** Écho (mage) : chaque ✨ de l'attaque rebondit, 1 dégât sur une créature collée à la cible. */
+	echo?: boolean;
 	/** Délai : utilisable 1 tour sur `every`. Sans délai : à volonté. */
 	every?: number;
 }
@@ -234,9 +248,12 @@ export const ABILITIES: Record<AbilityId, Ability> = {
 		icon: '💢',
 		face: '⚔️',
 		target: 'foe',
-		revenge: 5,
-		threatMul: 1.5,
-		text: 'Chaque ⭐ de ta défense remplit ta jauge 💢. La Revanche lance 1 dé par 💢, et en dépense 5 au plus : le reste t’attend pour la prochaine. Sans 💢, pas de Revanche !',
+		dice: 5,
+		revenge: 3,
+		sweep: { targets: 2, dice: 3 },
+		replaces: 'coup-bouclier',
+		threatMul: 2,
+		text: 'Avec 3 💢 dans ta jauge, ton Coup de bouclier devient la Revanche (elle dépense les 3 💢) : 5 dés sur ta cible, et le coup balaie 2 autres créatures collées à toi, 3 dés chacune.',
 	}),
 	provocation: A({
 		id: 'provocation',
@@ -359,10 +376,11 @@ export const ABILITIES: Record<AbilityId, Ability> = {
 		name: 'Projectiles runiques',
 		icon: '✴️',
 		target: 'foe',
-		dice: 2,
+		dice: 3,
 		base: 1,
 		spell: true,
-		text: '1 dégât à coup sûr, puis 2 dés : chaque 💥 ou ✨ en ajoute 1. Trois petites runes violettes filent du bout de tes doigts. La magie passe à travers les parades, mais certaines créatures résistent aux sorts 🔮.',
+		echo: true,
+		text: '1 dégât à coup sûr, puis 3 dés : chaque 💥 ou ✨ en ajoute 1, et chaque ✨ rebondit sur une créature collée à ta cible (Écho). Trois petites runes violettes filent du bout de tes doigts. La magie passe à travers les parades, mais certaines créatures résistent aux sorts 🔮.',
 	}),
 	'orbe-runique': A({
 		id: 'orbe-runique',
@@ -390,14 +408,22 @@ export const ABILITIES: Record<AbilityId, Ability> = {
 	}),
 	echo: A({
 		id: 'echo',
+		name: 'Écho',
+		icon: '✨',
+		passive: true,
+		target: 'none',
+		text: 'Sur tes Projectiles runiques, chaque ✨ touche ET fait rebondir la rune : 1 dégât de plus sur une créature collée à ta cible. En défense, ✨ pare.',
+	}),
+
+	/* ---- Barde : il soigne et protège ---- */
+	'magie-bonus': A({
+		id: 'magie-bonus',
 		name: 'Magie bonus',
 		icon: '✨',
 		passive: true,
 		target: 'none',
-		text: 'Chaque ✨ compte ET fait apparaître un dé bonus, lumineux (en attaque comme en défense, où ✨ pare). Un dé bonus ne fait pas apparaître d’autre dé.',
+		text: 'Sur tes dés de chant, chaque ✨ soigne ET fait apparaître un dé bonus, lumineux. Un dé bonus ne fait pas apparaître d’autre dé.',
 	}),
-
-	/* ---- Barde : il soigne et protège ---- */
 	'air-guerison': A({
 		id: 'air-guerison',
 		range: 4,
@@ -573,7 +599,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
 		defense: 1,
 		speed: 0,
 		move: 3,
-		abilities: ['air-guerison', 'bouclier-lune', 'chanson', 'echo', 'chant-garde'],
+		abilities: ['air-guerison', 'bouclier-lune', 'chanson', 'magie-bonus', 'chant-garde'],
 		power: { name: 'Chant de courage', text: 'Hors combat : tout le groupe récupère 2 PV. Rechargé au repos.' },
 		kit: ['Luth de voyage', 'Dague', 'Carnet de chansons'],
 	},

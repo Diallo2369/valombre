@@ -1,5 +1,5 @@
 import { BOARD, approach, distance, hexKey, neighbors, reachable, sameHex, startPositions, type Hex } from './board';
-import { ABILITIES, CLASSES, ENEMY_INITIATIVE, STAT_LABEL, blocksOf, countFace, evaluateRoll, hitsOf, initiativeOf, levelFromXp, notesOf, rollD6, rollDice, type Ability, type AbilityId, type RollResult } from './rules';
+import { ABILITIES, CLASSES, ENEMY_INITIATIVE, GRUDGE_READY, STAT_LABEL, blocksOf, countFace, evaluateRoll, hitsOf, initiativeOf, levelFromXp, notesOf, rollD6, rollDice, type Ability, type AbilityId, type RollResult } from './rules';
 import { voiceHash } from './voices';
 import type {
 	Affliction,
@@ -1063,9 +1063,21 @@ export type CombatAction =
 	| { kind: 'talk'; roll: RollResult; rerollBy?: string }
 	| { kind: 'flee'; roll: RollResult; rerollBy?: string };
 
-/** Actions d'un héros en combat (les faces spéciales de ses dés ne sont pas des boutons). */
-export function availableAbilities(hero: Character): Ability[] {
-	return CLASSES[hero.classId].abilities.map((id) => ABILITIES[id]).filter((a) => !a.passive);
+/** La Revanche est prête : la jauge 💢 en a assez. */
+const revengeReady = (combat: CombatState | undefined, hero: Character) => (combat?.heroes[hero.id]?.grudge ?? 0) >= GRUDGE_READY;
+
+/**
+ * Actions d'un héros en combat (les faces spéciales de ses dés ne sont pas des boutons).
+ * En combat, une compétence qui en remplace une autre (la Revanche, jauge prête) prend sa place ; sinon elle n'apparaît pas.
+ */
+export function availableAbilities(hero: Character, combat?: CombatState): Ability[] {
+	const all = CLASSES[hero.classId].abilities.map((id) => ABILITIES[id]).filter((a) => !a.passive);
+	const ready = revengeReady(combat, hero);
+	return all.flatMap((a) => {
+		if (a.replaces) return [];
+		const swap = all.find((b) => b.replaces === a.id);
+		return [swap && ready ? swap : a];
+	});
 }
 
 /** Tours à attendre avant de pouvoir relancer une compétence (0 : prête). */
@@ -1093,8 +1105,8 @@ export function canUse(combat: CombatState, party: Character[], hero: Character,
 	// Exécution : seule la Double attaque peut repartir.
 	if (combat.frenzy?.heroId === hero.id) return ab.id === combat.frenzy.ability && targetsFor(combat, party, hero, ab).foes.length > 0;
 	if (cooldownLeft(combat, hero, ab)) return false;
-	// Revanche : il faut au moins un 💢 dans la jauge.
-	if (ab.revenge && !combat.heroes[hero.id]?.grudge) return false;
+	// Revanche : la jauge doit être prête ; elle prend alors la place du Coup de bouclier.
+	if (!availableAbilities(hero, combat).includes(ab)) return false;
 	if (ab.target === 'party' || ab.target === 'none') return true;
 	const t = targetsFor(combat, party, hero, ab);
 	return ab.target === 'ally' ? t.allies.length > 0 : t.foes.length > 0;
@@ -1160,26 +1172,37 @@ function resolveAbility(work: Game, hero: Character, ab: Ability, action: Extrac
 	let success = false;
 
 	/* ---- Une attaque : ses dés contre la défense de chaque créature ---- */
-	if ((ab.dice || ab.revenge) && foes.length) {
+	if (ab.dice && foes.length) {
 		let hearts = 0;
 		const lines: string[] = [];
 		// Chanson de bravoure : des dés en plus, sur chaque cible de cette attaque.
 		const mine = heroState(combat, hero.id);
-		// Revanche : 1 dé par 💢 dépensé (5 au plus) ; le reste de la jauge attend la prochaine.
+		// Revanche : elle dépense ses 💢 (le reste de la jauge attend la prochaine).
 		const grudge = ab.revenge ? Math.min(ab.revenge, mine.grudge ?? 0) : 0;
-		const boost = (mine.inspired ?? 0) + grudge;
+		const boost = mine.inspired ?? 0;
 		if (grudge) mine.grudge! -= grudge;
 		if (mine.grudge === 0) delete mine.grudge;
 		// Rage de vivre (🔥) : pas de dé en plus, mais chaque 🔥 change une de ses 3 faces 💥 en ❤️ pour cette attaque.
 		const thirst = mine.rage ?? 0;
 		delete mine.rage;
 		delete mine.inspired;
-		if (grudge) events.push({ kind: 'proc', heroId: hero.id, name: `Revanche : ${grudge} dé${grudge > 1 ? 's' : ''}`, icon: '💢', foeId: foes[0].id });
+		if (grudge) events.push({ kind: 'proc', heroId: hero.id, name: 'Revanche', icon: '💢', foeId: foes[0].id });
+		// Balayage (Revanche) : le coup emporte aussi les créatures collées au héros, avec moins de dés.
+		const here = combat.pos[hero.id];
+		const swept = new Set(
+			ab.sweep
+				? livingFoes(combat)
+						.filter((f) => !foes.includes(f) && distance(here, combat.pos[f.id]) <= 1)
+						.sort((a, b) => a.hp - b.hp)
+						.slice(0, ab.sweep.targets)
+				: [],
+		);
+		foes = [...foes, ...swept];
 		for (const foe of foes) {
 			// Une créature immobilisée (sonnée, gelée, folle) : la Flèche du rôdeur la crible. Tous ses dés doublent,
 			// ceux de la Chanson du barde compris, et tout touche (elle ne pare rien).
 			const sure = ab.id === 'tir' && foe.stunned !== undefined;
-			const n = ((ab.dice ?? 0) + boost) * (sure ? 2 : 1);
+			const n = swept.has(foe) ? ab.sweep!.dice : ((ab.dice ?? 0) + boost) * (sure ? 2 : 1);
 			const attack = rollDice(cls.attackDie, n, sure);
 			if (thirst) attack.faces = attack.faces.map((f) => (f === 'hit' && Math.random() < thirst / 3 ? 'heart' : f));
 			// Un sort passe à travers les parades, mais la créature y résiste (🔮).
@@ -1196,6 +1219,21 @@ function resolveAbility(work: Game, hero: Character, ab: Ability, action: Extrac
 				after.push({ kind: 'hit', heroId: hero.id, foeId: foe.id, amount, spell: ab.spell });
 			}
 			lines.push(`${foe.name} ${amount ? `−${amount} PV${foe.hp <= 0 ? ' (vaincue !)' : ''}` : 'pare tout'}`);
+			// ✨ Écho : la rune rebondit sur la créature collée à la cible la plus mal en point (1 dégât par ✨, moins sa résistance).
+			const sparks = ab.echo ? countFace(attack, 'magic') : 0;
+			const next = sparks
+				? livingFoes(combat)
+						.filter((f) => f.id !== foe.id && !foes.includes(f) && distance(combat.pos[foe.id], combat.pos[f.id]) <= 1)
+						.sort((a, b) => a.hp - b.hp)[0]
+				: undefined;
+			if (next) {
+				const echo = Math.min(next.hp, Math.max(0, sparks - (next.resist ?? 0)));
+				next.hp -= echo;
+				addThreat(next, hero, echo + 0.5);
+				success ||= echo > 0;
+				after.push({ kind: 'echo', heroId: hero.id, fromId: foe.id, foeId: next.id, name: next.name, amount: echo, dead: next.hp <= 0 });
+				lines.push(`écho sur ${next.name} −${echo} PV`);
+			}
 			if (foe.hp <= 0) continue;
 			// ⭐ Coup assommant (dé d'attaque du guerrier) : si le coup porte, la créature passe son prochain tour.
 			if (amount && countFace(attack, 'star') && !foe.stunned) {
@@ -1406,7 +1444,7 @@ export function combatTurn(campaign: Campaign, game: Game, action: CombatAction)
 	}
 	if (action.kind === 'ability') {
 		const ab = ABILITIES[action.ability];
-		if (!ab || !availableAbilities(hero).some((a) => a.id === ab.id)) throw new Error('Action impossible');
+		if (!ab || !availableAbilities(hero, combat).some((a) => a.id === ab.id)) throw new Error('Action impossible');
 		const frenzy = combat.frenzy?.heroId === hero.id ? combat.frenzy : undefined;
 		if (frenzy && frenzy.ability !== ab.id) throw new Error('Seule la Double attaque peut repartir');
 		const before = livingFoes(combat).length;

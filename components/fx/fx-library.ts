@@ -1184,6 +1184,14 @@ export function playRiposte(eng: FxEngine, from: P, at: P) {
 	return eng.real(t);
 }
 
+/** Écho du mage : la rune rebondit d'une créature sur sa voisine ; renvoie le moment (ms réelles) de l'impact. */
+export function playEcho(eng: FxEngine, from: P, at: P) {
+	const t = projectile(eng, from, at, { color: '#e0b8ff', head: 'glyph', glyph: RUNE_GLYPHS[Math.floor(Math.random() * RUNE_GLYPHS.length)], speed: 700, arc: 46, size: 8, trail: '#b46bff' });
+	impact(eng, at, RUNE, 0.9, t);
+	kapow(eng, at, 'ÉCHO !', '#e0b8ff', t, BUBBLE * 0.8);
+	return eng.real(t);
+}
+
 /** Le poison qui ronge une créature à son tour ; renvoie le moment (ms réelles) où elle perd ses PV. */
 export function playPoison(eng: FxEngine, at: P) {
 	return eng.real(poisonCloud(eng, at, 0, 1.1));

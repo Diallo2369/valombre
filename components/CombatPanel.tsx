@@ -3,13 +3,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BOARD, BOARD_H, BOARD_W, HEX_W, center, distance, hexKey, hexPoints, type Hex } from '@/engine/board';
 import { availableAbilities, canUse, cooldownLeft, moveOptions, passiveAbilities, targetsFor } from '@/engine/engine';
-import { ABILITIES, CLASSES, DIFFICULTY, STAT_LABEL, blocksOf, className, everyText, hitsOf, notesOf, type Ability, type AbilityId } from '@/engine/rules';
+import { ABILITIES, CLASSES, DIFFICULTY, GRUDGE_READY, STAT_LABEL, blocksOf, className, everyText, hitsOf, notesOf, type Ability, type AbilityId } from '@/engine/rules';
 import type { Character, CombatDef, CombatState, GameEvent } from '@/engine/types';
 import type { MediaMap } from '@/lib/media-types';
 import { CombatTutorial } from './CombatTutorial';
 import { CombatIntro } from './fx/CombatIntro';
 import { FxEngine } from './fx/fx-engine';
-import { BIG_FX, celebrate, playAbility, playFoeAttack, playFoeSpell, playPoison, playRally, playRiposte } from './fx/fx-library';
+import { BIG_FX, celebrate, playAbility, playFoeAttack, playFoeSpell, playPoison, playEcho, playRally, playRiposte } from './fx/fx-library';
 import { DiceTray, DieFaces, diceMs, type TrayRow } from './DiceTray';
 import { WoodPanel } from './WoodPanel';
 import { HeroPortrait } from './HeroPortrait';
@@ -82,9 +82,10 @@ type Beat =
 			poison?: boolean;
 			/** Alerte façon BD : les créatures en veulent à ce héros. */
 			alert?: string;
-			/** Riposte à l'arc : la créature reçoit ces PV, à ce moment-là, de la flèche du rôdeur `riposteBy`. */
-			riposte?: number;
-			riposteBy?: string;
+			/** Un tir en plus : la créature reçoit ces PV, à ce moment-là, d'une flèche (riposte du rôdeur) ou d'une rune qui rebondit (écho du mage) partie de `boltFrom`. */
+			bolt?: number;
+			boltFrom?: string;
+			boltKind?: 'arrow' | 'echo';
 			/** 🎵 Chant de garde : ce compagnon reprend des PV quand le coup tombe. */
 			songTarget?: string;
 			songHeal?: number;
@@ -151,6 +152,24 @@ function HealthBar({ id, memo, value, max, tone, shield = 0 }: { id: string; mem
  * rebondissent puis montent en s'effaçant. Rouge pour les dégâts (plus gros et penché sur un critique),
  * vert pour un soin, avec de petites croix qui s'envolent.
  */
+/**
+ * La jauge de Revanche de la guerrière : un 💢 par ⭐ parée. Les 3 premiers (ce que dépense la Revanche) sont marqués ;
+ * en grand (au-dessus des boutons), elle dit si la Revanche est prête.
+ */
+function GrudgeGauge({ value, big = false }: { value: number; big?: boolean }) {
+	const ready = value >= GRUDGE_READY;
+	return (
+		<span className={`grudge-gauge${big ? ' grudge-gauge--big' : ''}${ready ? ' is-ready' : ''}`} role="img" aria-label={`Jauge de Revanche : ${value} 💢 sur ${GRUDGE_SHOWN}${ready ? ', Revanche prête' : ''}`}>
+			{big ? <span className="grudge-gauge__label">💢 {ready ? 'Revanche prête !' : `Revanche : encore ${GRUDGE_READY - value} ⭐`}</span> : '💢'}
+			<span className="grudge-gauge__pips">
+				{Array.from({ length: GRUDGE_SHOWN }, (_, i) => (
+					<span key={i} className={`grudge-gauge__pip${i < value ? ' is-full' : ''}${ready && i < GRUDGE_READY ? ' is-next' : ''}${i === GRUDGE_READY - 1 ? ' is-mark' : ''}`} />
+				))}
+			</span>
+		</span>
+	);
+}
+
 function CombatNumber({ value }: { value: number }) {
 	const heal = value > 0;
 	return (
@@ -371,7 +390,11 @@ export function CombatPanel(props: Props) {
 			} else if (e.kind === 'riposte') {
 				pending[e.foeId] = (pending[e.foeId] ?? 0) + e.amount;
 				const text = `🏹 ${nameOf(e.heroId)} décoche ${e.amount > 1 ? `${e.amount} flèches` : 'une flèche'} ! ${cap(e.name)} −${e.amount}${e.dead ? ', elle s’effondre !' : ''}`;
-				beats.push({ kind: 'say', tone: 'hero', foeId: e.foeId, riposte: e.amount, riposteBy: e.heroId, ms: 900, text });
+				beats.push({ kind: 'say', tone: 'hero', foeId: e.foeId, bolt: e.amount, boltFrom: e.heroId, boltKind: 'arrow', ms: 900, text });
+			} else if (e.kind === 'echo') {
+				pending[e.foeId] = (pending[e.foeId] ?? 0) + e.amount;
+				const text = `✨ Écho ! La rune rebondit sur ${e.name}${e.amount ? ` : −${e.amount}${e.dead ? ', elle s’effondre !' : ''}` : ', qui résiste.'}`;
+				beats.push({ kind: 'say', tone: 'hero', foeId: e.foeId, bolt: e.amount, boltFrom: e.fromId, boltKind: 'echo', ms: 900, text });
 			} else if (e.kind === 'hero-skip') {
 				beats.push({ kind: 'say', tone: 'foe', ms: 900, text: `💫 ${nameOf(e.heroId)}, encore sonné·e, passe son tour.` });
 			} else if (e.kind === 'affliction') {
@@ -488,10 +511,12 @@ export function CombatPanel(props: Props) {
 				later(hurtAt, () => setDmgLeft((d) => ({ ...d, [id]: Math.max(0, (d[id] ?? 0) - 1) })));
 			}
 			if (b.cast === 'rally' && b.foeId && fxEngine.current) playRally(fxEngine.current, center(combat.pos[b.foeId]));
-			if (b.riposte && b.foeId) {
+			if (b.boltFrom && b.foeId) {
 				const id = b.foeId;
-				const amount = b.riposte;
-				const hurtAt = fxEngine.current && b.riposteBy ? playRiposte(fxEngine.current, center(combat.pos[b.riposteBy]), center(combat.pos[id])) : 250;
+				const amount = b.bolt ?? 0;
+				const from = center(combat.pos[b.boltFrom]);
+				const eng = fxEngine.current;
+				const hurtAt = eng ? (b.boltKind === 'echo' ? playEcho : playRiposte)(eng, from, center(combat.pos[id])) : 250;
 				later(hurtAt, () => setDmgLeft((d) => ({ ...d, [id]: Math.max(0, (d[id] ?? 0) - amount) })));
 			}
 			if (b.move && b.foeId) {
@@ -589,7 +614,7 @@ export function CombatPanel(props: Props) {
 	const dice = beat?.kind === 'dice' ? beat : null;
 	/** La phrase en haut du plateau : celle de l'étape, ou ce que les dés décident. */
 	const caption = say ?? dice;
-	const ability = selected ? availableAbilities(actor).find((a) => a.id === selected) : undefined;
+	const ability = selected ? availableAbilities(actor, combat).find((a) => a.id === selected) : undefined;
 	const targets = ability ? targetsFor(combat, party, actor, ability) : { foes: [], allies: [] };
 	/** Salve : on choisit jusqu'à `maxTargets` créatures, puis on tire. */
 	const multi = ability?.target === 'foes';
@@ -666,7 +691,7 @@ export function CombatPanel(props: Props) {
 	/** Héros dont la carte est ouverte (en bas de la liste) : celui qu'on regarde, sinon celui qui joue. */
 	const shown = (props.viewId && heroById(props.viewId)) || actor;
 	const myTurn = phase === 'hero' && !busy;
-	const abilities = availableAbilities(actor);
+	const abilities = availableAbilities(actor, combat);
 	const passives = passiveAbilities(shown);
 	const passive = passives.find((a) => a.id === passiveId);
 	const hs = combat.heroes[shown.id];
@@ -730,15 +755,6 @@ export function CombatPanel(props: Props) {
 				{wait ? (
 					<span className="hud-skill__wait" aria-hidden="true">
 						{wait}
-					</span>
-				) : null}
-				{a.dice ? (
-					<span className="hud-skill__dice" aria-hidden="true">
-						{a.base ? `+${a.base} ` : ''}🎲{a.dice}
-					</span>
-				) : a.revenge ? (
-					<span className="hud-skill__dice" aria-hidden="true">
-						🎲{Math.min(a.revenge, combat.heroes[actor.id]?.grudge ?? 0)}
 					</span>
 				) : null}
 				<span className="hud-skill__name" aria-hidden="true">
@@ -1008,14 +1024,7 @@ export function CombatPanel(props: Props) {
 							{hs.rage ? <span>🔥 Rage de vivre : {hs.rage} face{hs.rage > 1 ? 's' : ''} 💥 → ❤️ à la prochaine attaque</span> : null}
 							{hs.inspired ? <span>🎶 Chanson de bravoure : +{hs.inspired} dés à la prochaine attaque</span> : null}
 							{hs.guard ? <span>📣 Provocation : +{hs.guard} dé de défense</span> : null}
-							{hs.grudge ? (
-								<span className="grudge-gauge" aria-label={`Jauge de Revanche : ${hs.grudge} sur ${GRUDGE_SHOWN}`}>
-									💢
-									{Array.from({ length: GRUDGE_SHOWN }, (_, i) => (
-										<span key={i} className={`grudge-gauge__pip${i < hs.grudge! ? ' is-full' : ''}${i < Math.min(5, hs.grudge!) ? ' is-next' : ''}`} />
-									))}
-								</span>
-							) : null}
+							{hs.grudge ? <GrudgeGauge value={hs.grudge} /> : null}
 						</p>
 					) : null}
 					{passives.length ? (
@@ -1077,6 +1086,21 @@ export function CombatPanel(props: Props) {
 
 			{/* ---------- À droite : les actions en arc de cercle ---------- */}
 			<div className={`hud-skills${myTurn ? '' : ' is-waiting'}`} data-tuto="actions" role="group" aria-label={`Les actions de ${actor.name}`}>
+				{/* Qui joue, au-dessus de ses boutons (et la jauge de Revanche de la guerrière). */}
+				<div className="hud-skills__who">
+					<p className="hud-turn">
+						<HeroPortrait className="hud-turn__portrait" character={actor} media={media} />
+						<span className="hud-turn__text">
+							<span className="hud-turn__label">{phase === 'hero' ? 'À toi de jouer' : 'Prochain tour'}</span>
+							<strong className="hud-turn__name">{actor.name}</strong>
+							<span className="hud-turn__class">
+								{actor.player ? `${actor.player} · ` : ''}
+								{className(actor)}
+							</span>
+						</span>
+					</p>
+					{CLASSES[actor.classId].abilities.some((id) => ABILITIES[id].revenge) ? <GrudgeGauge value={combat.heroes[actor.id]?.grudge ?? 0} big /> : null}
+				</div>
 				{info || extra ? (
 					<div className="hud-skills__info">
 						{info ? (

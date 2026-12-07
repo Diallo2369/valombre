@@ -27,7 +27,7 @@ code : `engine/rules.ts` (dés, compétences, classes) et `engine/engine.ts` (d�
 | ⭐ | Guerrier : en attaque, touche **et** assomme ; en défense, pare **et** met un 💢 dans sa jauge de Revanche |
 | 🏹 | pare **et** décoche une flèche : 1 dégât à l'attaquant, même de loin (Rôdeur, en défense) |
 | 🔥 | pare **et**, à sa prochaine attaque, change une de ses 3 faces 💥 en ❤️ (Cœur-sauvage, en défense) |
-| ✨ | compte comme un succès (touche, soigne ou pare) **et** fait apparaître un dé bonus lumineux |
+| ✨ | compte comme un succès (touche, soigne ou pare). Mage, en attaque : **Écho**, la rune rebondit (1 dégât sur une créature collée à la cible). Barde : fait apparaître un dé bonus lumineux |
 | 🎵 | 1 PV soigné ou 1 point de bouclier (Barde) ; en défense, pare **et** soigne 1 PV au compagnon le plus blessé |
 | 🛡️ | pare 1 coup |
 | 💀 | 1 coup de monstre |
@@ -56,9 +56,13 @@ annule un succès. Ce qui reste fait les dégâts.
 défense** (bouton « Se défendre ! », ils partent seuls au bout de 4,5 s). Chaque 🛡️ (ou face
 spéciale de défense) pare un 💀. Ce qui passe retire d'abord le bouclier du héros, puis ses PV.
 
-**Les dés bonus ✨** (Mage et Barde, en attaque comme en défense) :
+**Les dés bonus ✨** (Barde, sur ses dés de chant) :
 - Chaque ✨ fait apparaître un dé bonus, coloré et lumineux.
 - **Un dé bonus ne peut pas en faire apparaître un autre.**
+
+**L'Écho ✨** (Mage) : sur les Projectiles runiques, chaque ✨ fait rebondir la rune sur la créature
+collée à la cible la plus mal en point (1 dégât par ✨, moins sa résistance 🔮). Pas de dé bonus chez
+le mage ; en défense, son ✨ pare simplement.
 
 **Les créatures immobilisées.** La **Flèche** du Rôdeur sur une créature sonnée, gelée ou folle :
 **dés doublés, ceux de la Chanson du barde compris, et tout touche**. Le Guerrier (⭐ assommante) et le Mage (Rune de folie) les lui préparent.
@@ -69,7 +73,7 @@ spéciale de défense) pare un 💀. Ce qui passe retire d'abord le bouclier du 
 
 | Classe | PV | Dé d'attaque | Défense | Mouvement | Initiative |
 |---|---|---|---|---|---|
-| Guerrier·ère | **20** | 💥💥💥⭐⬜⬜ (4/6) | **4 dés** 🛡️🛡️⭐⭐⬜⬜ | 2 | +0 |
+| Guerrier·ère | **20** | 💥💥💥⭐⬜⬜ (4/6) | **4 dés** 🛡️⭐⭐⭐⬜⬜ | 2 | +0 |
 | Cœur-sauvage | 14 | 💥💥💥❤️⬜⬜ (4/6) | 2 dés 🛡️🛡️🔥⬜⬜⬜ | 4 | +2 |
 | Rôdeur·se | 12 | 💥💥💥🧪⬜⬜ (4/6) | 2 dés 🛡️🛡️🏹⬜⬜⬜ | 3 | +2 |
 | Mage | 10 | 💥✨✨✨⬜⬜ | 1 dé 🛡️🛡️✨⬜⬜⬜ | 2 | +0 |
@@ -80,8 +84,10 @@ L'identifiant interne du Cœur-sauvage est `danseur`.
 ### Guerrier·ère — le rempart
 Il attire les coups, pare avec ses ⭐ pour remplir sa jauge, puis la vide d'un coup.
 - **Coup de bouclier** : 3 dés, chaque tour, menace doublée. C'est son attaque de base.
-- **Revanche** : seulement si sa jauge 💢 n'est pas vide. Elle lance **1 dé par 💢** et en dépense
-  **5 au plus** ; le reste de la jauge attend la Revanche suivante.
+- **Revanche** : dès que la jauge a **3 💢**, elle **prend la place du Coup de bouclier** (même
+  bouton) et dépense les 3 💢 : **5 dés** sur la cible, et le coup **balaie 2 autres créatures
+  collées à elle, 3 dés chacune**. Le reste de la jauge attend la Revanche suivante.
+- Sa jauge s'affiche en grand au-dessus de ses boutons quand c'est son tour (« Revanche prête ! »).
 - **Provocation** : sans dé, 1 tour sur 3. Toutes les créatures à 3 cases ou moins **doivent
   l'attaquer** à leur prochain tour (📣 sur leur jeton), et il lance **1 dé de défense de plus**
   jusqu'à son prochain tour.
@@ -118,11 +124,12 @@ Il fait le plus de dégâts, mais n'a presque pas de défense et prend vite l'ag
   La Salve, elle, ne double pas : arroser la mêlée ou exécuter une cible, il faut choisir.
 
 ### Mage — les runes
-- **Projectiles runiques** : **1 dégât garanti** + 2 dés, une cible, portée 4.
+- **Projectiles runiques** : **1 dégât garanti** + 3 dés, une cible, portée 4. Chaque ✨ fait écho
+  sur une créature voisine.
 - **Orbe runique** : **1 dégât garanti** + 2 dés sur la cible et sur chaque créature collée à elle,
   1 tour sur 2.
 - **Rune de folie** (contrôle) : sans dé, 1 tour sur 3. La créature tourne en rond pendant 2 tours.
-- **Magie bonus** (passif) : voir « Les dés bonus ✨ ».
+- **Écho** (passif) : voir « L'Écho ✨ ».
 - Ses sorts ignorent les 🌑 mais perdent la résistance 🔮 du monstre.
 
 ### Barde — le soutien
@@ -166,15 +173,17 @@ saignement (remplacé par le poison 🧪) ni de Mélodie apaisante (remplacée p
 | Combat | Victoire | PV perdus | Rounds |
 |---|---|---|---|
 | Boule de brume | 100 % | 7 % | 4 |
-| Brumelins (bande) | 100 % | 16-18 % | 4-5 |
-| Loup | 100 % | 21 % | 4 |
-| Givrelins | 100 % | 16 % | 4 |
-| Bourru | 100 % | 19 % | 4 |
-| Gardiens de Sel | 99 % | 24 % | 4-5 |
-| Gardien de cristal (boss) | 99 % | 30 % | 5-6 |
+| Brumelins (bande) | 100 % | 13-14 % | 4 |
+| Loup | 100 % | 23 % | 3-4 |
+| Givrelins | 100 % | 14 % | 3-4 |
+| Bourru | 100 % | 17 % | 3-4 |
+| Gardiens de Sel | 100 % | 20 % | 4 |
+| Gardien de cristal (boss) | 100 % | 28 % | 5 |
 
-- À 2 héros, les Gardiens de Sel sont le combat le plus dur (92 % de victoires, 40 % de PV perdus).
-- Le Rôdeur et le Cœur-sauvage font le plus de dégâts ; le Guerrier encaisse le plus.
+- À 2 héros, les Gardiens de Sel sont le combat le plus dur (94 % de victoires, 33 % de PV perdus).
+- Dégâts par tour joué : Rôdeur 3,1 · Cœur-sauvage 3,0 · Mage 2,5 · Guerrier 2,3 (il encaisse le
+  plus) · Barde 0 (il soigne). La Flèche fait 5,4 sur une cible immobilisée, 2,3 sinon ; la
+  Revanche 4, le Coup de bouclier 1,7.
 
 ## L'interface de combat
 
