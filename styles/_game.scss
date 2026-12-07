@@ -2984,8 +2984,8 @@
 }
 
 /*
- * La piste de lancer : un tapis de feutre dans un cadre de bois, en bas au centre de l'écran,
- * entre le groupe (à gauche) et les compétences (à droite). Hors du plateau : elle ne cache plus l'action.
+ * La piste de lancer : un tapis de feutre dans un cadre de bois, au milieu de l'écran.
+ * Elle s'efface avant que le coup parte : elle ne cache jamais l'action.
  */
 .dice-zone {
 	display: grid;
@@ -3005,14 +3005,22 @@
 		0 14px 34px rgb(0 0 0 / 60%);
 	animation: popin 0.18s ease-out;
 
-	@media (min-width: $bp-l) {
-		position: absolute;
-		left: 50%;
-		bottom: 16px;
-		z-index: 19;
-		translate: -50% 0;
-		max-width: min(640px, calc(100% - 640px));
+	/* Au milieu de l'écran, par-dessus le plateau : le coup ne part qu'une fois la piste effacée. */
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	z-index: 30;
+	translate: -50% -50%;
+	width: max-content;
+	max-width: min(680px, calc(100% - 24px));
+
+	&.is-leaving {
+		animation: dice-zone-out 0.18s ease-in forwards;
 	}
+}
+
+@keyframes dice-zone-out {
+	to { opacity: 0; scale: 0.92; }
 }
 
 /* ---- Un vrai dé : un cube en 3D, aux faces du dé de la classe ---- */

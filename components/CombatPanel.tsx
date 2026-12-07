@@ -177,6 +177,9 @@ function place(h: Hex) {
  */
 /** Durée de l'élan avant un coup (ms) : le jeton grossit, puis le coup part. */
 const WINDUP = 160;
+/** Le résultat des dés reste lisible ce temps-là ; puis la piste s'efface (en DICE_FADE) et le coup part. */
+const DICE_HOLD = 650;
+const DICE_FADE = 180;
 /** Les textes restent plus longtemps à l'écran que leur durée de base (le roulement des dés, lui, ne change pas). */
 const PACE = 1.5;
 
@@ -192,6 +195,8 @@ export function CombatPanel(props: Props) {
 	const [beat, setBeat] = useState<Beat | null>(null);
 	/** Nos dés d'attaque attendent qu'on les lance. */
 	const [rolling, setRolling] = useState(false);
+	/** La piste de dés s'efface (`leaving`), puis disparaît (`gone`) : c'est là que l'animation du coup commence. */
+	const [diceOut, setDiceOut] = useState<'leaving' | 'gone' | null>(null);
 	/** Numéro du moment joué (les dés se relancent à chaque nouveau moment). */
 	const [beatNo, setBeatNo] = useState(0);
 	const [selected, setSelected] = useState<AbilityId | null>(null);
@@ -302,7 +307,8 @@ export function CombatPanel(props: Props) {
 				});
 			} else if (e.kind === 'ability') {
 				const dice = trayOf(e);
-				const diceAt = dice.length ? diceMs(dice) : 0;
+				// Le coup part une fois les dés lus et la piste effacée.
+				const diceAt = dice.length ? diceMs(dice) + DICE_HOLD + DICE_FADE : 0;
 				beats.push({ kind: 'act', ev: e, dice, diceAt, ms: diceAt + 950 });
 				acted = true;
 			} else if (e.kind === 'hit' || e.kind === 'miss' || (e.kind === 'support' && !e.targetIds) || e.kind === 'foe-status') {
@@ -332,7 +338,7 @@ export function CombatPanel(props: Props) {
 				const dice: TrayRow[] = e.attack
 					? [{ attack: e.attack, defense: e.defense, who: cap(e.name), vs: victim, result: e.amount ? `−${e.amount}` : e.shielded ? `🌕 ${e.shielded}` : 'Paré !', good: !e.amount }]
 					: [];
-				const diceAt = dice.length ? diceMs(dice) : 0;
+				const diceAt = dice.length ? diceMs(dice) + DICE_HOLD + DICE_FADE : 0;
 				const stun = e.stunned ? (e.spell ? ` 💤 ${victim} s’endort !` : ` 💫 ${victim} est assommé·e !`) : '';
 				const text = `${e.spell ? `${cap(e.spell)} touche ${victim} !` : `${cap(e.name)} ${e.cleave ? 'balaie aussi' : 'frappe'} ${victim} !`}${e.afflict ? ` 🔥 ${cap(e.afflict)} !` : ''}${stun}`;
 				beats.push({ kind: 'say', tone: 'foe', foeId: e.foeId, heroId: e.heroId, amount: e.amount, spell: Boolean(e.spell), dice, diceAt, ms: diceAt + 750, text });
@@ -390,6 +396,13 @@ export function CombatPanel(props: Props) {
 		const play = (b: Beat) => {
 			setBeat(b.kind === 'wait' ? null : b);
 			setBeatNo((n) => n + 1);
+			setDiceOut(null);
+			// La piste de dés s'efface juste avant que le coup parte.
+			const diceAt = b.kind === 'act' ? b.diceAt : b.kind === 'say' ? b.diceAt ?? 0 : 0;
+			if (diceAt) {
+				later(diceAt - DICE_FADE, () => setDiceOut('leaving'));
+				later(diceAt, () => setDiceOut('gone'));
+			}
 			if (b.kind === 'banner' && b.tone === 'win' && fxEngine.current) {
 				const eng = fxEngine.current;
 				for (const c of party) if (c.pv > 0) celebrate(eng, center(combat.pos[c.id]));
@@ -491,6 +504,7 @@ export function CombatPanel(props: Props) {
 			timers.current = [];
 			setBeat({ ...(beats[i] as Extract<Beat, { kind: 'act' }>), waiting: true });
 			setBeatNo((n) => n + 1);
+			setDiceOut(null);
 			setRolling(true);
 			finish.current = () => {
 				rolled.add(i);
@@ -865,8 +879,8 @@ export function CombatPanel(props: Props) {
 			</div>
 
 			{/* ---------- La piste de lancer, en bas au centre, hors du plateau ---------- */}
-			{tray.length ? (
-				<div className={`dice-zone${rolling ? ' is-rolling' : ''}`}>
+			{tray.length && diceOut !== 'gone' ? (
+				<div className={`dice-zone${rolling ? ' is-rolling' : ''}${diceOut === 'leaving' ? ' is-leaving' : ''}`}>
 					<DiceTray key={beatNo} rows={tray} waiting={rolling} />
 					{rolling ? (
 						<button type="button" className="roll-button" autoFocus onClick={() => finish.current?.()}>
