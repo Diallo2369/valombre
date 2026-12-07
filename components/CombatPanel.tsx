@@ -12,6 +12,7 @@ import { FxEngine } from './fx/fx-engine';
 import { BIG_FX, celebrate, playAbility, playFoeAttack, playFoeSpell, playPoison, playRally, playRiposte } from './fx/fx-library';
 import { DiceTray, DieFaces, diceMs, type TrayRow } from './DiceTray';
 import { HeroPortrait } from './HeroPortrait';
+import { STUN_ICON, STUN_LABEL, TokenStatus } from './TokenStatus';
 import { MediaView } from './MediaView';
 
 type Ev<K extends GameEvent['kind']> = Extract<GameEvent, { kind: K }>;
@@ -100,7 +101,6 @@ function need(stat: number, target: number) {
 	return `il faut ${min} ou plus`;
 }
 
-const STUN_ICON = { assomme: '💫', piege: '🪤', folie: '🌀' } as const;
 const STUN_TEXT = { assomme: 'est encore sonnée', piege: 'est coincée dans le piège', folie: 'tourne en rond, complètement folle' } as const;
 
 /**
@@ -772,13 +772,13 @@ export function CombatPanel(props: Props) {
 									disabled={!targetable}
 									aria-pressed={multi ? picked : undefined}
 									onClick={() => (!ability ? undefined : multi ? togglePick(f.id) : fire(ability, [f.id]))}
-									aria-label={`${f.name} : ${Math.max(0, hp)} PV sur ${f.maxHp}${f.charging && f.spell ? ` — prépare ${f.spell.name}` : ''}${targetable ? ' — viser' : ''}`}
+									aria-label={`${f.name} : ${Math.max(0, hp)} PV sur ${f.maxHp}${f.stunned && f.stunKind ? `, ${STUN_LABEL[f.stunKind]} (${f.stunned} tour${f.stunned > 1 ? 's' : ''})` : ''}${f.bleed ? ', saigne' : ''}${f.charging && f.spell ? ` — prépare ${f.spell.name}` : ''}${targetable ? ' — viser' : ''}`}
 									title={`${f.name} : ${f.dice} dés 💀, ${f.defense} dé${f.defense > 1 ? 's' : ''} 🌑`}
 								>
 									<MediaView className="token__img" media={media} image={f.image} alt="" placeholder={f.name.replace(/^(le|la|les|l’)\s*/i, '')} />
+									{/* Pris au piège, sonné, fou, qui saigne : ça reste dessiné sur le jeton, avec les tours restants. */}
+									<TokenStatus stun={hp > 0 && f.stunned ? f.stunKind : undefined} turns={f.stunned} bleed={hp > 0 ? f.bleed : 0} />
 									<span className="token__icons" aria-hidden="true">
-										{f.stunned && f.stunKind ? STUN_ICON[f.stunKind] : ''}
-										{f.bleed ? '🩸' : ''}
 										{f.charging && f.spell ? f.spell.icon : ''}
 									</span>
 									<HealthBar id={f.id} memo={hpMemo.current} value={hp} max={f.maxHp} tone="foe" />
@@ -828,9 +828,9 @@ export function CombatPanel(props: Props) {
 									{/* Un bouclier (de lune, ou le trop-plein du Cœur-sauvage) : une bulle argentée qui miroite. */}
 									{st?.shield ? <span className="token__aura token__aura--moon" aria-hidden="true" /> : null}
 									<HeroPortrait className="token__img" character={c} media={media} />
+									<TokenStatus stun={st?.stunned && pv > 0 ? 'assomme' : undefined} />
 									<span className="token__icons" aria-hidden="true">
 										{st?.shield ? '🌕' : ''}
-										{st?.stunned ? '💫' : ''}
 										{st?.regen ? '🎵' : ''}
 										{st?.afflict ? '🤒' : ''}
 									</span>

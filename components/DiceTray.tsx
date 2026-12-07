@@ -84,7 +84,7 @@ function Cube({ die, face, i, bonus = false, delay = 0, waiting = false }: { die
 			<span className="cube__body">
 				{faces.map((f, n) => (
 					<span key={n} className={`cube__side cube__side--${n + 1}`}>
-						{f === 'blank' ? '' : FACE_ICON[f]}
+						{f === 'blank' ? <span className="cube__blank">✕</span> : FACE_ICON[f]}
 					</span>
 				))}
 			</span>
