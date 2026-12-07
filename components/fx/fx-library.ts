@@ -3,7 +3,7 @@
  * réglées par compétence. Chaque effet renvoie le moment (ms) où il touche sa cible : c'est là que les
  * cœurs tombent et que le jeton tremble.
  */
-import { ease, glowFill, glowStroke, INK, lerp, starPath, type FxEngine, type P } from './fx-engine';
+import { ease, glowFill, glowStroke, INK, lerp, starPath, type FxCtx, type FxEngine, type P } from './fx-engine';
 
 export interface FxCall {
 	from: P;
@@ -563,7 +563,7 @@ export function zap(eng: FxEngine, from: P, to: P, color: string, delay = 0, lif
 			return [p, { x: p.x + Math.cos(fa) * 22 + nx * side * 6, y: p.y + Math.sin(fa) * 22 + ny * side * 6 }, { x: p.x + Math.cos(fa) * 40, y: p.y + Math.sin(fa) * 40 }];
 		});
 	};
-	const line = (ctx: CanvasRenderingContext2D, pts: P[]) => {
+	const line = (ctx: FxCtx, pts: P[]) => {
 		ctx.beginPath();
 		pts.forEach((q, i) => (i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)));
 	};

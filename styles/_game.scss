@@ -2914,8 +2914,8 @@
 			right: 14px;
 			z-index: 15;
 			width: min(300px, 24vw);
-			background: rgb(13 17 27 / 78%);
-			backdrop-filter: blur(4px);
+			/* Fond opaque plutôt qu'un flou d'arrière-plan : le flou serait recalculé à chaque image des effets. */
+			background: rgb(13 17 27 / 88%);
 		}
 	}
 }
@@ -3173,8 +3173,7 @@
 	padding: 6px 12px 6px 6px;
 	border: 1px solid rgb(213 219 230 / 14%);
 	border-radius: 999px;
-	background: rgb(20 18 22 / 82%);
-	backdrop-filter: blur(4px);
+	background: rgb(20 18 22 / 92%);
 	color: var(--parchment-100);
 	text-align: left;
 	font: inherit;
@@ -3248,8 +3247,7 @@
 	padding: 12px;
 	border: 1px solid rgb(213 219 230 / 18%);
 	border-radius: 18px;
-	background: rgb(20 18 22 / 90%);
-	backdrop-filter: blur(6px);
+	background: rgb(20 18 22 / 95%);
 	box-shadow: 0 12px 30px rgb(0 0 0 / 50%);
 	animation: popin 0.2s ease-out;
 

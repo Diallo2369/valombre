@@ -237,7 +237,7 @@ export function CombatPanel(props: Props) {
 		ro.observe(canvas);
 		return () => {
 			ro.disconnect();
-			eng.clear();
+			eng.destroy();
 			fxEngine.current = null;
 		};
 	}, [props.fx]);
