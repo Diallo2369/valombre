@@ -73,7 +73,7 @@ le mage ; en défense, son ✨ pare simplement.
 
 | Classe | PV | Dé d'attaque | Défense | Mouvement | Initiative |
 |---|---|---|---|---|---|
-| Guerrier·ère | **20** | 💥💥💥⭐⬜⬜ (4/6) | **4 dés** 🛡️⭐⭐⭐⬜⬜ | 2 | +0 |
+| Guerrier·ère | **20** | 💥💥💥⭐⬜⬜ (4/6) | **4 dés** 🛡️🛡️⭐⭐⬜⬜ | 2 | +0 |
 | Cœur-sauvage | 14 | 💥💥💥❤️⬜⬜ (4/6) | 2 dés 🛡️🛡️🔥⬜⬜⬜ | 4 | +2 |
 | Rôdeur·se | 12 | 💥💥💥🧪⬜⬜ (4/6) | 2 dés 🛡️🛡️🏹⬜⬜⬜ | 3 | +2 |
 | Mage | 10 | 💥💥✨✨✨⬜ (5/6) | 1 dé 🛡️🛡️✨⬜⬜⬜ | 2 | +0 |
@@ -85,16 +85,17 @@ L'identifiant interne du Cœur-sauvage est `danseur`.
 Il attire les coups, pare avec ses ⭐ pour remplir sa jauge, puis la vide d'un coup.
 - **Coup de bouclier** : 3 dés, chaque tour, menace doublée. C'est son attaque de base.
 - **Revanche** : dès que la jauge a **3 💢**, le Coup de bouclier est **porté par la Revanche**
-  (même bouton, icône 🛡️ avec un badge 💢, halo rouge) : **5 dés** au lieu de 3, et il dépense
-  les 3 💢. Le reste de la jauge attend la suivante.
-- **Balayage** (le cleave) : 3 dés sur chacune de **2 créatures collées** à lui (au choix), pour
-  **1 💢**.
+  (même bouton, icône 🛡️ avec un badge 💢, halo rouge) et dépense les 3 💢 : **5 dés** sur la
+  cible, et le coup **balaie 2 autres créatures collées** à lui, **3 dés chacune**.
+- **Intervention** : 1 tour sur 2. Il bondit sur **la case de son choix** (4 cases au plus, collée
+  à un compagnon) : le compagnon reçoit un **bouclier de 2**, et jusqu'à son prochain tour, c'est
+  le guerrier qui **prend les coups qui lui sont destinés** (s'il est toujours collé à lui).
 - Sa jauge s'affiche en grand au-dessus de ses boutons quand c'est son tour (« Revanche prête ! »).
 - **Provocation** : sans dé, 1 tour sur 3. Toutes les créatures à 3 cases ou moins **doivent
   l'attaquer** à leur prochain tour (📣 sur leur jeton), et il lance **1 dé de défense de plus**
   jusqu'à son prochain tour.
-- **Rancune** (passif) : chaque ⭐ en **défense** pare **et** met un 💢 dans sa jauge (10 au plus,
-  affichée sur sa fiche).
+- **Rancune** (passif) : chaque ⭐ en **défense** pare **et** met un 💢 dans sa jauge (**6 au
+  plus**, deux Revanches d'avance ; pleine, elle clignote).
 - **Coup assommant** (passif) : une ⭐ sur ses dés d'**attaque** touche **et** assomme la créature,
   qui passe son prochain tour.
 - Il démarre chaque combat avec +2 de menace sur tous les monstres.
@@ -182,10 +183,10 @@ saignement (remplacé par le poison 🧪) ni de Mélodie apaisante (remplacée p
 | Gardiens de Sel | 100 % | 20 % | 4 |
 | Gardien de cristal (boss) | 100 % | 28 % | 5 |
 
-- À 2 héros, les Gardiens de Sel sont le combat le plus dur (96 % de victoires, 37 % de PV perdus).
-- Dégâts par tour joué : Rôdeur 3,1 · Cœur-sauvage 3,0 · Mage 2,9 · Guerrier 1,9 (il encaisse le
-  plus) · Barde 0 (il soigne). La Flèche fait 5,5 sur une cible immobilisée, 2,3 sinon ; la
-  Revanche 2,9, le Balayage 3,5 (deux cibles), le Coup de bouclier 1,7.
+- À 2 héros, les Gardiens de Sel sont le combat le plus dur (95 % de victoires, 34 % de PV perdus).
+- Dégâts par tour joué : Rôdeur 3,1 · Cœur-sauvage 2,9 · Mage 2,9 · Guerrier 2,2 (il encaisse le
+  plus, et protège) · Barde 0 (il soigne). La Flèche fait 5,3 sur une cible immobilisée, 2,4
+  sinon ; la Revanche 4,6 (cible + balayage), le Coup de bouclier 1,7.
 
 ## L'interface de combat
 
@@ -201,6 +202,8 @@ saignement (remplacé par le poison 🧪) ni de Mélodie apaisante (remplacée p
   jusqu'au « OK ! » (ou au ✕ rouge).
 - Toutes les popins (test de dé, trophée, tutoriel) ont le cadre en rondins ; les tiroirs ont un
   rondin sur le bord et le ✕ rouge.
+- Tant que le coup n'est pas parti, les jetons gardent leur état d'avant : PV soignés, boucliers,
+  glace, poison, jauge… n'apparaissent qu'une fois les dés lancés.
 - Les états restent dessinés sur les jetons : bloc de glace en 3D, vu de trois quarts (piège glacé), étoiles (sonné), spirale
   (folie), bulles vertes (poison), 🔮 (résistance aux sorts), 📣 (provoqué) ; 🔥 🎶 📣 sur les héros.
 - Les tours des monstres durent environ 1,5 s chacun, sans bandeau bloquant (hors dés, qui attendent le « OK »). Un clic (ou

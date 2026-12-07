@@ -1803,6 +1803,12 @@
 		animation: hex-danger 0.9s ease-in-out infinite alternate;
 	}
 
+	/* Intervention : les cases où bondir, en or. */
+	&.is-move.is-cover {
+		fill: rgb(255 199 107 / 24%);
+		stroke: rgb(255 199 107 / 90%);
+	}
+
 	&.is-move {
 		fill: rgb(127 179 138 / 22%);
 		stroke: rgb(127 179 138 / 80%);
@@ -4260,6 +4266,11 @@ $dice-colors: (
 			border-width: 2px;
 		}
 
+		/* Pleine : elle clignote, il faut la dépenser. */
+		&.is-full .grudge-gauge__label {
+			animation: grudge-full 0.6s steps(2) infinite;
+		}
+
 		&.is-ready {
 			border-color: #ff5a3c;
 			box-shadow: 0 5px 0 rgb(0 0 0 / 45%), 0 0 18px rgb(255 90 60 / 70%);
@@ -4271,6 +4282,10 @@ $dice-colors: (
 		}
 		white-space: nowrap;
 	}
+}
+
+@keyframes grudge-full {
+	50% { color: #fff; }
 }
 
 @keyframes grudge-ready {

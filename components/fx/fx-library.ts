@@ -608,14 +608,12 @@ const ABILITY_FX: Record<string, Fx> = {
 		if (c.success && c.foes[0]) clang(e, c.foes[0], t);
 		return t;
 	},
-	balayage: (e, c) => {
-		// Un grand revers : une entaille d'acier sur chaque créature, l'une après l'autre, et un arc de vent autour du guerrier.
-		e.add({ x: c.from.x, y: c.from.y, life: 500, size: 26, sizeEnd: 120, color: '#ffc76b', shape: 'ring', neon: true });
-		let t = 0;
-		c.foes.forEach((f, i) => {
-			t = melee(e, { ...c, foes: [f] }, STEEL, 1.1, 0, i * 110);
-		});
-		return t;
+	intervention: (e, c) => {
+		// Le guerrier atterrit (anneau doré à ses pieds), et une bulle de lune enveloppe le compagnon défendu.
+		e.add({ x: c.from.x, y: c.from.y, life: 600, size: 24, sizeEnd: 130, color: '#ffc76b', shape: 'ring', neon: true });
+		impact(e, c.from, STEEL, 0.9, 40);
+		for (const a of c.allies) bubble(e, a, 'rgb(170 205 255)', 160);
+		return 200;
 	},
 	'mur-boucliers': (e, c) => {
 		// Le bouclier planté : un arc doré autour du guerrier, puis un petit bouclier sur chaque compagnon collé à lui.
@@ -628,12 +626,6 @@ const ABILITY_FX: Record<string, Fx> = {
 		});
 		near.forEach((a, i) => bubble(e, a, 'rgb(255 199 107)', 200 + i * 80));
 		return 200;
-	},
-	intervention: (e, c) => {
-		const to = c.allies[0] ?? c.from;
-		const t = projectile(e, c.from, to, { color: '#ffd27a', speed: 700, arc: 30, size: 9 });
-		bubble(e, to, 'rgb(255 210 122)', t);
-		return t;
 	},
 
 
@@ -1022,9 +1014,8 @@ const WORDS: Record<string, { word: string; fill: string; melee?: boolean }> = {
 	revanche: { word: 'REVANCHE !', fill: '#ff7a4a', melee: true },
 	purete: { word: 'AAAH…', fill: '#e8f4ff' },
 	'coup-bouclier': { word: 'BONG !', fill: '#ffd23f', melee: true },
-	balayage: { word: 'SWOUSH !', fill: '#ffc76b', melee: true },
+	intervention: { word: 'J’ARRIVE !', fill: '#ffc76b' },
 	'mur-boucliers': { word: 'TCHONK !', fill: '#ffd23f' },
-	intervention: { word: 'HOP !', fill: '#ffe28a' },
 	'double-attaque': { word: 'TCHAK-TCHAK !', fill: '#ff7a4a', melee: true },
 	'onde-de-choc': { word: 'BOOOM !', fill: '#e8e0d0', melee: true },
 	'cri-de-rage': { word: 'RAAAAH !', fill: '#ff7a4a' },

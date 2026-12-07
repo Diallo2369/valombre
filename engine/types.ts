@@ -492,8 +492,10 @@ export interface HeroCombatState {
 	inspired?: number;
 	/** Provocation : dés de défense en plus jusqu'à son prochain tour. */
 	guard?: number;
-	/** Jauge de Revanche du guerrier (💢) : un point par ⭐ de défense ; une Revanche en dépense 5 au plus. */
+	/** Jauge de Revanche du guerrier (💢) : un point par ⭐ de défense ; une Revanche en dépense 3. */
 	grudge?: number;
+	/** Intervention : le guerrier prend à sa place les coups destinés à ce compagnon, jusqu'à son prochain tour. */
+	covering?: string;
 }
 
 export interface CombatState {
@@ -609,6 +611,8 @@ export type GameEvent =
 			afflict?: string;
 			/** Coup balayé : ce héros était collé à la créature, à côté de sa cible. */
 			cleave?: boolean;
+			/** Intervention : le coup visait ce compagnon, le guerrier (`heroId`) l'a pris à sa place. */
+			coverFor?: string;
 			/** Gros coup : le héros est assommé (ou endormi, par un sort). */
 			stunned?: boolean;
 			/** Un sort, pas un coup (son nom). */

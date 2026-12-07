@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BOARD, BOARD_H, BOARD_W, HEX_W, center, distance, hexKey, hexPoints, type Hex } from '@/engine/board';
 import { availableAbilities, canUse, cooldownLeft, moveOptions, passiveAbilities, targetsFor } from '@/engine/engine';
-import { ABILITIES, CLASSES, DIFFICULTY, STAT_LABEL, blocksOf, className, everyText, hitsOf, notesOf, type Ability, type AbilityId } from '@/engine/rules';
+import { ABILITIES, CLASSES, DIFFICULTY, GRUDGE_MAX, STAT_LABEL, blocksOf, className, everyText, hitsOf, notesOf, type Ability, type AbilityId } from '@/engine/rules';
 import type { Character, CombatDef, CombatState, GameEvent } from '@/engine/types';
 import type { MediaMap } from '@/lib/media-types';
 import { CombatTutorial } from './CombatTutorial';
@@ -33,7 +33,8 @@ interface Props {
 	/** URL de l'enregistrement d'une phrase du conteur (l'attaque des monstres), s'il existe. */
 	voiceFor: (text: string) => string | undefined;
 	voiceVolume: number;
-	onAbility: (id: AbilityId, targets?: string[]) => void;
+	/** `at` : la case visée (Intervention). */
+	onAbility: (id: AbilityId, targets?: string[], at?: Hex) => void;
 	onMove: (to: Hex) => void;
 	onWait: () => void;
 	/** Le tutoriel du premier combat est à faire (sur le compte) ; il est fini ou passé. */
@@ -86,6 +87,8 @@ type Beat =
 			bolt?: number;
 			boltFrom?: string;
 			boltKind?: 'arrow' | 'echo';
+			/** Soins de groupe : ces héros reprennent leurs PV à ce moment-là. */
+			healed?: string[];
 			/** 🎵 Chant de garde : ce compagnon reprend des PV quand le coup tombe. */
 			songTarget?: string;
 			songHeal?: number;
@@ -161,11 +164,12 @@ const GRUDGE_READY = ABILITIES.revanche.revenge ?? 3;
 
 function GrudgeGauge({ value, big = false }: { value: number; big?: boolean }) {
 	const ready = value >= GRUDGE_READY;
+	const full = value >= GRUDGE_MAX;
 	return (
-		<span className={`grudge-gauge${big ? ' grudge-gauge--big' : ''}${ready ? ' is-ready' : ''}`} role="img" aria-label={`Jauge de Revanche : ${value} 💢 sur ${GRUDGE_SHOWN}${ready ? ', Revanche prête' : ''}`}>
-			{big ? <span className="grudge-gauge__label">💢 {ready ? 'Revanche prête !' : `Revanche : encore ${GRUDGE_READY - value} ⭐`}</span> : '💢'}
+		<span className={`grudge-gauge${big ? ' grudge-gauge--big' : ''}${ready ? ' is-ready' : ''}${full ? ' is-full' : ''}`} role="img" aria-label={`Jauge de Revanche : ${value} 💢 sur ${GRUDGE_MAX}${full ? ', pleine' : ready ? ', Revanche prête' : ''}`}>
+			{big ? <span className="grudge-gauge__label">💢 {full ? 'Jauge pleine : Revanche !' : ready ? 'Revanche prête !' : `Revanche : encore ${GRUDGE_READY - value} ⭐`}</span> : '💢'}
 			<span className="grudge-gauge__pips">
-				{Array.from({ length: GRUDGE_SHOWN }, (_, i) => (
+				{Array.from({ length: GRUDGE_MAX }, (_, i) => (
 					<span key={i} className={`grudge-gauge__pip${i < value ? ' is-full' : ''}${ready && i < GRUDGE_READY ? ' is-next' : ''}${i === GRUDGE_READY - 1 ? ' is-mark' : ''}`} />
 				))}
 			</span>
@@ -210,8 +214,6 @@ const WINDUP = 160;
 const DICE_FADE = 180;
 /** Les textes restent plus longtemps à l'écran que leur durée de base (le roulement des dés, lui, ne change pas). */
 const PACE = 1.5;
-/** Cases de la jauge de Revanche (💢) sur la fiche du guerrier ; les 5 premières pleines partent à la prochaine Revanche. */
-const GRUDGE_SHOWN = 10;
 /** La défense part toute seule si personne ne lance les dés (ms). */
 const DEFEND_AUTO = 4500;
 
@@ -254,6 +256,12 @@ export function CombatPanel(props: Props) {
 	const finish = useRef<(() => void) | null>(null);
 	/** L'action du héros a touché (les bulles de dégâts et les cœurs qui tombent n'apparaissent qu'à l'impact). */
 	const [landed, setLanded] = useState(false);
+	/**
+	 * L'état du combat avant l'étape qui se joue : tant que le coup n'est pas parti, les jetons montrent celui-là
+	 * (pas de bouclier, de glace, de jauge… gagnés avant même d'avoir lancé les dés).
+	 */
+	const before = useRef(combat);
+	const look = landed ? combat : before.current;
 	const [shake, setShake] = useState(false);
 	/** Le jet automatique, affiché au-dessus du héros qui agit. */
 	const timers = useRef<number[]>([]);
@@ -358,6 +366,8 @@ export function CombatPanel(props: Props) {
 				acted = true;
 			} else if (e.kind === 'hit' || e.kind === 'miss' || (e.kind === 'support' && !e.targetIds) || e.kind === 'foe-status') {
 				if (e.kind === 'hit') pending[e.foeId] = (pending[e.foeId] ?? 0) + e.amount;
+				// Un soin : les PV ne remontent qu'une fois le coup parti (pas pendant les dés).
+				if (e.kind === 'support' && e.what === 'heal' && e.targetId) pending[e.targetId] = (pending[e.targetId] ?? 0) - (e.amount ?? 0);
 				if (!acted) beats.push({ kind: 'wait', ms: 500 });
 				acted = true;
 			} else if (e.kind === 'foe-charge') {
@@ -387,7 +397,8 @@ export function CombatPanel(props: Props) {
 				const stun = e.stunned ? (e.spell ? ` 💤 ${victim} s’endort !` : ` 💫 ${victim} est assommé·e !`) : '';
 				const rage = e.rage ? ` 🔥 ${victim} enrage : ${e.rage} face${e.rage > 1 ? 's' : ''} 💥 → ❤️ à sa prochaine attaque !` : '';
 				const song = e.songTarget && e.songHeal ? ` 🎵 ${nameOf(e.songTarget)} +${e.songHeal} PV !` : '';
-				const text = `${e.spell ? `${cap(e.spell)} touche ${victim} !` : `${cap(e.name)} ${e.cleave ? 'balaie aussi' : 'frappe'} ${victim} !`}${e.afflict ? ` 🔥 ${cap(e.afflict)} !` : ''}${stun}${rage}${song}`;
+				const cover = e.coverFor ? `🦸 ${victim} s’interpose devant ${nameOf(e.coverFor)} ! ` : '';
+				const text = `${cover}${e.spell ? `${cap(e.spell)} touche ${victim} !` : `${cap(e.name)} ${e.cleave ? 'balaie aussi' : 'frappe'} ${victim} !`}${e.afflict ? ` 🔥 ${cap(e.afflict)} !` : ''}${stun}${rage}${song}`;
 				if (rows.length) beats.push({ kind: 'dice', rows, roll: e.defense?.faces.length ? 'defense' : undefined, tone: 'foe', foeId: e.foeId, heroId: e.heroId, ms: diceMs(rows), text: e.spell ? `${cap(e.spell)} vise ${victim} !` : `${cap(e.name)} attaque ${victim} !` });
 				beats.push({ kind: 'say', tone: 'foe', foeId: e.foeId, heroId: e.heroId, amount: e.amount, spell: Boolean(e.spell), ms: 750 + (rage || song ? 500 : 0), text, ...(e.songTarget && e.songHeal ? { songTarget: e.songTarget, songHeal: e.songHeal } : {}) });
 			} else if (e.kind === 'riposte') {
@@ -407,8 +418,9 @@ export function CombatPanel(props: Props) {
 				beats.push({ kind: 'say', tone: 'hero', ms: 1000, text: `💤 ${nameOf(e.heroId)}, qui était KO, se relève avec 1 PV.` });
 			} else if (e.kind === 'support' && e.targetIds) {
 				const who = e.targetIds.length > 2 ? 'tout le groupe' : e.targetIds.map(nameOf).join(', ');
+				if (e.what === 'heal') for (const id of e.targetIds) pending[id] = (pending[id] ?? 0) - (e.amount ?? 1);
 				const what = e.what === 'purge' ? (e.targetIds.length > 1 ? 'sont libérés de leurs maux' : 'est libéré·e de ses maux') : e.what === 'guard' ? `lance ${e.amount ?? 1} dé de défense de plus jusqu’à son prochain tour` : e.what === 'shield' ? `reçoit un bouclier de ${e.amount ?? 1}` : `+${e.amount ?? 1} PV`;
-				beats.push({ kind: 'say', tone: 'hero', ms: 900, text: e.targetIds.length ? `${e.label ?? '✨'} : ${who} ${what}.` : `${e.label ?? '✨'} : personne n’avait de mal à chasser.` });
+				beats.push({ kind: 'say', tone: 'hero', ms: 900, ...(e.what === 'heal' ? { healed: e.targetIds } : {}), text: e.targetIds.length ? `${e.label ?? '✨'} : ${who} ${what}.` : `${e.label ?? '✨'} : personne n’avait de mal à chasser.` });
 			} else if (e.kind === 'proc') {
 				beats.push({ kind: 'say', tone: 'hero', foeId: e.foeId, ms: 800, text: `${e.icon} ${e.name.toUpperCase()} !` });
 			} else if (e.kind === 'aggro') {
@@ -443,6 +455,7 @@ export function CombatPanel(props: Props) {
 			setDmgLeft({});
 			setPosFrom({});
 			setLanded(true);
+			before.current = combat;
 			props.onSequenceEnd?.();
 		};
 		const later = (ms: number, fn: () => void) => timers.current.push(window.setTimeout(fn, ms));
@@ -480,6 +493,7 @@ export function CombatPanel(props: Props) {
 					setDmgLeft((d) => {
 						const next = { ...d };
 						for (const id of ev.foeIds) delete next[id];
+						if (ev.allyId) delete next[ev.allyId];
 						return next;
 					});
 				};
@@ -503,6 +517,14 @@ export function CombatPanel(props: Props) {
 				}
 			}
 			if (b.kind !== 'say') return;
+			if (b.healed) {
+				const ids = b.healed;
+				setDmgLeft((d) => {
+					const next = { ...d };
+					for (const id of ids) delete next[id];
+					return next;
+				});
+			}
 			if (b.alert) {
 				const id = b.alert;
 				setAlertId(id);
@@ -618,7 +640,9 @@ export function CombatPanel(props: Props) {
 	/** La phrase en haut du plateau : celle de l'étape, ou ce que les dés décident. */
 	const caption = say ?? dice;
 	const ability = selected ? availableAbilities(actor, combat).find((a) => a.id === selected) : undefined;
-	const targets = ability ? targetsFor(combat, party, actor, ability) : { foes: [], allies: [] };
+	const targets = ability ? targetsFor(combat, party, actor, ability) : { foes: [], allies: [], cells: [] };
+	/** Intervention : les cases où bondir. */
+	const coverSet = new Set(targets.cells.map(hexKey));
 	/** Salve : on choisit jusqu'à `maxTargets` créatures, puis on tire. */
 	const multi = ability?.target === 'foes';
 	const [picks, setPicks] = useState<string[]>([]);
@@ -677,16 +701,16 @@ export function CombatPanel(props: Props) {
 	};
 	const posOf = (id: string) => posFrom[id] ?? combat.pos[id];
 
-	const fire = (ab: Ability, ids?: string[]) => {
+	const fire = (ab: Ability, ids?: string[], at?: Hex) => {
 		setSelected(null);
 		setPicks([]);
-		props.onAbility(ab.id, ids);
+		props.onAbility(ab.id, ids, at);
 	};
 	const pickAbility = (ab: Ability) => {
 		// Une compétence qui vise attend toujours qu'on touche le jeton visé, même s'il n'y en a qu'un :
 		// on choisit qui on frappe (ou qui on aide), rien ne part tout seul. Salve : plusieurs cibles au choix.
 		setPicks([]);
-		if (ab.target === 'foe' || ab.target === 'ally' || ab.target === 'foes') setSelected(selected === ab.id ? null : ab.id);
+		if (ab.target === 'foe' || ab.target === 'ally' || ab.target === 'foes' || ab.target === 'cell') setSelected(selected === ab.id ? null : ab.id);
 		else fire(ab);
 	};
 
@@ -697,7 +721,7 @@ export function CombatPanel(props: Props) {
 	const abilities = availableAbilities(actor, combat);
 	const passives = passiveAbilities(shown);
 	const passive = passives.find((a) => a.id === passiveId);
-	const hs = combat.heroes[shown.id];
+	const hs = look.heroes[shown.id];
 	const cls = CLASSES[shown.classId];
 	/** La compétence dont on lit la bulle : survolée, sinon celle qu'on vise. */
 	const [hoverId, setHoverId] = useState<AbilityId | null>(null);
@@ -710,7 +734,9 @@ export function CombatPanel(props: Props) {
 		: phase !== 'hero'
 			? 'Les monstres jouent…'
 			: ability
-				? ability.target === 'ally'
+				? ability.target === 'cell'
+					? `${ability.icon} ${ability.name} : touche la case où bondir, à côté du compagnon à défendre.`
+					: ability.target === 'ally'
 					? `${ability.icon} ${ability.name} : touche le compagnon à aider (il brille).`
 					: ability.target === 'foes'
 						? `${ability.icon} ${ability.name} : touche jusqu’à ${maxPicks} créature${maxPicks > 1 ? 's' : ''} (${picks.length}/${maxPicks}).`
@@ -811,18 +837,19 @@ export function CombatPanel(props: Props) {
 									const h = { c, r };
 									const k = hexKey(h);
 									const canMove = moveSet.has(k);
+									const cover = coverSet.has(k);
 									const zone = r <= 1 ? ' is-foe-zone' : r >= BOARD.rows - 2 ? ' is-hero-zone' : '';
 									return (
 										<polygon
 											key={k}
 											points={hexPoints(h)}
-											className={`hex${zone}${canMove ? ' is-move' : ''}${drag?.over === k ? ' is-drop' : ''}${danger.has(k) ? ' is-danger' : ''}`}
+											className={`hex${zone}${canMove ? ' is-move' : ''}${cover ? ' is-move is-cover' : ''}${drag?.over === k ? ' is-drop' : ''}${danger.has(k) ? ' is-danger' : ''}`}
 											data-hex={k}
-											onClick={canMove ? () => moveTo(h) : undefined}
-											onKeyDown={canMove ? (e) => (e.key === 'Enter' || e.key === ' ') && moveTo(h) : undefined}
-											tabIndex={canMove ? 0 : undefined}
-											role={canMove ? 'button' : undefined}
-											aria-label={canMove ? `Aller sur cette case (${distance(combat.pos[actor.id], h)} case${distance(combat.pos[actor.id], h) > 1 ? 's' : ''})` : undefined}
+											onClick={canMove ? () => moveTo(h) : cover && ability ? () => fire(ability, undefined, h) : undefined}
+											onKeyDown={canMove ? (e) => (e.key === 'Enter' || e.key === ' ') && moveTo(h) : cover && ability ? (e) => (e.key === 'Enter' || e.key === ' ') && fire(ability, undefined, h) : undefined}
+											tabIndex={canMove || cover ? 0 : undefined}
+											role={canMove || cover ? 'button' : undefined}
+											aria-label={canMove ? `Aller sur cette case (${distance(combat.pos[actor.id], h)} case${distance(combat.pos[actor.id], h) > 1 ? 's' : ''})` : cover ? 'Bondir ici pour défendre le compagnon' : undefined}
 										/>
 									);
 								}),
@@ -836,6 +863,8 @@ export function CombatPanel(props: Props) {
 							const picked = picks.includes(f.id);
 							const acting = caption?.foeId === f.id;
 							const hp = f.hp + (dmgLeft[f.id] ?? 0);
+							// Ses états (glace, poison…) : ceux d'avant le coup, tant qu'il n'est pas parti.
+							const fs = look.foes.find((x) => x.id === f.id) ?? f;
 							return (
 								<button
 									key={`${f.id}-${hit ? seq : 0}`}
@@ -850,7 +879,7 @@ export function CombatPanel(props: Props) {
 								>
 									<MediaView className="token__img" media={media} image={f.image} alt="" placeholder={f.name.replace(/^(le|la|les|l’)\s*/i, '')} />
 									{/* Pris au piège, sonné, fou, empoisonné : ça reste dessiné sur le jeton, avec les tours restants. */}
-									<TokenStatus stun={hp > 0 && f.stunned ? f.stunKind : undefined} turns={f.stunned} poison={hp > 0 ? f.poison : 0} resist={hp > 0 ? f.resist : 0} taunt={hp > 0 && Boolean(f.taunt)} />
+									<TokenStatus stun={hp > 0 && fs.stunned ? fs.stunKind : undefined} turns={fs.stunned} poison={hp > 0 ? fs.poison : 0} resist={hp > 0 ? fs.resist : 0} taunt={hp > 0 && Boolean(fs.taunt)} />
 									<span className="token__icons" aria-hidden="true">
 										{f.charging && f.spell ? f.spell.icon : ''}
 									</span>
@@ -872,7 +901,7 @@ export function CombatPanel(props: Props) {
 						})}
 
 						{party.map((c) => {
-							const st = combat.heroes[c.id];
+							const st = look.heroes[c.id];
 							const pv = c.pv + (dmgLeft[c.id] ?? 0);
 							const chex = hexKey(combat.pos[c.id]);
 							const targetable = targets.allies.some((a) => a.id === c.id);
@@ -1109,7 +1138,7 @@ export function CombatPanel(props: Props) {
 							</span>
 						</span>
 					</p>
-					{CLASSES[actor.classId].abilities.some((id) => ABILITIES[id].revenge) ? <GrudgeGauge value={combat.heroes[actor.id]?.grudge ?? 0} big /> : null}
+					{CLASSES[actor.classId].abilities.some((id) => ABILITIES[id].revenge) ? <GrudgeGauge value={look.heroes[actor.id]?.grudge ?? 0} big /> : null}
 				</div>
 				{info || extra ? (
 					<div className="hud-skills__info">

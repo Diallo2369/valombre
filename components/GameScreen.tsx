@@ -20,6 +20,7 @@ import {
 	visibleLines,
 } from '@/engine/engine';
 import { DIFFICULTY, STAT_LABEL, evaluateRoll, rollD6, type AbilityId, type RollResult } from '@/engine/rules';
+import type { Hex } from '@/engine/board';
 import type { Campaign, Character, CombatDef, CombatState, Game, GameEvent, StepResult } from '@/engine/types';
 import { AudioDirector } from '@/lib/audio';
 import { mediaVariants, type MediaMap } from '@/lib/media-types';
@@ -436,9 +437,9 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 
 	/* ---------------- Combat ---------------- */
 	/** Une action de combat, sa cible déjà choisie sur le plateau : les dés roulent dans le moteur, l'écran les montre. */
-	const useAbility = (id: AbilityId, targets?: string[]) => {
+	const useAbility = (id: AbilityId, targets?: string[], at?: Hex) => {
 		if (!actor || !combatDef) return;
-		apply(combatTurn(campaign, game, { kind: 'ability', ability: id, targets }));
+		apply(combatTurn(campaign, game, { kind: 'ability', ability: id, targets, at }));
 	};
 
 

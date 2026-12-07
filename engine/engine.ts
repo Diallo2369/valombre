@@ -1,5 +1,5 @@
 import { BOARD, approach, distance, hexKey, neighbors, reachable, sameHex, startPositions, type Hex } from './board';
-import { ABILITIES, CLASSES, ENEMY_INITIATIVE, STAT_LABEL, blocksOf, countFace, evaluateRoll, hitsOf, initiativeOf, levelFromXp, notesOf, rollD6, rollDice, type Ability, type AbilityId, type RollResult } from './rules';
+import { ABILITIES, CLASSES, ENEMY_INITIATIVE, GRUDGE_MAX, STAT_LABEL, blocksOf, countFace, evaluateRoll, hitsOf, initiativeOf, levelFromXp, notesOf, rollD6, rollDice, type Ability, type AbilityId, type RollResult } from './rules';
 import { voiceHash } from './voices';
 import type {
 	Affliction,
@@ -770,7 +770,6 @@ function computeIntents(game: Game, combat: CombatState): Intent[] {
 }
 
 /** La jauge de Revanche du guerrier (💢) : elle garde jusqu'à ce nombre de points. */
-const GRUDGE_MAX = 10;
 
 /** Le tour des monstres : le poison les ronge, puis chacune agit. */
 function enemyTurn(game: Game, def: CombatDef, events: GameEvent[]): 'done' | 'victory' {
@@ -919,8 +918,11 @@ interface Blow {
  * Puis les faces spéciales du héros : ⭐ nourrit la Revanche du guerrier (💢), 🏹 renvoie une flèche (même de loin),
  * 🔥 donne au Cœur-sauvage des dés qui soignent à sa prochaine attaque, 🎵 soigne le compagnon le plus blessé.
  */
-function foeAttack(game: Game, foe: FoeState, victim: Character, events: GameEvent[], o: Blow = {}) {
+function foeAttack(game: Game, foe: FoeState, target: Character, events: GameEvent[], o: Blow = {}) {
 	const combat = game.state.combat!;
+	// Intervention : le guerrier collé à sa cible (et debout) prend le coup à sa place.
+	const guardian = game.party.find((c) => c.pv > 0 && combat.heroes[c.id]?.covering === target.id && !combat.heroes[c.id]?.stunned && distance(combat.pos[c.id], combat.pos[target.id]) <= 1);
+	const victim = guardian ?? target;
 	const cls = CLASSES[victim.classId];
 	const hs = heroState(combat, victim.id);
 	const attack = rollDice('monstre-att', o.dice ?? foe.dice + (foe.rallied ?? 0));
@@ -970,6 +972,7 @@ function foeAttack(game: Game, foe: FoeState, victim: Character, events: GameEve
 		defense,
 		...(afflict ? { afflict } : {}),
 		...(o.cleave ? { cleave: true } : {}),
+		...(guardian ? { coverFor: target.id } : {}),
 		...(stunned ? { stunned } : {}),
 		...(o.spell ? { spell: o.spell } : {}),
 		...(flames ? { rage: hs.rage } : {}),
@@ -1020,8 +1023,9 @@ function advanceCombat(game: Game, def: CombatDef, events: GameEvent[]): 'hero' 
 		const hero = game.party[idx];
 		if (!hero || hero.pv <= 0) continue;
 		const hs = combat.heroes[id];
-		// Sa garde (Provocation) tombe quand son tour revient.
+		// Sa garde (Provocation, Intervention) tombe quand son tour revient.
 		if (hs?.guard) delete hs.guard;
+		if (hs?.covering) delete hs.covering;
 		if (hs?.stunned) {
 			delete hs.stunned;
 			events.push({ kind: 'hero-skip', heroId: id });
@@ -1057,7 +1061,7 @@ function advanceCombat(game: Game, def: CombatDef, events: GameEvent[]): 'hero' 
 
 export type CombatAction =
 	| { kind: 'move'; to: Hex }
-	| { kind: 'ability'; ability: AbilityId; targets?: string[] }
+	| { kind: 'ability'; ability: AbilityId; targets?: string[]; at?: Hex }
 	| { kind: 'wait' }
 	| { kind: 'resolve' }
 	| { kind: 'talk'; roll: RollResult; rerollBy?: string }
@@ -1091,12 +1095,33 @@ export function passiveAbilities(hero: Character): Ability[] {
 }
 
 /** Ce qu'une action peut viser depuis la case du héros (créatures et compagnons à portée). */
-export function targetsFor(combat: CombatState, party: Character[], hero: Character, ab: Ability): { foes: FoeState[]; allies: Character[] } {
+export function targetsFor(combat: CombatState, party: Character[], hero: Character, ab: Ability): { foes: FoeState[]; allies: Character[]; cells: Hex[] } {
 	const here = combat.pos[hero.id];
 	const range = ab.range ?? Infinity;
 	const foes = ['foe', 'foes', 'all'].includes(ab.target) ? livingFoes(combat).filter((f) => distance(here, combat.pos[f.id]) <= range) : [];
 	const allies = ab.target === 'ally' ? (ab.revive ? party : activeHeroes(party)).filter((c) => (c.id === hero.id ? Boolean(ab.self) : distance(here, combat.pos[c.id]) <= range)) : [];
-	return { foes: foes.sort((a, b) => distance(here, combat.pos[a.id]) - distance(here, combat.pos[b.id])), allies };
+	return { foes: foes.sort((a, b) => distance(here, combat.pos[a.id]) - distance(here, combat.pos[b.id])), allies, cells: ab.target === 'cell' ? coverCells(combat, party, hero, range) : [] };
+}
+
+/** Intervention : les cases libres, à portée, collées à un compagnon debout. */
+function coverCells(combat: CombatState, party: Character[], hero: Character, range: number): Hex[] {
+	const taken = occupied(combat, hero.id);
+	const friends = activeHeroes(party).filter((c) => c.id !== hero.id);
+	const cells: Hex[] = [];
+	for (let r = 0; r < BOARD.rows; r += 1)
+		for (let c = 0; c < BOARD.cols; c += 1) {
+			const h = { c, r };
+			if (taken.has(hexKey(h)) || distance(combat.pos[hero.id], h) > range) continue;
+			if (friends.some((f) => distance(combat.pos[f.id], h) <= 1)) cells.push(h);
+		}
+	return cells;
+}
+
+/** Le compagnon que le guerrier vient défendre depuis cette case : le plus mal en point de ceux qui y sont collés. */
+function wardAt(combat: CombatState, party: Character[], hero: Character, at: Hex): Character | undefined {
+	return activeHeroes(party)
+		.filter((c) => c.id !== hero.id && distance(combat.pos[c.id], at) <= 1)
+		.sort((a, b) => a.pv / a.pvMax - b.pv / b.pvMax)[0];
 }
 
 /** Une action peut-elle être lancée maintenant (quelqu'un à portée) ? */
@@ -1104,11 +1129,11 @@ export function canUse(combat: CombatState, party: Character[], hero: Character,
 	// Exécution : seule la Double attaque peut repartir.
 	if (combat.frenzy?.heroId === hero.id) return ab.id === combat.frenzy.ability && targetsFor(combat, party, hero, ab).foes.length > 0;
 	if (cooldownLeft(combat, hero, ab)) return false;
-	// La Revanche ne se montre que jauge prête (à la place du Coup de bouclier) ; le Balayage coûte 1 💢.
+	// La Revanche ne se montre que jauge prête (3 💢), à la place du Coup de bouclier.
 	if (!availableAbilities(hero, combat).includes(ab) || !affords(combat, hero, ab)) return false;
 	if (ab.target === 'party' || ab.target === 'none') return true;
 	const t = targetsFor(combat, party, hero, ab);
-	return ab.target === 'ally' ? t.allies.length > 0 : t.foes.length > 0;
+	return ab.target === 'ally' ? t.allies.length > 0 : ab.target === 'cell' ? t.cells.length > 0 : t.foes.length > 0;
 }
 
 /** Cases où le héros peut aller ce tour-ci. */
@@ -1158,6 +1183,10 @@ function resolveAbility(work: Game, hero: Character, ab: Ability, action: Extrac
 	} else if (ab.target === 'all') foes = inRange.foes;
 	if (['foe', 'foes', 'all'].includes(ab.target) && !foes.length) throw new Error('Personne à portée');
 	const ally = ab.target === 'ally' ? inRange.allies.find((c) => c.id === action.targets?.[0]) : undefined;
+	// Intervention : la case choisie, et le compagnon qu'il vient y défendre.
+	const cell = ab.target === 'cell' ? inRange.cells.find((h) => action.at && sameHex(h, action.at)) : undefined;
+	if (ab.target === 'cell' && !cell) throw new Error('Case hors de portée');
+	const ward = cell ? wardAt(combat, work.party, hero, cell) : undefined;
 	if (ab.target === 'ally' && !ally) throw new Error('Compagnon hors de portée');
 
 	if (cooldownLeft(combat, hero, ab)) throw new Error('Compétence pas encore prête');
@@ -1176,7 +1205,7 @@ function resolveAbility(work: Game, hero: Character, ab: Ability, action: Extrac
 		const lines: string[] = [];
 		// Chanson de bravoure : des dés en plus, sur chaque cible de cette attaque.
 		const mine = heroState(combat, hero.id);
-		// Revanche, Balayage : ils dépensent leurs 💢 (le reste de la jauge attend).
+		// Revanche : elle dépense ses 💢 (le reste de la jauge attend la suivante).
 		const grudge = ab.revenge ? Math.min(ab.revenge, mine.grudge ?? 0) : 0;
 		const boost = mine.inspired ?? 0;
 		if (grudge) mine.grudge! -= grudge;
@@ -1186,11 +1215,22 @@ function resolveAbility(work: Game, hero: Character, ab: Ability, action: Extrac
 		delete mine.rage;
 		delete mine.inspired;
 		if (ab.replaces && grudge) events.push({ kind: 'proc', heroId: hero.id, name: 'Revanche', icon: '💢', foeId: foes[0].id });
+		// Balayage (Revanche) : le coup emporte aussi les créatures collées au héros, avec moins de dés.
+		const here = combat.pos[hero.id];
+		const swept = new Set(
+			ab.sweep
+				? livingFoes(combat)
+						.filter((f) => !foes.includes(f) && distance(here, combat.pos[f.id]) <= 1)
+						.sort((a, b) => a.hp - b.hp)
+						.slice(0, ab.sweep.targets)
+				: [],
+		);
+		foes = [...foes, ...swept];
 		for (const foe of foes) {
 			// Une créature immobilisée (sonnée, gelée, folle) : la Flèche du rôdeur la crible. Tous ses dés doublent,
 			// ceux de la Chanson du barde compris, et tout touche (elle ne pare rien).
 			const sure = ab.id === 'tir' && foe.stunned !== undefined;
-			const n = ((ab.dice ?? 0) + boost) * (sure ? 2 : 1);
+			const n = swept.has(foe) ? ab.sweep!.dice : ((ab.dice ?? 0) + boost) * (sure ? 2 : 1);
 			const attack = rollDice(cls.attackDie, n, sure);
 			if (thirst) attack.faces = attack.faces.map((f) => (f === 'hit' && Math.random() < thirst / 3 ? 'heart' : f));
 			// Un sort passe à travers les parades, mais la créature y résiste (🔮).
@@ -1307,6 +1347,18 @@ function resolveAbility(work: Game, hero: Character, ab: Ability, action: Extrac
 			for (const f of livingFoes(combat)) addThreat(f, hero, amount / 2);
 		}
 	}
+	/* ---- Intervention : il bondit à côté du compagnon, le couvre d'un bouclier et prendra ses coups ---- */
+	if (cell && ward) {
+		combat.pos[hero.id] = cell;
+		heroState(combat, hero.id).covering = ward.id;
+		const ws = heroState(combat, ward.id);
+		const amount = ab.base ?? 0;
+		ws.shield = (ws.shield ?? 0) + amount;
+		success = true;
+		for (const f of livingFoes(combat)) addThreat(f, hero, 1);
+		after.push({ kind: 'support', heroId: hero.id, what: 'shield', targetId: ward.id, amount });
+		log(work.state, 'combat', `${hero.name} bondit au secours de ${ward.name} : bouclier de ${amount}, et c’est ${hero.name} qui prendra ses coups.`);
+	}
 	/* ---- Chant de pureté : les maux s'envolent, les endormis se réveillent ---- */
 	if (ab.purge) {
 		const here = combat.pos[hero.id];
@@ -1332,7 +1384,7 @@ function resolveAbility(work: Game, hero: Character, ab: Ability, action: Extrac
 		log(work.state, 'combat', `${hero.name} chante la ${ab.name} pour ${ally.name} : +${ab.inspire} dés à sa prochaine attaque.`);
 	}
 
-	events.push({ kind: 'ability', heroId: hero.id, ability: ab.id, foeIds: foes.map((f) => f.id), ...(ally ? { allyId: ally.id } : {}), success, ...(rolls.length ? { rolls } : {}) });
+	events.push({ kind: 'ability', heroId: hero.id, ability: ab.id, foeIds: foes.map((f) => f.id), ...(ally || ward ? { allyId: (ally ?? ward)!.id } : {}), success, ...(rolls.length ? { rolls } : {}) });
 	if (!success) events.push({ kind: 'miss', heroId: hero.id });
 	events.push(...after);
 }
