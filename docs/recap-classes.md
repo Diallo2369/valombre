@@ -60,8 +60,8 @@ spéciale de défense) pare un 💀. Ce qui passe retire d'abord le bouclier du 
 - Chaque ✨ fait apparaître un dé bonus, coloré et lumineux.
 - **Un dé bonus ne peut pas en faire apparaître un autre.**
 
-**Les créatures immobilisées.** Le **Rôdeur** tire sur une créature sonnée, gelée ou folle : **dés
-doublés, et tout touche**. Le Guerrier (⭐ assommante) et le Mage (Rune de folie) les lui préparent.
+**Les créatures immobilisées.** La **Flèche** du Rôdeur sur une créature sonnée, gelée ou folle :
+**dés doublés, ceux de la Chanson du barde compris, et tout touche**. Le Guerrier (⭐ assommante) et le Mage (Rune de folie) les lui préparent.
 
 **Les délais.** « 1 tour sur N » : la compétence attend N tours avant de resservir.
 
@@ -106,15 +106,16 @@ Il fait le plus de dégâts, mais n'a presque pas de défense et prend vite l'ag
 - Sa menace est ×1,7.
 
 ### Rôdeur·se — de loin, avec ses pièges
-- **Flèche** : 3 dés, portée 5.
+- **Flèche** : 4 dés, portée 5, une cible : son coup le plus fort.
 - **Salve** : 2 dés sur chacune de 3 créatures au choix, 1 tour sur 2.
 - **Piège glacé** : 2 dés, portée 4, 1 tour sur 3. La glace se referme **à tous les coups** : la
   créature reste 2 tours dans un bloc de glace.
 - **Pointes empoisonnées** (passif) : chaque 🧪 en attaque touche **et** empoisonne la créature, qui
   perd 1 PV à chacun de ses 2 prochains tours (bulles vertes sur le jeton).
 - **Riposte à l'arc** (passif) : chaque 🏹 en défense pare **et** tire une flèche sur l'attaquant.
-- **Sur une créature immobilisée** (sonnée, gelée, folle), toutes ses attaques lancent **deux fois
-  plus de dés, et tout touche** : il la crible de flèches.
+- **Sur une créature immobilisée** (sonnée, gelée, folle), la Flèche lance **deux fois plus de dés,
+  bonus de la Chanson compris, et tout touche** : il la crible. (4 + 2 de Chanson) × 2 = 12 dés.
+  La Salve, elle, ne double pas : arroser la mêlée ou exécuter une cible, il faut choisir.
 
 ### Mage — les runes
 - **Projectiles runiques** : **1 dégât garanti** + 2 dés, une cible, portée 4.

@@ -309,8 +309,8 @@ export const ABILITIES: Record<AbilityId, Ability> = {
 		name: 'Flèche',
 		icon: '🏹',
 		target: 'foe',
-		dice: 3,
-		text: '3 dés, de loin. Sur une créature prise au piège : 6 dés, et tout touche !',
+		dice: 4,
+		text: '4 dés, de loin. Sur une créature immobilisée (gelée, sonnée, folle) : tous tes dés doublent, même ceux de la Chanson du barde, et tout touche !',
 	}),
 	salve: A({
 		id: 'salve',

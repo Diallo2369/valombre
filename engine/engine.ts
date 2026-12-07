@@ -1176,9 +1176,10 @@ function resolveAbility(work: Game, hero: Character, ab: Ability, action: Extrac
 		delete mine.inspired;
 		if (grudge) events.push({ kind: 'proc', heroId: hero.id, name: `Revanche : ${grudge} dé${grudge > 1 ? 's' : ''}`, icon: '💢', foeId: foes[0].id });
 		for (const foe of foes) {
-			// Une créature immobilisée (sonnée, gelée, folle) : le rôdeur la crible, ses dés doublent et tout touche (elle ne pare rien).
-			const sure = cls.id === 'rodeur' && foe.stunned !== undefined;
-			const n = (ab.dice ?? 0) * (sure ? 2 : 1) + boost;
+			// Une créature immobilisée (sonnée, gelée, folle) : la Flèche du rôdeur la crible. Tous ses dés doublent,
+			// ceux de la Chanson du barde compris, et tout touche (elle ne pare rien).
+			const sure = ab.id === 'tir' && foe.stunned !== undefined;
+			const n = ((ab.dice ?? 0) + boost) * (sure ? 2 : 1);
 			const attack = rollDice(cls.attackDie, n, sure);
 			if (thirst) attack.faces = attack.faces.map((f) => (f === 'hit' && Math.random() < thirst / 3 ? 'heart' : f));
 			// Un sort passe à travers les parades, mais la créature y résiste (🔮).
