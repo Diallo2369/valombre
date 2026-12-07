@@ -123,7 +123,7 @@ export function CombatTutorial(props: Props) {
 		},
 		monstres: {
 			title: 'Le tour des monstres',
-			body: `Les monstres attaquent celui qui les énerve le plus : celui qui leur fait mal, qui soigne ou qui les entrave. Ils lancent leurs dés 💀, et le héros visé lance ses dés de défense : chaque 🛡️ pare un coup. Le guerrier en lance 4, et chaque ⭐ renvoie le coup ! Certains monstres préparent un sort : on le voit venir un tour à l’avance${spellComing ? ' (comme maintenant !)' : ''}, et on peut l’immobiliser ou s’écarter de la zone rouge.`,
+			body: `Les monstres attaquent celui qui les énerve le plus : celui qui leur fait mal, qui soigne ou qui les entrave. Ils lancent leurs dés 💀, et le héros visé lance lui-même ses dés de défense : chaque 🛡️ pare un coup. Chaque héros a sa face spéciale : ⭐ le guerrier renvoie le coup, 🏹 le rôdeur décoche une flèche, 🔥 le Cœur-sauvage enrage, ✨ le mage gagne un dé, 🎵 le barde soigne un compagnon ! Certains monstres préparent un sort : on le voit venir un tour à l’avance${spellComing ? ' (comme maintenant !)' : ''}, et on peut l’immobiliser ou s’écarter de la zone rouge.`,
 			next: 'Suivant',
 		},
 		fin: {

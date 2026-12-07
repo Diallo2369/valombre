@@ -625,6 +625,7 @@ function foesOf(def: CombatDef, party: Character[]): FoeState[] {
 		const afflict = f.afflict ?? def.enemy.afflict;
 		const spell = f.spell ?? (!band ? def.enemy.spell : undefined);
 		const hp = Math.max(4, Math.round(f.hearts * hpMul * (band ? HP_BAND : HP_SOLO)));
+		const resist = f.resist ?? def.enemy.resist ?? (def.enemy.difficulty === 'difficile' ? 1 : 0);
 		return {
 			id: `f${i + 1}`,
 			name: f.name,
@@ -642,6 +643,7 @@ function foesOf(def: CombatDef, party: Character[]): FoeState[] {
 			...((f.stun ?? (!band ? def.enemy.stun : undefined)) ? { stun: f.stun ?? def.enemy.stun } : {}),
 			...(spell ? { spell, ...(spell.kind === 'bolt' || spell.kind === 'blast' ? { spellDice: dice(spell.damage ?? 1) } : {}) } : {}),
 			...(afflict ? { afflict } : {}),
+			...(resist ? { resist } : {}),
 		};
 	});
 }
@@ -749,6 +751,12 @@ function computeIntents(game: Game, combat: CombatState): Intent[] {
 			out.push({ foeId: foe.id, heroId: foe.charging.heroId ?? '', why: 'spell' });
 			continue;
 		}
+		// Provocation : elle n'a d'yeux que pour lui.
+		const taunter = foe.taunt ? active.find((c) => c.id === foe.taunt) : undefined;
+		if (taunter) {
+			out.push({ foeId: foe.id, heroId: taunter.id, why: 'threat' });
+			continue;
+		}
 		const reach = active.filter((c) => distance(at, combat.pos[c.id]) <= foe.move + foe.range);
 		const angry = (list: Character[]) => list.filter((c) => threatOf(foe, c.id) > 0).sort((a, b) => threatOf(foe, b.id) - threatOf(foe, a.id) || distance(at, combat.pos[a.id]) - distance(at, combat.pos[b.id]))[0];
 		const top = angry(reach) ?? angry(active);
@@ -761,18 +769,18 @@ function computeIntents(game: Game, combat: CombatState): Intent[] {
 	return out;
 }
 
-/** Le tour des monstres : le saignement les ronge, puis chacune agit. */
+/** Le tour des monstres : le poison les ronge, puis chacune agit. */
 function enemyTurn(game: Game, def: CombatDef, events: GameEvent[]): 'done' | 'victory' {
 	const combat = game.state.combat!;
 	events.push({ kind: 'enemy-turn', name: def.enemy.name, attack: def.enemy.attack ?? `${capitalize(def.enemy.name)} attaque !` });
 	for (const foe of livingFoes(combat)) {
-		if (!foe.bleed) continue;
+		if (!foe.poison) continue;
 		const amount = Math.min(1, foe.hp);
 		foe.hp -= amount;
-		foe.bleed -= 1;
-		if (!foe.bleed) delete foe.bleed;
-		events.push({ kind: 'foe-bleed', foeId: foe.id, name: foe.name, amount, dead: foe.hp <= 0 });
-		log(game.state, 'combat', `${capitalize(foe.name)} saigne : −1 PV${foe.hp <= 0 ? ', elle s’effondre !' : '.'}`);
+		foe.poison -= 1;
+		if (!foe.poison) delete foe.poison;
+		events.push({ kind: 'foe-poison', foeId: foe.id, name: foe.name, amount, dead: foe.hp <= 0 });
+		log(game.state, 'combat', `Le poison ronge ${foe.name} : −1 PV${foe.hp <= 0 ? ', elle s’effondre !' : '.'}`);
 	}
 	if (!livingFoes(combat).length) return 'victory';
 	resolveEnemies(game, events);
@@ -836,6 +844,8 @@ function resolveEnemies(game: Game, events: GameEvent[]) {
 	const combat = game.state.combat!;
 	combat.intents = computeIntents(game, combat);
 	for (const foe of livingFoes(combat)) {
+		// La provocation ne dure qu'un tour (son intention est déjà choisie).
+		delete foe.taunt;
 		if (foe.stunned) {
 			const reason = foe.stunKind ?? 'assomme';
 			foe.stunned -= 1;
@@ -902,17 +912,18 @@ interface Blow {
 
 /**
  * Une créature frappe (ou son sort touche) : elle lance ses dés 💀, le héros lance ses dés de défense.
- * Chaque 🛡️ (ou ⭐) pare un 💀 ; ce qui passe, le bouclier l'encaisse d'abord, puis les PV.
- * Œil pour œil : chaque ⭐ du guerrier renvoie 1 dégât à la créature qui le frappe au contact.
+ * Chaque 🛡️ (ou face spéciale de défense, sauf 🔥) pare un 💀 ; ce qui passe, le bouclier l'encaisse d'abord, puis les PV.
+ * Puis les faces spéciales du héros : ⭐ Œil pour œil (au contact) et 🏹 (de loin aussi) renvoient 1 dégât,
+ * 🔥 met le Cœur-sauvage en rage, 🎵 soigne le compagnon le plus blessé.
  */
 function foeAttack(game: Game, foe: FoeState, victim: Character, events: GameEvent[], o: Blow = {}) {
 	const combat = game.state.combat!;
 	const cls = CLASSES[victim.classId];
+	const hs = heroState(combat, victim.id);
 	const attack = rollDice('monstre-att', o.dice ?? foe.dice + (foe.rallied ?? 0));
-	const defense = rollDice(cls.defenseDie, cls.defense);
+	const defense = rollDice(cls.defenseDie, cls.defense + (hs.guard ?? 0));
 	// Plafonné : personne n'est mis KO d'un seul coup.
 	let blow = Math.min(foe.maxHit ?? Infinity, Math.max(0, hitsOf(attack) - blocksOf(defense)));
-	const hs = heroState(combat, victim.id);
 	const shielded = Math.min(hs.shield ?? 0, blow);
 	blow -= shielded;
 	if (hs.shield) {
@@ -930,6 +941,18 @@ function foeAttack(game: Game, foe: FoeState, victim: Character, events: GameEve
 		hs.afflict = { ...mal };
 		afflict = mal.name;
 	}
+	// 🔥 Rage : chaque flamme, un dé de plus à sa prochaine attaque.
+	const flames = countFace(defense, 'rage');
+	if (flames) hs.rage = Math.min(3, (hs.rage ?? 0) + flames);
+	// 🎵 Chant de garde : le compagnon le plus blessé reprend des PV.
+	const notes = countFace(defense, 'note');
+	const wounded = notes
+		? activeHeroes(game.party)
+				.filter((c) => c.pv < c.pvMax)
+				.sort((a, b) => a.pv / a.pvMax - b.pv / b.pvMax)[0]
+		: undefined;
+	const songHeal = wounded ? Math.min(notes, wounded.pvMax - wounded.pv) : 0;
+	if (wounded) wounded.pv += songHeal;
 	events.push({
 		kind: 'foe-attack',
 		foeId: foe.id,
@@ -943,6 +966,8 @@ function foeAttack(game: Game, foe: FoeState, victim: Character, events: GameEve
 		...(o.cleave ? { cleave: true } : {}),
 		...(stunned ? { stunned } : {}),
 		...(o.spell ? { spell: o.spell } : {}),
+		...(flames ? { rage: hs.rage } : {}),
+		...(wounded && songHeal ? { songTarget: wounded.id, songHeal } : {}),
 	});
 	const skulls = hitsOf(attack);
 	const parts = [
@@ -951,18 +976,24 @@ function foeAttack(game: Game, foe: FoeState, victim: Character, events: GameEve
 		amount ? `${victim.name} perd ${amount} PV.` : !shielded ? `${victim.name} ne perd rien.` : '',
 		afflict ? `${victim.name} souffre de ${afflict}.` : '',
 		stunned ? `${victim.name} est assommé·e et passera son tour.` : '',
+		flames ? `${victim.name} enrage (+${hs.rage} dé${hs.rage! > 1 ? 's' : ''} à sa prochaine attaque).` : '',
+		wounded && songHeal ? `Chant de garde : ${wounded.name} +${songHeal} PV.` : '',
 	].filter(Boolean);
 	const verb = o.spell ? `touche avec ${o.spell}` : o.cleave ? 'balaie aussi' : 'frappe';
 	log(game.state, 'combat', `${capitalize(foe.name)} ${verb} ${victim.name} : ${parts.join(' ')}`);
 	if (victim.pv === 0) log(game.state, 'combat', `${victim.name} tombe, ${epuise(victim)} !`);
-	// Œil pour œil : un coup au contact revient à l'envoyeur, une fois par ⭐.
-	const stars = countFace(defense, 'star');
-	if (stars && !o.spell && foe.hp > 0 && distance(combat.pos[foe.id], combat.pos[victim.id]) <= 1) {
-		const hurt = Math.min(stars, foe.hp);
+	// Œil pour œil : un coup au contact revient à l'envoyeur, une fois par ⭐ ; une flèche par 🏹, même de loin.
+	if (o.spell) return;
+	const close = distance(combat.pos[foe.id], combat.pos[victim.id]) <= 1;
+	for (const face of ['star', 'arrow'] as const) {
+		const n = face === 'star' && !close ? 0 : countFace(defense, face);
+		if (!n || foe.hp <= 0) continue;
+		const hurt = Math.min(n, foe.hp);
 		foe.hp -= hurt;
 		addThreat(foe, victim, hurt);
-		events.push({ kind: 'riposte', heroId: victim.id, foeId: foe.id, name: foe.name, amount: hurt, dead: foe.hp <= 0 });
-		log(game.state, 'combat', `Œil pour œil : ${victim.name} renvoie ${plural(hurt, 'coup')}, ${foe.name} −${hurt} PV${foe.hp <= 0 ? ' (vaincue !)' : '.'}`);
+		events.push({ kind: 'riposte', heroId: victim.id, foeId: foe.id, name: foe.name, amount: hurt, dead: foe.hp <= 0, face });
+		const who = face === 'star' ? `Œil pour œil : ${victim.name} renvoie ${plural(hurt, 'coup')}` : `${victim.name} décoche ${hurt > 1 ? `${hurt} flèches` : 'une flèche'}`;
+		log(game.state, 'combat', `${who}, ${foe.name} −${hurt} PV${foe.hp <= 0 ? ' (vaincue !)' : '.'}`);
 	}
 }
 
@@ -988,6 +1019,8 @@ function advanceCombat(game: Game, def: CombatDef, events: GameEvent[]): 'hero' 
 		const hero = game.party[idx];
 		if (!hero || hero.pv <= 0) continue;
 		const hs = combat.heroes[id];
+		// Sa garde (Provocation) tombe quand son tour revient.
+		if (hs?.guard) delete hs.guard;
 		if (hs?.stunned) {
 			delete hs.stunned;
 			events.push({ kind: 'hero-skip', heroId: id });
@@ -1011,17 +1044,6 @@ function advanceCombat(game: Game, def: CombatDef, events: GameEvent[]): 'hero' 
 				log(game.state, 'combat', `${hero.name} tombe, ${epuise(hero)} !`);
 				if (!activeHeroes(game.party).length) return 'defeat';
 				continue;
-			}
-		}
-		// Mélodie apaisante : il reprend des PV au début de son tour, quelques tours.
-		if (hs?.regen) {
-			const gain = Math.min(hs.regen.amount, hero.pvMax - hero.pv);
-			hero.pv += gain;
-			hs.regen.turns -= 1;
-			if (hs.regen.turns <= 0) delete hs.regen;
-			if (gain) {
-				events.push({ kind: 'support', heroId: id, what: 'heal', targetIds: [id], amount: gain, label: '🎵 Mélodie apaisante' });
-				log(game.state, 'combat', `Mélodie apaisante : ${hero.name} +${gain} PV.`);
 			}
 		}
 		combat.actor = idx;
@@ -1138,13 +1160,25 @@ function resolveAbility(work: Game, hero: Character, ab: Ability, action: Extrac
 	if (ab.dice && foes.length) {
 		let hearts = 0;
 		const lines: string[] = [];
+		const caught: FoeState[] = [];
+		// Rage (🔥) et Chanson de bravoure : des dés en plus, sur chaque cible de cette attaque.
+		const mine = heroState(combat, hero.id);
+		const boost = (mine.rage ?? 0) + (mine.inspired ?? 0);
+		delete mine.rage;
+		delete mine.inspired;
 		for (const foe of foes) {
 			// Prise au piège : les flèches du rôdeur doublent leurs dés, et tout touche (elle ne pare rien).
-			const sure = cls.id === 'rodeur' && foe.stunned !== undefined && foe.stunKind === 'piege';
-			const attack = rollDice(cls.attackDie, ab.dice * (sure ? 2 : 1), sure);
-			const defense = sure ? undefined : rollDice('monstre-def', foe.defense);
+			const trapped = cls.id === 'rodeur' && foe.stunned !== undefined && foe.stunKind === 'piege';
+			// Le guerrier frappe une créature immobilisée (sonnée, piégée, folle) : 2 dés de plus, et tout touche.
+			const helpless = cls.id === 'guerrier' && foe.stunned !== undefined;
+			const sure = trapped || helpless;
+			const n = ab.dice * (trapped ? 2 : 1) + (helpless ? 2 : 0) + boost;
+			const attack = rollDice(cls.attackDie, n, sure);
+			// Un sort passe à travers les parades, mais la créature y résiste (🔮).
+			const defense = sure || ab.spell ? undefined : rollDice('monstre-def', foe.defense);
 			rolls.push({ targetId: foe.id, attack, ...(defense ? { defense } : {}) });
-			const amount = Math.min(foe.hp, Math.max(0, hitsOf(attack) - (defense ? blocksOf(defense) : 0)));
+			const stopped = defense ? blocksOf(defense) : ab.spell ? (foe.resist ?? 0) : 0;
+			const amount = Math.min(foe.hp, Math.max(0, (ab.base ?? 0) + hitsOf(attack) - stopped));
 			hearts += countFace(attack, 'heart');
 			foe.hp -= amount;
 			// Menace : les dégâts énervent (un coup paré aussi, un peu).
@@ -1155,17 +1189,31 @@ function resolveAbility(work: Game, hero: Character, ab: Ability, action: Extrac
 			}
 			lines.push(`${foe.name} ${amount ? `−${amount} PV${foe.hp <= 0 ? ' (vaincue !)' : ''}` : 'pare tout'}`);
 			if (foe.hp <= 0) continue;
-			if (amount && countFace(attack, 'star')) {
-				foe.bleed = Math.max(foe.bleed ?? 0, 2);
-				after.push({ kind: 'foe-status', foeId: foe.id, heroId: hero.id, what: 'saigne' });
+			// 🧪 Pointes empoisonnées : 1 PV à chacun de ses 2 prochains tours.
+			if (countFace(attack, 'venom')) {
+				foe.poison = Math.max(foe.poison ?? 0, 2);
+				after.push({ kind: 'foe-status', foeId: foe.id, heroId: hero.id, what: 'empoisonne' });
 			}
 			if (ab.stun && (!ab.stun.needHit || amount)) {
 				const held = stunFoe(combat, foe, ab.stun.kind, ab.stun.turns);
 				addThreat(foe, hero, 2);
 				success ||= held;
 				after.push({ kind: 'foe-status', foeId: foe.id, heroId: hero.id, what: ab.stun.kind, ...(held ? {} : { failed: true }) });
+				// Piège à mâchoires : une 🧪, et la créature la plus proche est prise aussi.
+				if (held && ab.extraTarget && countFace(attack, 'venom')) {
+					const next = livingFoes(combat)
+						.filter((o) => !foes.includes(o) && !caught.includes(o) && !o.stunned && distance(combat.pos[o.id], combat.pos[foe.id]) <= 2)
+						.sort((a, b) => distance(combat.pos[a.id], combat.pos[foe.id]) - distance(combat.pos[b.id], combat.pos[foe.id]))[0];
+					if (next && stunFoe(combat, next, ab.stun.kind, ab.stun.turns)) {
+						addThreat(next, hero, 2);
+						caught.push(next);
+						after.push({ kind: 'foe-status', foeId: next.id, heroId: hero.id, what: ab.stun.kind });
+						lines.push(`${next.name} prise aussi`);
+					}
+				}
 			}
 		}
+		foes.push(...caught);
 		after.push({ kind: 'sfx', id: success ? (ab.spell ? 'sfx-coeur-brise' : 'sfx-coup') : 'sfx-rate' });
 		log(work.state, 'combat', `${hero.name} : ${ab.name}. ${lines.join(' · ')}.`);
 		// Cœur battant : chaque ❤️ rend 1 PV ; au-delà du max, un bouclier (3 au plus).
@@ -1186,26 +1234,25 @@ function resolveAbility(work: Game, hero: Character, ab: Ability, action: Extrac
 		addThreat(foe, hero, 2);
 		success = held;
 		after.push({ kind: 'foe-status', foeId: foe.id, heroId: hero.id, what: ab.stun.kind, ...(held ? {} : { failed: true }) });
-		const caught = held ? [foe.name] : [];
-		// Piège : on lance des dés ; une ⭐, et la créature la plus proche est prise aussi.
-		if (ab.extraTarget) {
-			const roll = rollDice(cls.attackDie, ab.extraTarget);
-			rolls.push({ attack: roll });
-			const next = countFace(roll, 'star')
-				? livingFoes(combat)
-						.filter((o) => o.id !== foe.id && !o.stunned && distance(combat.pos[o.id], combat.pos[foe.id]) <= 2)
-						.sort((a, b) => distance(combat.pos[a.id], combat.pos[foe.id]) - distance(combat.pos[b.id], combat.pos[foe.id]))[0]
-				: undefined;
-			if (next) {
-				stunFoe(combat, next, ab.stun.kind, ab.stun.turns);
-				addThreat(next, hero, 2);
-				foes.push(next);
-				caught.push(next.name);
-				after.push({ kind: 'foe-status', foeId: next.id, heroId: hero.id, what: ab.stun.kind });
-			}
-		}
 		const what = ab.stun.kind === 'piege' ? 'prend au piège' : 'rend folle';
-		log(work.state, 'combat', caught.length ? `${hero.name} ${what} ${caught.join(' et ')} !` : `${capitalize(foe.name)} se reprend : impossible de l’immobiliser deux tours de suite !`);
+		log(work.state, 'combat', held ? `${hero.name} ${what} ${foe.name} !` : `${capitalize(foe.name)} se reprend : impossible de l’immobiliser deux tours de suite !`);
+	}
+
+	/* ---- Provocation : les créatures proches n'ont plus d'yeux que pour lui ---- */
+	if (ab.taunt) {
+		const here = combat.pos[hero.id];
+		const near = livingFoes(combat).filter((f) => distance(here, combat.pos[f.id]) <= ab.taunt!);
+		for (const f of near) {
+			f.taunt = hero.id;
+			addThreat(f, hero, 3);
+			after.push({ kind: 'foe-status', foeId: f.id, heroId: hero.id, what: 'provoque' });
+		}
+		foes = near;
+		heroState(combat, hero.id).guard = 1;
+		success = true;
+		after.push({ kind: 'sfx', id: 'sfx-pouvoir' });
+		after.push({ kind: 'support', heroId: hero.id, what: 'guard', targetIds: [hero.id], amount: 1, label: '📣 Provocation' });
+		log(work.state, 'combat', `${hero.name} provoque ${near.length ? near.map((f) => f.name).join(', ') : 'le vide'} : +1 dé de défense jusqu’à son prochain tour.`);
 	}
 
 	/* ---- Le barde : ses dés de chant donnent des PV, ou un bouclier ---- */
@@ -1233,12 +1280,14 @@ function resolveAbility(work: Game, hero: Character, ab: Ability, action: Extrac
 			for (const f of livingFoes(combat)) addThreat(f, hero, amount / 2);
 		}
 	}
-	if (ab.regen) {
-		const team = activeHeroes(work.party);
-		for (const c of team) heroState(combat, c.id).regen = { ...ab.regen };
+	/* ---- Chanson de bravoure : des dés en plus à la prochaine attaque du compagnon ---- */
+	if (ally && ab.inspire) {
+		const hs = heroState(combat, ally.id);
+		hs.inspired = Math.max(hs.inspired ?? 0, ab.inspire);
 		success = true;
-		after.push({ kind: 'support', heroId: hero.id, what: 'regen', targetIds: team.map((c) => c.id), label: '🎵 Mélodie apaisante' });
-		log(work.state, 'combat', `${hero.name} joue la Mélodie apaisante : ${ab.regen.amount} PV au début de chaque tour, pendant ${ab.regen.turns} tours.`);
+		after.push({ kind: 'sfx', id: 'sfx-soin' });
+		after.push({ kind: 'support', heroId: hero.id, what: 'inspire', targetId: ally.id, amount: ab.inspire });
+		log(work.state, 'combat', `${hero.name} chante la ${ab.name} pour ${ally.name} : +${ab.inspire} dés à sa prochaine attaque.`);
 	}
 
 	events.push({ kind: 'ability', heroId: hero.id, ability: ab.id, foeIds: foes.map((f) => f.id), ...(ally ? { allyId: ally.id } : {}), success, ...(rolls.length ? { rolls } : {}) });

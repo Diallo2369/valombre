@@ -41,21 +41,26 @@ export const DIFFICULTY: Record<Difficulty, { label: string; target: number }> =
 /**
  * Les faces des dés de combat. En combat, plus de caractéristique : chaque classe a ses dés à elle
  * (un d'attaque, un de défense), et on compte les symboles.
- * - 💥 touche · ❤️ touche + 1 PV pour le Cœur-sauvage · ⭐ (attaque du rôdeur) touche + saignement ;
- * - ✨ touche (ou soigne) + un dé bonus, lumineux (le bonus, lui, n'en relance pas d'autre) ;
- * - 🎵 soigne 1 PV (barde) ;
- * - 🛡️ pare un coup · ⭐ (défense du guerrier) pare + Œil pour œil : 1 dégât renvoyé ;
+ * - 💥 touche · ❤️ touche + 1 PV pour le Cœur-sauvage · 🧪 (attaque du rôdeur) touche + poison ;
+ * - ✨ touche (ou soigne, ou pare) + un dé bonus, lumineux (le bonus, lui, n'en relance pas d'autre) ;
+ * - 🎵 soigne 1 PV (barde) ; en défense, pare + 1 PV au compagnon le plus blessé ;
+ * - 🛡️ pare un coup · ⭐ (défense du guerrier) pare + Œil pour œil : 1 dégât renvoyé au contact ;
+ * - 🏹 (défense du rôdeur) pare + une flèche : 1 dégât à l'attaquant, même de loin ;
+ * - 🔥 (défense du Cœur-sauvage) ne pare pas, mais il enrage : +1 dé à sa prochaine attaque ;
  * - 💀 coup de monstre · 🌑 parade de monstre · ⬜ rien.
  */
-export type Face = 'hit' | 'heart' | 'star' | 'magic' | 'note' | 'shield' | 'skull' | 'dark' | 'blank';
+export type Face = 'hit' | 'heart' | 'star' | 'venom' | 'magic' | 'note' | 'shield' | 'arrow' | 'rage' | 'skull' | 'dark' | 'blank';
 
 export const FACE_ICON: Record<Face, string> = {
 	hit: '💥',
 	heart: '❤️',
 	star: '⭐',
+	venom: '🧪',
 	magic: '✨',
 	note: '🎵',
 	shield: '🛡️',
+	arrow: '🏹',
+	rage: '🔥',
 	skull: '💀',
 	dark: '🌑',
 	blank: '',
@@ -69,22 +74,24 @@ export type DieId =
 	| 'rodeur-att'
 	| 'rodeur-def'
 	| 'mage-att'
+	| 'mage-def'
 	| 'barde-chant'
-	| 'leger-def'
+	| 'barde-def'
 	| 'monstre-att'
 	| 'monstre-def';
 
 /** Les 6 faces de chaque dé. */
 export const DICE: Record<DieId, Face[]> = {
-	'guerrier-att': ['hit', 'hit', 'hit', 'blank', 'blank', 'blank'],
+	'guerrier-att': ['hit', 'hit', 'hit', 'hit', 'blank', 'blank'],
 	'guerrier-def': ['shield', 'shield', 'shield', 'star', 'blank', 'blank'],
 	'danseur-att': ['hit', 'hit', 'hit', 'heart', 'blank', 'blank'],
-	'danseur-def': ['shield', 'shield', 'blank', 'blank', 'blank', 'blank'],
-	'rodeur-att': ['hit', 'hit', 'hit', 'star', 'blank', 'blank'],
-	'rodeur-def': ['shield', 'shield', 'shield', 'blank', 'blank', 'blank'],
+	'danseur-def': ['shield', 'shield', 'rage', 'blank', 'blank', 'blank'],
+	'rodeur-att': ['hit', 'hit', 'hit', 'venom', 'blank', 'blank'],
+	'rodeur-def': ['shield', 'shield', 'arrow', 'blank', 'blank', 'blank'],
 	'mage-att': ['hit', 'magic', 'magic', 'magic', 'blank', 'blank'],
+	'mage-def': ['shield', 'shield', 'magic', 'blank', 'blank', 'blank'],
 	'barde-chant': ['note', 'magic', 'magic', 'magic', 'blank', 'blank'],
-	'leger-def': ['shield', 'shield', 'shield', 'blank', 'blank', 'blank'],
+	'barde-def': ['shield', 'shield', 'note', 'blank', 'blank', 'blank'],
 	'monstre-att': ['skull', 'skull', 'skull', 'blank', 'blank', 'blank'],
 	'monstre-def': ['dark', 'blank', 'blank', 'blank', 'blank', 'blank'],
 };
@@ -111,12 +118,12 @@ export function rollDice(die: DieId, n: number, sure = false): DiceRoll {
 
 /** Toutes les faces d'un lancer, dés bonus compris. */
 export const allFaces = (r: DiceRoll) => [...r.faces, ...r.bonus];
-/** Les coups qui portent (💥 ❤️ ⭐ ✨, ou 💀 pour un monstre). */
-export const hitsOf = (r: DiceRoll) => allFaces(r).filter((f) => f === 'hit' || f === 'heart' || f === 'star' || f === 'magic' || f === 'skull').length;
+/** Les coups qui portent (💥 ❤️ 🧪 ✨, ou 💀 pour un monstre). */
+export const hitsOf = (r: DiceRoll) => allFaces(r).filter((f) => f === 'hit' || f === 'heart' || f === 'star' || f === 'venom' || f === 'magic' || f === 'skull').length;
 /** Les soins (🎵 ✨ du barde). */
 export const notesOf = (r: DiceRoll) => allFaces(r).filter((f) => f === 'note' || f === 'magic').length;
-/** Les parades (🛡️ ⭐ pour un héros, 🌑 pour un monstre). */
-export const blocksOf = (r: DiceRoll) => allFaces(r).filter((f) => f === 'shield' || f === 'star' || f === 'dark').length;
+/** Les parades : 🛡️, et les faces spéciales de défense des héros (⭐ 🏹 ✨ 🎵 ; pas 🔥), ou 🌑 pour un monstre. */
+export const blocksOf = (r: DiceRoll) => allFaces(r).filter((f) => f === 'shield' || f === 'star' || f === 'arrow' || f === 'magic' || f === 'note' || f === 'dark').length;
 export const countFace = (r: DiceRoll, face: Face) => allFaces(r).filter((f) => f === face).length;
 
 /* ------------------------------------------------------------------ */
@@ -128,16 +135,19 @@ export type AbilityId =
 	// Guerrier
 	| 'frapper'
 	| 'coup-assommant'
+	| 'provocation'
 	| 'oeil-pour-oeil'
 	// Cœur-sauvage
 	| 'double-attaque'
 	| 'tourbillon'
 	| 'coeur-battant'
+	| 'rage'
 	// Rôdeur
 	| 'tir'
 	| 'salve'
 	| 'filet'
 	| 'plaie-beante'
+	| 'riposte-arc'
 	// Mage
 	| 'projectiles-runes'
 	| 'orbe-runique'
@@ -146,7 +156,8 @@ export type AbilityId =
 	// Barde
 	| 'air-guerison'
 	| 'bouclier-lune'
-	| 'melodie';
+	| 'chanson'
+	| 'chant-garde';
 
 /** Qui l'action vise : une créature, plusieurs, toutes celles au contact ; un compagnon ; le groupe. */
 export type AbilityTarget = 'foe' | 'foes' | 'all' | 'ally' | 'party' | 'none';
@@ -173,14 +184,19 @@ export interface Ability {
 	/** Ce que donnent les dés du barde : des PV, ou un bouclier. */
 	heal?: boolean;
 	shield?: boolean;
-	/** Le socle garanti (soin ou bouclier), avant les dés : chaque 🎵 ou ✨ ajoute 1 par-dessus. */
+	/**
+	 * Le socle garanti, avant les dés : soin ou bouclier du barde (chaque 🎵 ou ✨ ajoute 1),
+	 * ou dégâts d'un sort du mage (chaque ✨ ou 💥 ajoute 1).
+	 */
 	base?: number;
-	/** Mélodie : chaque héros du groupe reprend `amount` PV au début de ses `turns` prochains tours. */
-	regen?: { amount: number; turns: number };
+	/** Chanson de bravoure : le compagnon lance ces dés en plus à sa prochaine attaque. */
+	inspire?: number;
+	/** Provocation : les créatures à cette distance doivent attaquer le héros à leur prochain tour ; +1 dé de défense jusque-là. */
+	taunt?: number;
 	/** La cible passe ses prochains tours (un monstre seul : 1 tour au plus). `needHit` : seulement si un coup porte. */
 	stun?: { kind: StunKind; turns: number; needHit?: boolean };
-	/** Piège : on lance ces dés en plus ; une ⭐ et une deuxième créature (la plus proche de la cible) est prise aussi. */
-	extraTarget?: number;
+	/** Piège : une 🧪 sur les dés, et la créature la plus proche de la cible est prise aussi. */
+	extraTarget?: boolean;
 	/** Quand elle achève sa cible : le héros peut se replacer et la relancer (au plus ce nombre de fois par tour). */
 	chainOnKill?: number;
 	/** Multiplie la menace (Coup de bouclier : la créature ne pense plus qu'à lui). */
@@ -215,13 +231,22 @@ export const ABILITIES: Record<AbilityId, Ability> = {
 		every: 2,
 		text: '2 dés. Un coup de pommeau sur le crâne : si au moins un coup porte, la créature, sonnée, passe son prochain tour.',
 	}),
+	provocation: A({
+		id: 'provocation',
+		name: 'Provocation',
+		icon: '📣',
+		target: 'none',
+		taunt: 3,
+		every: 3,
+		text: '« Hé, par ici ! » Toutes les créatures à 3 cases ou moins doivent t’attaquer à leur prochain tour, et tu lances 1 dé de défense de plus jusqu’à ton prochain tour. Plus on te frappe, plus tes ⭐ renvoient de coups !',
+	}),
 	'oeil-pour-oeil': A({
 		id: 'oeil-pour-oeil',
 		name: 'Œil pour œil',
 		icon: '⭐',
 		passive: true,
 		target: 'none',
-		text: 'Sur tes dés de défense, chaque ⭐ pare un coup ET renvoie 1 dégât à la créature qui te frappe au contact. Plus on te frappe, plus ça leur coûte !',
+		text: 'Sur tes dés de défense, chaque ⭐ pare un coup ET renvoie 1 dégât à la créature qui te frappe au contact. Plus on te frappe, plus ça leur coûte ! Et sur une créature immobilisée (sonnée, piégée, folle), tes coups lancent 2 dés de plus et touchent tous.',
 	}),
 
 	/* ---- Cœur-sauvage : deux haches, aucun répit ---- */
@@ -253,6 +278,14 @@ export const ABILITIES: Record<AbilityId, Ability> = {
 		target: 'none',
 		text: 'Sur tes dés d’attaque, chaque ❤️ touche ET te rend 1 PV. Au-delà de tes PV max, ça devient un bouclier (3 au plus, il s’efface à la fin du combat).',
 	}),
+	rage: A({
+		id: 'rage',
+		name: 'Rage',
+		icon: '🔥',
+		passive: true,
+		target: 'none',
+		text: 'Sur tes dés de défense, chaque 🔥 ne pare rien… mais tu enrages : 1 dé de plus à ta prochaine attaque (3 au plus). Plus on te frappe, plus tu cognes !',
+	}),
 
 	/* ---- Rôdeur : de loin, et ses pièges ---- */
 	tir: A({
@@ -261,8 +294,8 @@ export const ABILITIES: Record<AbilityId, Ability> = {
 		name: 'Flèche',
 		icon: '🏹',
 		target: 'foe',
-		dice: 2,
-		text: '2 dés, de loin. Sur une créature prise au piège : 4 dés, et tout touche !',
+		dice: 3,
+		text: '3 dés, de loin. Sur une créature prise au piège : 6 dés, et tout touche !',
 	}),
 	salve: A({
 		id: 'salve',
@@ -278,21 +311,30 @@ export const ABILITIES: Record<AbilityId, Ability> = {
 	filet: A({
 		id: 'filet',
 		range: 4,
-		name: 'Piège',
+		name: 'Piège à mâchoires',
 		icon: '🪤',
 		target: 'foe',
+		dice: 2,
 		stun: { kind: 'piege', turns: 2 },
-		extraTarget: 2,
+		extraTarget: true,
 		every: 3,
-		text: 'Pas de dégâts, mais ça marche à tous les coups : la créature reste coincée 2 tours, et ta Flèche la touche à coup sûr. Tu lances 2 dés : une ⭐, et la créature la plus proche est prise aussi !',
+		text: '2 dés, et les mâchoires d’acier se referment à tous les coups : la créature reste coincée 2 tours, et tes flèches la touchent à coup sûr. Une 🧪, et la créature la plus proche est prise aussi !',
 	}),
 	'plaie-beante': A({
 		id: 'plaie-beante',
-		name: 'Plaie béante',
-		icon: '⭐',
+		name: 'Pointes empoisonnées',
+		icon: '🧪',
 		passive: true,
 		target: 'none',
-		text: 'Sur tes dés d’attaque, chaque ⭐ touche ET fait saigner la créature : elle perd 1 PV à chacun de ses 2 prochains tours.',
+		text: 'Sur tes dés d’attaque, chaque 🧪 touche ET empoisonne la créature : elle perd 1 PV à chacun de ses 2 prochains tours.',
+	}),
+	'riposte-arc': A({
+		id: 'riposte-arc',
+		name: 'Riposte à l’arc',
+		icon: '🏹',
+		passive: true,
+		target: 'none',
+		text: 'Sur tes dés de défense, chaque 🏹 pare un coup ET décoche une flèche : 1 dégât à l’attaquant, même de loin.',
 	}),
 
 	/* ---- Mage : la magie des runes ---- */
@@ -303,8 +345,9 @@ export const ABILITIES: Record<AbilityId, Ability> = {
 		icon: '✴️',
 		target: 'foe',
 		dice: 2,
+		base: 1,
 		spell: true,
-		text: '2 dés. Trois petites runes violettes filent du bout de tes doigts.',
+		text: '1 dégât à coup sûr, puis 2 dés : chaque 💥 ou ✨ en ajoute 1. Trois petites runes violettes filent du bout de tes doigts. La magie passe à travers les parades, mais certaines créatures résistent aux sorts 🔮.',
 	}),
 	'orbe-runique': A({
 		id: 'orbe-runique',
@@ -314,9 +357,10 @@ export const ABILITIES: Record<AbilityId, Ability> = {
 		icon: '🔮',
 		target: 'foe',
 		dice: 2,
+		base: 1,
 		spell: true,
 		every: 2,
-		text: '2 dés sur la créature visée et sur chacune de celles collées à elle : une boule de runes éclate.',
+		text: '1 dégât à coup sûr + 2 dés, sur la créature visée et sur chacune de celles collées à elle : une boule de runes éclate.',
 	}),
 	'folie-mage': A({
 		id: 'folie-mage',
@@ -335,7 +379,7 @@ export const ABILITIES: Record<AbilityId, Ability> = {
 		icon: '✨',
 		passive: true,
 		target: 'none',
-		text: 'La moitié des faces de tes dés sont des ✨ : chacune compte ET fait apparaître un dé bonus, lumineux. Un dé bonus ne fait pas apparaître d’autre dé.',
+		text: 'Chaque ✨ compte ET fait apparaître un dé bonus, lumineux (en attaque comme en défense, où ✨ pare). Un dé bonus ne fait pas apparaître d’autre dé.',
 	}),
 
 	/* ---- Barde : il soigne et protège ---- */
@@ -367,15 +411,24 @@ export const ABILITIES: Record<AbilityId, Ability> = {
 		every: 2,
 		text: 'Une bulle argentée qui absorbe 1 dégât à coup sûr, puis 2 dés : chaque 🎵 ou ✨ en absorbe 1 de plus (même le poison ou le froid).',
 	}),
-	melodie: A({
-		id: 'melodie',
-		name: 'Mélodie apaisante',
-		icon: '🎵',
-		target: 'party',
-		regen: { amount: 1, turns: 3 },
+	chanson: A({
+		id: 'chanson',
+		range: 4,
+		name: 'Chanson de bravoure',
+		icon: '🎶',
+		target: 'ally',
+		inspire: 2,
 		spell: true,
-		every: 3,
-		text: 'Une mélodie qui ne s’arrête plus : pendant 3 tours, chaque compagnon (et toi) reprend 1 PV au début de son tour.',
+		every: 2,
+		text: 'Un air héroïque pour un compagnon : il lance 2 dés de plus à sa prochaine attaque.',
+	}),
+	'chant-garde': A({
+		id: 'chant-garde',
+		name: 'Chant de garde',
+		icon: '🎵',
+		passive: true,
+		target: 'none',
+		text: 'Sur tes dés de défense, chaque 🎵 pare un coup ET rend 1 PV au compagnon le plus blessé.',
 	}),
 };
 
@@ -426,7 +479,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
 		threat: 1.5,
 		speed: 0,
 		move: 2,
-		abilities: ['frapper', 'coup-assommant', 'oeil-pour-oeil'],
+		abilities: ['frapper', 'coup-assommant', 'provocation', 'oeil-pour-oeil'],
 		power: { name: 'Le rempart', text: 'Le plus de PV et 4 dés de défense : il attire les coups, les encaisse et les renvoie (Œil pour œil).' },
 		kit: ['Épée courte', 'Bouclier cabossé', 'Gourde'],
 	},
@@ -444,7 +497,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
 		threat: 1.7,
 		speed: 2,
 		move: 4,
-		abilities: ['double-attaque', 'tourbillon', 'coeur-battant'],
+		abilities: ['double-attaque', 'tourbillon', 'coeur-battant', 'rage'],
 		power: { name: 'Ambidextre', text: 'Une hache dans chaque main : le plus de dégâts, mais rien qu’une fourrure sur le dos. Les monstres lui en veulent vite.' },
 		kit: ['Deux haches de guerre', 'Manteau de fourrure', 'Pot de peinture de guerre'],
 	},
@@ -461,7 +514,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
 		defense: 2,
 		speed: 2,
 		move: 3,
-		abilities: ['tir', 'salve', 'filet', 'plaie-beante'],
+		abilities: ['tir', 'salve', 'filet', 'plaie-beante', 'riposte-arc'],
 		power: { name: 'Seconde chance', text: 'Après un dé raté (le tien ou celui d’un ami), tu peux le relancer. Rechargé au repos.' },
 		kit: ['Arc et flèches', 'Cape de laine', 'Silex'],
 	},
@@ -474,7 +527,7 @@ export const CLASSES: Record<ClassId, ClassDef> = {
 		bonus: { esprit: 2 },
 		pv: 10,
 		attackDie: 'mage-att',
-		defenseDie: 'leger-def',
+		defenseDie: 'mage-def',
 		defense: 1,
 		speed: 0,
 		move: 2,
@@ -491,11 +544,11 @@ export const CLASSES: Record<ClassId, ClassDef> = {
 		bonus: { charme: 1, esprit: 1 },
 		pv: 11,
 		attackDie: 'barde-chant',
-		defenseDie: 'leger-def',
+		defenseDie: 'barde-def',
 		defense: 1,
 		speed: 0,
 		move: 3,
-		abilities: ['air-guerison', 'bouclier-lune', 'melodie', 'echo'],
+		abilities: ['air-guerison', 'bouclier-lune', 'chanson', 'echo', 'chant-garde'],
 		power: { name: 'Chant de courage', text: 'Hors combat : tout le groupe récupère 2 PV. Rechargé au repos.' },
 		kit: ['Luth de voyage', 'Dague', 'Carnet de chansons'],
 	},

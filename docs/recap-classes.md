@@ -13,7 +13,7 @@ code : `engine/rules.ts` (dés, compétences, classes) et `engine/engine.ts` (d�
   avec des faces spéciales. Le nombre de dés dépend de la compétence.
 - **Les PV sont fixés par la classe.** Il n'y a pas de progression pour l'instant. Si on en ajoute
   une un jour, ce sera « un dé de plus ».
-- **Chaque classe a 3 compétences maximum**, plus un passif lié à une face de dé.
+- **Chaque classe a 3 compétences maximum**, plus des passifs liés aux faces spéciales de ses dés.
 - **Pas de « one shot »** : les monstres ont beaucoup de PV, aucun ne tombe en un seul coup.
 - Un héros à 0 PV est **KO, pas mort**. Le Barde peut le relever.
 
@@ -22,27 +22,41 @@ code : `engine/rules.ts` (dés, compétences, classes) et `engine/engine.ts` (d�
 | Face | Sens |
 |---|---|
 | 💥 | touché : 1 dégât |
-| ❤️ | touché **et** 1 PV rendu (Cœur-sauvage) |
-| ⭐ | spéciale : saignement (Rôdeur), riposte (Guerrier, en défense) |
-| ✨ | compte comme un succès **et** fait apparaître un dé bonus lumineux |
-| 🎵 | 1 PV soigné ou 1 point de bouclier (Barde) |
+| ❤️ | touché **et** 1 PV rendu (Cœur-sauvage, en attaque) |
+| 🧪 | touché **et** poison : 1 PV à chacun des 2 prochains tours de la créature (Rôdeur, en attaque) |
+| ⭐ | pare **et** renvoie 1 dégât au contact (Guerrier, en défense) |
+| 🏹 | pare **et** décoche une flèche : 1 dégât à l'attaquant, même de loin (Rôdeur, en défense) |
+| 🔥 | ne pare pas, mais +1 dé à sa prochaine attaque, 3 au plus (Cœur-sauvage, en défense) |
+| ✨ | compte comme un succès (touche, soigne ou pare) **et** fait apparaître un dé bonus lumineux |
+| 🎵 | 1 PV soigné ou 1 point de bouclier (Barde) ; en défense, pare **et** soigne 1 PV au compagnon le plus blessé |
 | 🛡️ | pare 1 coup |
 | 💀 | 1 coup de monstre |
 | 🌑 | parade de monstre |
 | ⬜ | rien |
+
+Chaque classe a donc **une face spéciale en défense** : on a envie de lancer ses dés de défense,
+pas seulement le Guerrier.
 
 ## Comment se résout un coup
 
 **Attaque d'un héros.** Il lance N dés d'attaque, le monstre lance ses dés de défense. Chaque 🌑
 annule un succès. Ce qui reste fait les dégâts.
 
-**Attaque d'un monstre.** Il lance ses dés 💀, le héros lance ses dés de défense. Chaque 🛡️ (ou ⭐
-pour le Guerrier) pare un 💀. Ce qui passe retire d'abord le bouclier du héros, puis ses PV.
+**Sorts du Mage.** Ils passent **à travers les parades** (pas de 🌑), mais le monstre a une
+**résistance aux sorts 🔮** : autant de dégâts en moins à chaque sort. Par défaut 0, 1 en combat
+« difficile » ; la Boule de brume a 1. Elle s'affiche sur le jeton (🔮).
 
-**Les dés bonus ✨** (Mage et Barde) :
-- Leurs dés ont 3 faces ✨ sur 6, soit 50 % de chances par dé.
+**Attaque d'un monstre.** Il lance ses dés 💀, puis **le joueur visé lance lui-même ses dés de
+défense** (bouton « Se défendre ! », ils partent seuls au bout de 4,5 s). Chaque 🛡️ (ou face
+spéciale de défense, sauf 🔥) pare un 💀. Ce qui passe retire d'abord le bouclier du héros, puis ses PV.
+
+**Les dés bonus ✨** (Mage et Barde, en attaque comme en défense) :
 - Chaque ✨ fait apparaître un dé bonus, coloré et lumineux.
 - **Un dé bonus ne peut pas en faire apparaître un autre.**
+
+**Les créatures immobilisées.**
+- Le **Guerrier** frappe une créature sonnée, piégée ou folle : **+2 dés, et tout touche**.
+- Le **Rôdeur** tire sur une créature prise au piège : **dés doublés, et tout touche**.
 
 **Les délais.** « 1 tour sur N » : la compétence attend N tours avant de resservir.
 
@@ -50,22 +64,25 @@ pour le Guerrier) pare un 💀. Ce qui passe retire d'abord le bouclier du héro
 
 | Classe | PV | Dé d'attaque | Défense | Mouvement | Initiative |
 |---|---|---|---|---|---|
-| Guerrier·ère | **20** | 💥💥💥⬜⬜⬜ (50 %) | **4 dés** 🛡️🛡️🛡️⭐⬜⬜ | 2 | +0 |
-| Cœur-sauvage | 14 | 💥💥💥❤️⬜⬜ (4/6) | 2 dés 🛡️🛡️⬜⬜⬜⬜ | 4 | +2 |
-| Rôdeur·se | 12 | 💥💥💥⭐⬜⬜ (4/6) | 2 dés 🛡️🛡️🛡️⬜⬜⬜ | 3 | +2 |
-| Mage | 10 | 💥✨✨✨⬜⬜ | 1 dé 🛡️🛡️🛡️⬜⬜⬜ | 2 | +0 |
-| Barde | 11 | 🎵✨✨✨⬜⬜ (dé de chant) | 1 dé 🛡️🛡️🛡️⬜⬜⬜ | 3 | +0 |
+| Guerrier·ère | **20** | 💥💥💥💥⬜⬜ (4/6) | **4 dés** 🛡️🛡️🛡️⭐⬜⬜ | 2 | +0 |
+| Cœur-sauvage | 14 | 💥💥💥❤️⬜⬜ (4/6) | 2 dés 🛡️🛡️🔥⬜⬜⬜ | 4 | +2 |
+| Rôdeur·se | 12 | 💥💥💥🧪⬜⬜ (4/6) | 2 dés 🛡️🛡️🏹⬜⬜⬜ | 3 | +2 |
+| Mage | 10 | 💥✨✨✨⬜⬜ | 1 dé 🛡️🛡️✨⬜⬜⬜ | 2 | +0 |
+| Barde | 11 | 🎵✨✨✨⬜⬜ (dé de chant) | 1 dé 🛡️🛡️🎵⬜⬜⬜ | 3 | +0 |
 
 L'identifiant interne du Cœur-sauvage est `danseur`.
 
 ### Guerrier·ère — le rempart
-Il a peu de dés mais beaucoup de chances de parer. Il attire les coups et les renvoie.
+Il attire les coups et les renvoie. Plus on le frappe, plus il lance de dés de défense.
 - **Coup de bouclier** : 2 dés, chaque tour. La menace est doublée.
 - **Coup assommant** : 2 dés, 1 tour sur 2. Si au moins un coup porte, la créature passe son
   prochain tour.
+- **Provocation** : sans dé, 1 tour sur 3. Toutes les créatures à 3 cases ou moins **doivent
+  l'attaquer** à leur prochain tour (📣 sur leur jeton), et il lance **1 dé de défense de plus**
+  jusqu'à son prochain tour.
 - **Œil pour œil** (passif) : sur ses dés de défense, chaque ⭐ pare **et** renvoie 1 dégât au
-  monstre qui le frappe au contact. **Sans plafond** : 4 ⭐, c'est 4 dégâts. Pas de riposte contre
-  les sorts.
+  monstre qui le frappe au contact. Sans plafond. Pas de riposte contre les sorts. Sur une créature
+  immobilisée, ses coups lancent 2 dés de plus et touchent tous.
 - Il démarre chaque combat avec +2 de menace sur tous les monstres.
 
 ### Cœur-sauvage — bourrin, mais très risqué
@@ -75,22 +92,27 @@ Il fait le plus de dégâts, mais n'a presque pas de défense et prend vite l'ag
 - **Tourbillon** : 4 dés sur chaque créature collée à lui, 1 tour sur 2.
 - **Cœur battant** (passif) : chaque ❤️ touche **et** lui rend 1 PV. Au-delà de ses PV max, le soin
   devient un bouclier, limité à 3 et effacé à la fin du combat.
+- **Rage** (passif) : chaque 🔥 en défense lui donne 1 dé de plus à sa prochaine attaque (3 au plus,
+  sur chaque cible). Plus on le frappe, plus il cogne.
 - Sa menace est ×1,7.
 
 ### Rôdeur·se — de loin, avec ses pièges
-- **Flèche** : 2 dés, portée 5. Sur une créature prise au piège, il lance **4 dés et tout touche**
+- **Flèche** : 3 dés, portée 5. Sur une créature prise au piège, il lance **6 dés et tout touche**
   (les ⬜ deviennent 💥).
 - **Salve** : 2 dés sur chacune de 3 créatures au choix, 1 tour sur 2.
-- **Piège** : **aucun dégât**, réussite automatique, portée 4, 1 tour sur 3. La créature est coincée
-  2 tours. Il lance 2 dés : sur une ⭐, la créature la plus proche est prise aussi.
-- **Plaie béante** (passif) : chaque ⭐ en attaque touche **et** fait saigner la créature, qui perd
-  1 PV à chacun de ses 2 prochains tours.
+- **Piège à mâchoires** : 2 dés de dégâts, portée 4, 1 tour sur 3. Le piège se referme **à tous les
+  coups** : la créature est coincée 2 tours. Sur une 🧪, la créature la plus proche est prise aussi.
+- **Pointes empoisonnées** (passif) : chaque 🧪 en attaque touche **et** empoisonne la créature, qui
+  perd 1 PV à chacun de ses 2 prochains tours (bulles vertes sur le jeton).
+- **Riposte à l'arc** (passif) : chaque 🏹 en défense pare **et** tire une flèche sur l'attaquant.
 
 ### Mage — les runes
-- **Projectiles runiques** : 2 dés, une cible, portée 4.
-- **Orbe runique** : 2 dés sur la cible et sur chaque créature collée à elle, 1 tour sur 2.
+- **Projectiles runiques** : **1 dégât garanti** + 2 dés, une cible, portée 4.
+- **Orbe runique** : **1 dégât garanti** + 2 dés sur la cible et sur chaque créature collée à elle,
+  1 tour sur 2.
 - **Rune de folie** (contrôle) : sans dé, 1 tour sur 3. La créature tourne en rond pendant 2 tours.
 - **Magie bonus** (passif) : voir « Les dés bonus ✨ ».
+- Ses sorts ignorent les 🌑 mais perdent la résistance 🔮 du monstre.
 
 ### Barde — le soutien
 Il ne fait aucun dégât.
@@ -98,8 +120,9 @@ Il ne fait aucun dégât.
   fait apparaître un dé bonus). Sur un compagnon ou sur lui-même. **Il relève un compagnon KO.**
 - **Bouclier de lune** : **1 point de bouclier garanti**, puis 2 dés : chaque 🎵 ou ✨ en ajoute 1.
   1 tour sur 2. Le bouclier absorbe aussi les dégâts de poison et de froid.
-- **Mélodie apaisante** (soin sur la durée) : 1 tour sur 3. Tout le groupe reprend 1 PV au début de
-  son tour, pendant 3 tours.
+- **Chanson de bravoure** : sans dé, 1 tour sur 2, portée 4. Un compagnon lance **2 dés de plus** à
+  sa prochaine attaque (🎶 sur son jeton).
+- **Chant de garde** (passif) : chaque 🎵 en défense pare **et** rend 1 PV au compagnon le plus blessé.
 - **Magie bonus** (passif) : voir « Les dés bonus ✨ ».
 
 ## Les monstres
@@ -111,7 +134,8 @@ Le moteur en déduit le reste :
   multiplie par le coefficient de dégâts de son échelle.
 - **Dés de défense 🌑** : 1, ou 2 si le combat est « difficile ». Un monstre seul en a 1 de plus.
 - **PV** : `hearts × échelle × 1,3` pour un monstre seul, `× 2,2` pour un monstre en bande.
-- On peut forcer ces valeurs avec `dice` et `defense` sur l'ennemi.
+- **Résistance aux sorts 🔮** : 0, ou 1 si le combat est « difficile ».
+- On peut forcer ces valeurs avec `dice`, `defense` et `resist` sur l'ennemi.
 
 **Les chefs résistent au contrôle.** Un monstre seul n'est jamais bloqué plus d'1 tour. Après un tour
 perdu, il ne peut plus être bloqué avant d'avoir rejoué.
@@ -123,24 +147,24 @@ perdu, il ne peut plus être bloqué avant d'avoir rejoué.
 - Quand un héros autre que le Guerrier devient la cible préférée d'un monstre, une bulle de BD
   s'affiche : « les machins t'en veulent ! ».
 
-Il n'y a plus d'armure, de coup critique, de recul, d'aveuglement, de mutisme, de poison sur flèche,
-d'intervention ni de provocation (Moquerie, Cri de rage).
+Il n'y a plus d'armure, de coup critique, de recul, d'aveuglement, de mutisme, d'intervention, de
+saignement (remplacé par le poison 🧪) ni de Mélodie apaisante (remplacée par la Chanson de bravoure).
 
 ## L'équilibrage (simulation, 4 héros)
 
 | Combat | Victoire | PV perdus | Rounds |
 |---|---|---|---|
-| Boule de brume | 100 % | ~6 % | 6 |
-| Brumelins (bande) | 100 % | 15 % | 5-6 |
-| Loup | 100 % | 28 % | 6 |
-| Givrelins | 100 % | 16 % | 5 |
-| Bourru | 100 % | 22 % | 6 |
-| Gardiens de Sel | 99 % | 22-26 % | 6-7 |
-| Gardien de cristal (boss) | 97-99 % | 34 % | 8 |
+| Boule de brume | 100 % | 6 % | 4 |
+| Brumelins (bande) | 100 % | 12 % | 3-4 |
+| Loup | 100 % | 20 % | 4 |
+| Givrelins | 100 % | 13 % | 3 |
+| Bourru | 100 % | 17 % | 4 |
+| Gardiens de Sel | 100 % | 16 % | 4 |
+| Gardien de cristal (boss) | 99 % | 31 % | 6 |
 
-- Contre un boss à 5 héros, le groupe perd 38 à 46 % de ses PV.
-- Le Cœur-sauvage fait le plus de dégâts dans tous les combats. Contre les boss, il encaisse autant
-  que le Guerrier : c'est le « bourrin risqué » voulu.
+- Contre un boss à 5 héros, le groupe perd 25 à 40 % de ses PV.
+- Le Cœur-sauvage fait le plus de dégâts dans tous les combats. Le Guerrier, le Rôdeur et le Mage
+  sont maintenant proches l'un de l'autre.
 
 ## L'interface de combat
 
@@ -150,7 +174,10 @@ d'intervention ni de provocation (Moquerie, Cri de rage).
 - **En bas à droite**, les compétences en arc de cercle : la principale en gros dans le coin, les
   autres autour, et Parler / Fuir / Finir en petit.
 - **Au centre**, les dés roulent : ceux du héros, puis la défense adverse. Les dés bonus apparaissent
-  en dernier, lumineux.
+  en dernier, lumineux. Le joueur lance lui-même ses dés d'attaque (« Lancer les dés ! ») et de
+  défense (« Se défendre ! »).
+- Les états restent dessinés sur les jetons : mâchoires d'acier (piège), étoiles (sonné), spirale
+  (folie), bulles vertes (poison), 🔮 (résistance aux sorts), 📣 (provoqué) ; 🔥 🎶 📣 sur les héros.
 - Les tours des monstres durent environ 1,5 s chacun, sans bandeau bloquant. Un clic (ou
   « Accélérer ») saute l'animation en cours.
 

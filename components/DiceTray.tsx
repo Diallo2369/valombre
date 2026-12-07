@@ -35,7 +35,7 @@ const BONUS_GAP = 260;
 /** Quand les dés de la séquence sont tous posés (et lisibles) : le coup peut partir. */
 export function diceMs(rows: TrayRow[]): number {
 	const longest = Math.max(0, ...rows.map((r) => Math.max(r.attack.faces.length, r.defense?.faces.length ?? 0)));
-	const bonus = rows.some((r) => r.attack.bonus.length) ? BONUS_GAP + ROLL : 0;
+	const bonus = rows.some((r) => r.attack.bonus.length || r.defense?.bonus.length) ? BONUS_GAP + ROLL : 0;
 	return ROLL + longest * STEP + bonus + 200;
 }
 
@@ -43,9 +43,12 @@ const FACE_NAME: Record<Face, string> = {
 	hit: 'touché',
 	heart: 'touché et soin',
 	star: 'étoile',
+	venom: 'poison',
 	magic: 'magie',
 	note: 'note',
 	shield: 'parade',
+	arrow: 'flèche',
+	rage: 'rage',
 	skull: 'tête de mort',
 	dark: 'parade',
 	blank: 'rien',
@@ -95,34 +98,36 @@ function Cube({ die, face, i, bonus = false, delay = 0, waiting = false }: { die
 /**
  * La piste de lancer : les dés du héros (ou de la créature), puis ceux de la défense.
  * Les ✨ font apparaître des dés bonus, lumineux.
- * `waiting` : nos dés sont posés, pas encore lancés (le joueur clique pour les lancer).
+ * `waiting` : des dés sont posés, pas encore lancés (le joueur clique pour les lancer) :
+ * nos dés d'attaque (`attack`), ou nos dés de défense contre les 💀 déjà tombés de la créature (`defense`).
  */
-export function DiceTray({ rows, waiting = false }: { rows: TrayRow[]; waiting?: boolean }) {
+export function DiceTray({ rows, waiting = false }: { rows: TrayRow[]; waiting?: false | 'attack' | 'defense' }) {
+	const still = waiting === 'attack';
 	return (
-		<div className={`dice-tray${waiting ? ' dice-tray--waiting' : ''}`} aria-hidden="true">
+		<div className={`dice-tray${waiting ? ` dice-tray--waiting dice-tray--waiting-${waiting}` : ''}`} aria-hidden="true">
 			{rows.map((r, n) => {
 				const bonusAt = ROLL + r.attack.faces.length * STEP + BONUS_GAP;
+				const guardAt = ROLL + (r.defense?.faces.length ?? 0) * STEP + BONUS_GAP;
 				return (
 					<div key={n} className="dice-tray__row">
 						<span className="dice-tray__who">{r.who}</span>
 						<Base row={r} />
 						<span className="dice-tray__dice">
 							{r.attack.faces.map((f, i) => (
-								<Cube key={i} die={r.attack.die} face={waiting ? undefined : f} i={i} waiting={waiting} />
+								<Cube key={i} die={r.attack.die} face={still ? undefined : f} i={i} waiting={still} />
 							))}
-							{waiting
-								? null
-								: r.attack.bonus.map((f, i) => <Cube key={`b${i}`} die={r.attack.die} face={f} i={i} bonus delay={bonusAt} />)}
+							{still ? null : r.attack.bonus.map((f, i) => <Cube key={`b${i}`} die={r.attack.die} face={f} i={i} bonus delay={bonusAt} />)}
 						</span>
-						{waiting ? (
+						{still ? (
 							r.vs ? <span className="dice-tray__vs">→ {r.vs}</span> : null
 						) : r.defense ? (
 							<>
-								<span className="dice-tray__vs">contre</span>
+								<span className="dice-tray__vs">{waiting ? `${r.vs} se défend` : 'contre'}</span>
 								<span className="dice-tray__dice">
 									{r.defense.faces.map((f, i) => (
-										<Cube key={i} die={r.defense!.die} face={f} i={i} />
+										<Cube key={i} die={r.defense!.die} face={waiting ? undefined : f} i={i} waiting={Boolean(waiting)} />
 									))}
+									{waiting ? null : r.defense.bonus.map((f, i) => <Cube key={`b${i}`} die={r.defense!.die} face={f} i={i} bonus delay={guardAt} />)}
 								</span>
 							</>
 						) : r.vs ? (

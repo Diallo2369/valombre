@@ -376,9 +376,10 @@ function claws(eng: FxEngine, from: P, at: P, color: string) {
 }
 
 /** Une morsure : deux mâchoires à grosses dents blanches qui se referment. */
-function bite(eng: FxEngine, at: P, color: string) {
+function bite(eng: FxEngine, at: P, color: string, delay = 0) {
 	eng.draw({
 		life: 380,
+		delay,
 		draw(ctx, t) {
 			const close = ease.in(Math.min(1, t * 1.6));
 			const gap = 38 * (1 - close) + 6;
@@ -406,76 +407,6 @@ function bite(eng: FxEngine, at: P, color: string) {
 		},
 	});
 	return 230;
-}
-
-/**
- * Le filet qui retombe sur la cible : des cordes épaisses qui partent d'un nœud en haut,
- * reliées par des mailles arrondies, lestées de petits plombs. Il tombe, s'écrase un peu, puis tient.
- */
-function net(eng: FxEngine, at: P, delay: number) {
-	const ROPE = '#d8b57a';
-	const W = 46;
-	const H = 50;
-	const legs = 7;
-	eng.draw({
-		life: 1300,
-		delay,
-		draw(ctx, t) {
-			const fall = ease.in(Math.min(1, t / 0.18));
-			const squash = t < 0.18 ? 1 : 1 - 0.22 * Math.sin(Math.min(1, (t - 0.18) / 0.22) * Math.PI);
-			const dy = (1 - fall) * -80;
-			ctx.globalCompositeOperation = 'source-over';
-			ctx.globalAlpha = t < 0.8 ? 1 : (1 - t) / 0.2;
-			ctx.translate(at.x, at.y + dy + H * 0.45);
-			ctx.scale(1 + (1 - squash) * 0.6, squash);
-			const top = { x: 0, y: -H * 1.25 };
-			// Le bas du filet : une ligne qui ondule, sous le jeton.
-			const foot = (u: number) => ({ x: -W + 2 * W * u, y: 4 * Math.sin(u * Math.PI * 3) });
-			const along = (u: number, v: number) => {
-				// Point sur la corde u, à la hauteur v (0 : nœud du haut, 1 : bas), qui bombe vers l'extérieur.
-				const f = foot(u);
-				const bow = (u - 0.5) * 34 * Math.sin(Math.PI * v);
-				return { x: top.x + (f.x - top.x) * v + bow, y: top.y + (f.y - top.y) * v };
-			};
-			// Les cordes verticales.
-			for (let i = 0; i < legs; i += 1) {
-				const u = i / (legs - 1);
-				ctx.beginPath();
-				for (let j = 0; j <= 12; j += 1) {
-					const q = along(u, j / 12);
-					ctx.lineTo(q.x, q.y);
-				}
-				glowStroke(ctx, ROPE, 4, 2);
-			}
-			// Les mailles : des cordes en travers, en arc.
-			for (const v of [0.35, 0.6, 0.85, 1]) {
-				ctx.beginPath();
-				for (let j = 0; j <= 18; j += 1) {
-					const q = along(j / 18, v);
-					ctx.lineTo(q.x, q.y + Math.sin((j / 18) * Math.PI) * 6 * v);
-				}
-				glowStroke(ctx, ROPE, 4, 2);
-			}
-			// Les nœuds aux croisements, le gros nœud du haut et les plombs.
-			for (let i = 0; i < legs; i += 1)
-				for (const v of [0.35, 0.6, 0.85]) {
-					const u = i / (legs - 1);
-					const q = along(u, v);
-					ctx.beginPath();
-					ctx.arc(q.x, q.y + Math.sin(u * Math.PI) * 6 * v, 3.2, 0, Math.PI * 2);
-					glowFill(ctx, '#a87a3e', 1.8);
-				}
-			ctx.beginPath();
-			ctx.arc(top.x, top.y, 8, 0, Math.PI * 2);
-			glowFill(ctx, '#a87a3e', 3);
-			for (let i = 0; i < legs; i += 1) {
-				const q = along(i / (legs - 1), 1);
-				ctx.beginPath();
-				ctx.arc(q.x, q.y + 6, 5, 0, Math.PI * 2);
-				glowFill(ctx, '#6d7480', 2.5);
-			}
-		},
-	});
 }
 
 /**
@@ -871,15 +802,21 @@ const ABILITY_FX: Record<string, Fx> = {
 		return t - 220;
 	},
 	filet: (e, c) => {
+		// Le piège à mâchoires : il file en tournoyant, puis les mâchoires d'acier claquent sur chaque créature prise.
 		const to = c.foes[0];
 		const end = c.success ? to : beside(c.from, to);
-		const t = projectile(e, c.from, end, { color: '#d9c9a0', head: 'net', speed: 650, arc: 50, size: 6 });
+		const t = projectile(e, c.from, end, { color: '#b9c3cf', head: 'glyph', glyph: '⚙', speed: 750, arc: 50, size: 8 });
 		if (!c.success) {
 			puff(e, end, t);
 			return t;
 		}
-		net(e, to, t);
-		return t;
+		c.foes.forEach((f, i) => {
+			const d = t + i * 140;
+			const shut = d + bite(e, f, '#b9c3cf', d) - 110;
+			e.burst(f, 10, { speed: 220, life: 380, delay: shut, size: 4, color: ['#ffffff', '#b9c3cf'], shape: 'spark', drag: 2, neon: true });
+			impact(e, f, STEEL, i ? 0.9 : 1.2, shut);
+		});
+		return t + 120;
 	},
 	pieges: (e, c) => {
 		// Une volée de pièges à mâchoires qui retombent en pluie sur la zone, puis claquent.
@@ -1016,12 +953,14 @@ const ABILITY_FX: Record<string, Fx> = {
 		});
 		return 300;
 	},
-	melodie: (e, c) => {
-		// Des notes douces qui flottent vers chaque compagnon et y restent un moment, en halo vert.
-		rising(e, c.from, ['♪', '♫', '♪'], '#8fffa0', 6, 0, 20);
+	provocation: (e, c) => ABILITY_FX['cri-de-rage'](e, c),
+	chanson: (e, c) => {
+		// Des notes dorées qui volent vers le compagnon et l'entourent d'un halo : il se sent pousser des ailes.
+		rising(e, c.from, ['♪', '♫', '♪'], '#ffe28a', 6, 0, 20);
 		c.allies.forEach((a, i) => {
 			const t = a === c.from ? 0 : projectile(e, c.from, a, { color: '#8fffa0', head: 'glyph', glyph: '♪', speed: 520, size: 7, wobble: 16, arc: 26, delay: i * 70 });
-			e.add({ x: a.x, y: a.y, life: 900, delay: t, size: 20, sizeEnd: 70, color: '#8fffa0', shape: 'ring', neon: true });
+			e.add({ x: a.x, y: a.y, life: 900, delay: t, size: 20, sizeEnd: 70, color: '#ffe28a', shape: 'ring', neon: true });
+			e.burst(a, 10, { speed: 200, angle: -Math.PI / 2, spread: Math.PI * 0.8, life: 700, delay: t, size: 5, color: ['#fff6dc', '#ffb03f'], shape: 'spark', drag: 1.5, neon: true });
 		});
 		return 300;
 	},
@@ -1086,7 +1025,7 @@ const WORDS: Record<string, { word: string; fill: string; melee?: boolean }> = {
 	tourbillon: { word: 'WHOOSH !', fill: '#7fe3ff', melee: true },
 	tir: { word: 'TCHAC !', fill: '#ffe28a' },
 	salve: { word: 'TAC TAC TAC !', fill: '#ffe28a' },
-	filet: { word: 'FLOP !', fill: '#e8dcb5' },
+	filet: { word: 'CLAC !', fill: '#d5dbe6', melee: true },
 	'fleche-empoisonnee': { word: 'BLURP !', fill: '#8cff7a' },
 	pieges: { word: 'CLAC-CLAC !', fill: '#e8dcb5' },
 	'projectiles-runes': { word: 'PIOU PIOU !', fill: '#e0b8ff' },
@@ -1100,7 +1039,8 @@ const WORDS: Record<string, { word: string; fill: string; melee?: boolean }> = {
 	'folie-mage': { word: 'BWOÏÏÏNG ?!', fill: '#e0b8ff' },
 	chant: { word: 'LA LA LAAA !', fill: '#b8f0c4' },
 	ronde: { word: 'TRA-LA-LA !', fill: '#ffe28a' },
-	melodie: { word: 'LA-LI-LA…', fill: '#a8ffb4' },
+	chanson: { word: 'EN AVANT !', fill: '#ffe28a' },
+	provocation: { word: 'HÉ, PAR ICI !', fill: '#ff7a4a' },
 };
 
 /**
@@ -1179,7 +1119,7 @@ export function speedLines(eng: FxEngine, at: P, delay = 0, color = '#ffffff') {
 export function playAbility(eng: FxEngine, ability: string, c: FxCall) {
 	const fx = ABILITY_FX[ability];
 	let t: number;
-	if (!fx || (!c.foes.length && !c.allies.length && !['chant', 'tourbillon', 'deflagration', 'cri-de-rage', 'mur-boucliers'].includes(ability))) {
+	if (!fx || (!c.foes.length && !c.allies.length && !['chant', 'tourbillon', 'deflagration', 'cri-de-rage', 'provocation', 'mur-boucliers'].includes(ability))) {
 		impact(eng, c.foes[0] ?? c.allies[0] ?? c.from, STEEL, 0.8);
 		t = 120;
 	} else t = fx(eng, c);
@@ -1191,7 +1131,7 @@ export function playAbility(eng: FxEngine, ability: string, c: FxCall) {
 	if (!c.success || !w) return eng.real(t);
 	// La bulle sur la cible principale (le cœur-sauvage pour le tourbillon, le barde pour un chant),
 	// et de plus petites sur les autres cibles.
-	const main = ['tourbillon', 'deflagration', 'cri-de-rage'].includes(ability) || (!c.foes.length && !c.allies.length) ? c.from : (c.foes[0] ?? c.allies[0]);
+	const main = ['tourbillon', 'deflagration', 'cri-de-rage', 'provocation'].includes(ability) || (!c.foes.length && !c.allies.length) ? c.from : (c.foes[0] ?? c.allies[0]);
 	const word = c.crit ? w.word.replace(/ ?!*$/, ' !!!') : w.word;
 	// Une seule petite bulle, au-dessus de la cible principale : elle ne doit pas cacher le plateau.
 	kapow(eng, main, word, c.crit ? '#ff5a3c' : w.fill, t, BUBBLE);
@@ -1237,8 +1177,17 @@ export function playRally(eng: FxEngine, at: P) {
 	rising(eng, at, ['!', '!', '!'], '#ffb03f', 5, 0, 26);
 }
 
-/** Œil pour œil : le coup revient sur la créature (un éclat doré) ; renvoie le moment (ms réelles) où elle perd ses PV. */
-export function playRiposte(eng: FxEngine, at: P, from?: P) {
+/**
+ * Riposte : Œil pour œil (⭐, le coup revient sur la créature, un éclat doré) ou une flèche du rôdeur (🏹) ;
+ * renvoie le moment (ms réelles) où elle perd ses PV.
+ */
+export function playRiposte(eng: FxEngine, at: P, from?: P, face: 'star' | 'arrow' = 'star') {
+	if (face === 'arrow' && from) {
+		const t = projectile(eng, from, at, { color: '#ffd27a', head: 'arrow', speed: 1200, arc: 22, size: 5 });
+		impact(eng, at, ARROW, 1, t);
+		kapow(eng, at, 'TCHAC !', '#ffe28a', t, BUBBLE * 0.85);
+		return eng.real(t);
+	}
 	// L'œil doré qui s'ouvre au-dessus du guerrier, puis le coup de bouclier qui part vers la créature.
 	if (from) {
 		eng.draw({

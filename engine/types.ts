@@ -201,6 +201,8 @@ export interface FoeDef {
 	stun?: number;
 	/** Son sort (un seul par créature). */
 	spell?: FoeSpell;
+	/** Résistance aux sorts 🔮 : dégâts magiques en moins à chaque sort (sinon : 1 si difficile). */
+	resist?: number;
 }
 
 export interface CombatDef {
@@ -232,6 +234,8 @@ export interface CombatDef {
 		stun?: number;
 		/** Son sort (une créature seule ; dans une bande, sur la créature de `foes`). */
 		spell?: FoeSpell;
+		/** Résistance aux sorts 🔮 : dégâts magiques en moins à chaque sort (sinon : 1 si difficile, 0 sinon). */
+		resist?: number;
 	};
 	/**
 	 * Plusieurs créatures, chacune avec ses cœurs (sinon une seule : `enemy`).
@@ -465,8 +469,12 @@ export interface FoeState {
 	stunKind?: StunKind;
 	/** Le boss se reprend : on ne peut plus l'immobiliser jusqu'à ce tour (compris). */
 	steady?: number;
-	/** Saignement (⭐ du rôdeur) : tours restants, 1 PV perdu à chacun de ses tours. */
-	bleed?: number;
+	/** Poison (🧪 du rôdeur) : tours restants, 1 PV perdu à chacun de ses tours. */
+	poison?: number;
+	/** Provocation : elle doit attaquer ce héros à son prochain tour. */
+	taunt?: string;
+	/** Résistance aux sorts 🔮 : dégâts magiques en moins à chaque sort. */
+	resist?: number;
 }
 
 export type StunKind = 'assomme' | 'piege' | 'folie';
@@ -477,9 +485,13 @@ export interface HeroCombatState {
 	shield?: number;
 	/** Assommé par un gros coup : il passe son prochain tour. */
 	stunned?: boolean;
-	/** Mélodie apaisante : PV repris au début de ses prochains tours. */
-	regen?: { amount: number; turns: number };
 	afflict?: Affliction;
+	/** Rage (🔥 en défense du Cœur-sauvage) : dés en plus à sa prochaine attaque (3 au plus). */
+	rage?: number;
+	/** Chanson de bravoure : dés en plus à sa prochaine attaque. */
+	inspired?: number;
+	/** Provocation : dés de défense en plus jusqu'à son prochain tour. */
+	guard?: number;
 }
 
 export interface CombatState {
@@ -599,6 +611,11 @@ export type GameEvent =
 			stunned?: boolean;
 			/** Un sort, pas un coup (son nom). */
 			spell?: string;
+			/** 🔥 en défense : le Cœur-sauvage enrage (sa réserve de rage après ce coup). */
+			rage?: number;
+			/** 🎵 en défense : le barde soigne ce compagnon de `songHeal` PV. */
+			songTarget?: string;
+			songHeal?: number;
 	  }
 	/** Un héros assommé passe son tour. */
 	| { kind: 'hero-skip'; heroId: string }
@@ -608,16 +625,16 @@ export type GameEvent =
 	| { kind: 'foe-cast'; foeId: string; name: string; spell: string; icon: string; spellKind: FoeSpell['kind'] }
 	/** Le sort ne part pas : elle a été immobilisée pendant qu'elle le préparait. */
 	| { kind: 'foe-fizzle'; foeId: string; name: string; spell: string }
-	/** Œil pour œil : chaque ⭐ de défense du guerrier renvoie 1 dégât. */
-	| { kind: 'riposte'; heroId: string; foeId: string; name: string; amount: number; dead: boolean }
+	/** Riposte : chaque ⭐ de défense du guerrier (Œil pour œil) ou 🏹 du rôdeur renvoie 1 dégât. */
+	| { kind: 'riposte'; heroId: string; foeId: string; name: string; amount: number; dead: boolean; face: 'star' | 'arrow' }
 	/** Une créature se met à en vouloir à ce héros (il lui a pris la menace) : bulle d'alerte façon BD. */
 	| { kind: 'aggro'; heroId: string; foeIds: string[] }
 	/** Une créature passe son tour (sonnée, prise au piège, folle). */
 	| { kind: 'foe-skip'; foeId: string; name: string; reason: StunKind }
-	/** Une créature saigne (⭐ du rôdeur). */
-	| { kind: 'foe-bleed'; foeId: string; name: string; amount: number; dead: boolean }
+	/** Le poison ronge une créature (🧪 du rôdeur). */
+	| { kind: 'foe-poison'; foeId: string; name: string; amount: number; dead: boolean }
 	/** Un état posé sur une créature par un héros (ou raté). */
-	| { kind: 'foe-status'; foeId: string; heroId: string; what: StunKind | 'saigne'; failed?: boolean }
+	| { kind: 'foe-status'; foeId: string; heroId: string; what: StunKind | 'empoisonne' | 'provoque'; failed?: boolean }
 	/** Un mal ronge un héros au début de son tour. */
 	| { kind: 'affliction'; heroId: string; name: string; amount: number; shielded?: number }
 	/** Le héros KO se relève à la fin du combat. */
@@ -627,8 +644,8 @@ export type GameEvent =
 	| { kind: 'foe-move'; foeId: string; from: Hex; to: Hex }
 	/** Ordre de jeu tiré au début du combat. */
 	| { kind: 'initiative'; order: { id: string; name: string; die: number; bonus: number; total: number }[] }
-	/** Soutien : soigner, bouclier, mélodie. `targetIds` + `label` : un effet sur plusieurs héros, raconté à part. */
-	| { kind: 'support'; heroId: string; what: 'heal' | 'shield' | 'regen'; targetId?: string; targetIds?: string[]; amount?: number; label?: string }
+	/** Soutien : soigner, bouclier, chanson. `targetIds` + `label` : un effet sur plusieurs héros, raconté à part. */
+	| { kind: 'support'; heroId: string; what: 'heal' | 'shield' | 'inspire' | 'guard'; targetId?: string; targetIds?: string[]; amount?: number; label?: string }
 	/** Un effet se déclenche (bulle de BD) : Exécution… */
 	| { kind: 'proc'; heroId: string; name: string; icon: string; foeId?: string }
 	/** Début du tour d'un héros (bandeau « Au tour de… »). */

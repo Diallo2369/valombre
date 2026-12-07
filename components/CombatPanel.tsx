@@ -73,16 +73,22 @@ type Beat =
 			move?: boolean;
 			/** Héros touché : ses PV baissent à ce moment-là. */
 			heroId?: string;
-			/** Elle saigne : ses PV baissent à ce moment-là. */
+			/** Le poison la ronge : ses PV baissent à ce moment-là. */
 			poison?: boolean;
 			/** Les dés lancés (le coup de la créature contre la défense du héros), et quand le coup tombe ensuite. */
 			dice?: TrayRow[];
 			diceAt?: number;
 			/** Alerte façon BD : les créatures en veulent à ce héros. */
 			alert?: string;
-			/** Œil pour œil : la créature reçoit ces PV en retour, à ce moment-là, du guerrier `riposteBy`. */
+			/** Riposte : la créature reçoit ces PV en retour, à ce moment-là, du héros `riposteBy` (⭐ coup de bouclier, 🏹 flèche). */
 			riposte?: number;
 			riposteBy?: string;
+			riposteFace?: 'star' | 'arrow';
+			/** Le héros visé lance lui-même ses dés de défense (la séquence l'attend). */
+			defend?: boolean;
+			/** 🎵 Chant de garde : ce compagnon reprend des PV quand le coup tombe. */
+			songTarget?: string;
+			songHeal?: number;
 			/** Le coup est un sort de la créature (effet magique, pas de griffes). */
 			spell?: boolean;
 			/** Une créature lance son sort (pour un sort sans cible : le cri de ralliement). */
@@ -182,6 +188,8 @@ const DICE_HOLD = 650;
 const DICE_FADE = 180;
 /** Les textes restent plus longtemps à l'écran que leur durée de base (le roulement des dés, lui, ne change pas). */
 const PACE = 1.5;
+/** La défense part toute seule si personne ne lance les dés (ms). */
+const DEFEND_AUTO = 4500;
 
 /** La durée d'une étape à l'écran : les dés roulent à leur rythme, le reste laisse le temps de lire. */
 function beatLength(b: Beat): number {
@@ -193,11 +201,11 @@ function beatLength(b: Beat): number {
 export function CombatPanel(props: Props) {
 	const { def, combat, party, actor, media, events, seq, log, onSfx, voiceFor, voiceVolume } = props;
 	const [beat, setBeat] = useState<Beat | null>(null);
-	/** Nos dés d'attaque attendent qu'on les lance. */
-	const [rolling, setRolling] = useState(false);
+	/** Nos dés attendent qu'on les lance : ceux d'une attaque, ou ceux de la défense. */
+	const [rolling, setRolling] = useState<false | 'attack' | 'defense'>(false);
 	/** La piste de dés s'efface (`leaving`), puis disparaît (`gone`) : c'est là que l'animation du coup commence. */
 	const [diceOut, setDiceOut] = useState<'leaving' | 'gone' | null>(null);
-	/** Numéro du moment joué (les dés se relancent à chaque nouveau moment). */
+	/** Numéro du moment joué dans la séquence (les dés se relancent à chaque nouveau moment, pas quand on les lance). */
 	const [beatNo, setBeatNo] = useState(0);
 	const [selected, setSelected] = useState<AbilityId | null>(null);
 	/** Compétence passive dont on lit l'explication (clic sur son badge). */
@@ -272,13 +280,14 @@ export function CombatPanel(props: Props) {
 					? sup.what === 'shield'
 						? `🌕 ${sup.amount ?? 0}`
 						: `+${sup.amount ?? 0} PV`
-					: e.foeIds.length > 1
-						? '⭐ Une de plus !'
-						: 'Pas d’étoile';
+					: '';
 			// Soin ou bouclier : le socle garanti s'affiche avant les dés (« 💚 2 + »).
 			const base = sup ? ABILITIES[e.ability as AbilityId]?.base : undefined;
 			const baseIcon = sup?.what === 'shield' ? '🌕' : '💚';
-			return { attack: r.attack, defense: r.defense, who: nameOf(e.heroId), vs: r.targetId ? nameOf(r.targetId) : undefined, result, good: Boolean(hit || sup || e.foeIds.length > 1), ...(base ? { base, baseIcon } : {}) };
+			// Les sorts du mage : 1 dégât à coup sûr, avant les dés.
+			const spellBase = foe ? ABILITIES[e.ability as AbilityId]?.base : undefined;
+			const bonus = base ? { base, baseIcon } : spellBase ? { base: spellBase, baseIcon: '💥' } : {};
+			return { attack: r.attack, defense: r.defense, who: nameOf(e.heroId), vs: r.targetId ? nameOf(r.targetId) : undefined, result, good: Boolean(hit || sup), ...bonus };
 		});
 
 	// À chaque étape : on compose la séquence (ouverture, action du héros, tour des monstres, tour suivant) et on la joue.
@@ -324,9 +333,9 @@ export function CombatPanel(props: Props) {
 			} else if (e.kind === 'enemy-turn') {
 				// Pas de bandeau qui bloque : l'attaque racontée (et lue par le Conteur) pendant que ça bouge.
 				beats.push({ kind: 'say', tone: 'foe', ms: 1100, text: e.attack, voice: e.attack });
-			} else if (e.kind === 'foe-bleed') {
+			} else if (e.kind === 'foe-poison') {
 				pending[e.foeId] = (pending[e.foeId] ?? 0) + e.amount;
-				beats.push({ kind: 'say', tone: 'hero', foeId: e.foeId, poison: true, ms: 800, text: `🩸 ${cap(e.name)} saigne : −1 PV${e.dead ? ', elle s’effondre !' : '.'}` });
+				beats.push({ kind: 'say', tone: 'hero', foeId: e.foeId, poison: true, ms: 800, text: `🧪 Le poison ronge ${e.name} : −1 PV${e.dead ? ', elle s’effondre !' : '.'}` });
 			} else if (e.kind === 'foe-skip') {
 				beats.push({ kind: 'say', tone: 'hero', foeId: e.foeId, ms: 900, text: `${STUN_ICON[e.reason]} ${cap(e.name)} ${STUN_TEXT[e.reason]} et passe son tour.` });
 			} else if (e.kind === 'foe-move') {
@@ -334,17 +343,25 @@ export function CombatPanel(props: Props) {
 				beats.push({ kind: 'say', tone: 'foe', foeId: e.foeId, move: true, ms: 380, text: '' });
 			} else if (e.kind === 'foe-attack') {
 				pending[e.heroId] = (pending[e.heroId] ?? 0) + e.amount;
+				if (e.songTarget && e.songHeal) pending[e.songTarget] = (pending[e.songTarget] ?? 0) - e.songHeal;
 				const victim = nameOf(e.heroId);
 				const dice: TrayRow[] = e.attack
 					? [{ attack: e.attack, defense: e.defense, who: cap(e.name), vs: victim, result: e.amount ? `−${e.amount}` : e.shielded ? `🌕 ${e.shielded}` : 'Paré !', good: !e.amount }]
 					: [];
 				const diceAt = dice.length ? diceMs(dice) + DICE_HOLD + DICE_FADE : 0;
 				const stun = e.stunned ? (e.spell ? ` 💤 ${victim} s’endort !` : ` 💫 ${victim} est assommé·e !`) : '';
-				const text = `${e.spell ? `${cap(e.spell)} touche ${victim} !` : `${cap(e.name)} ${e.cleave ? 'balaie aussi' : 'frappe'} ${victim} !`}${e.afflict ? ` 🔥 ${cap(e.afflict)} !` : ''}${stun}`;
-				beats.push({ kind: 'say', tone: 'foe', foeId: e.foeId, heroId: e.heroId, amount: e.amount, spell: Boolean(e.spell), dice, diceAt, ms: diceAt + 750, text });
+				const rage = e.rage ? ` 🔥 ${victim} enrage : +${e.rage} dé${e.rage > 1 ? 's' : ''} à sa prochaine attaque !` : '';
+				const song = e.songTarget && e.songHeal ? ` 🎵 ${nameOf(e.songTarget)} +${e.songHeal} PV !` : '';
+				const text = `${e.spell ? `${cap(e.spell)} touche ${victim} !` : `${cap(e.name)} ${e.cleave ? 'balaie aussi' : 'frappe'} ${victim} !`}${e.afflict ? ` 🔥 ${cap(e.afflict)} !` : ''}${stun}${rage}${song}`;
+				beats.push({ kind: 'say', tone: 'foe', foeId: e.foeId, heroId: e.heroId, amount: e.amount, spell: Boolean(e.spell), dice, diceAt, ms: diceAt + 750 + (rage || song ? 500 : 0), text, defend: Boolean(e.defense?.faces.length), ...(e.songTarget && e.songHeal ? { songTarget: e.songTarget, songHeal: e.songHeal } : {}) });
 			} else if (e.kind === 'riposte') {
 				pending[e.foeId] = (pending[e.foeId] ?? 0) + e.amount;
-				beats.push({ kind: 'say', tone: 'hero', foeId: e.foeId, riposte: e.amount, riposteBy: e.heroId, ms: 900, text: `⭐ Œil pour œil : ${nameOf(e.heroId)} renvoie ${e.amount > 1 ? `${e.amount} coups` : 'le coup'} ! ${cap(e.name)} −${e.amount}${e.dead ? ', elle s’effondre !' : ''}` });
+				const tail = `${cap(e.name)} −${e.amount}${e.dead ? ', elle s’effondre !' : ''}`;
+				const text =
+					e.face === 'arrow'
+						? `🏹 ${nameOf(e.heroId)} décoche ${e.amount > 1 ? `${e.amount} flèches` : 'une flèche'} ! ${tail}`
+						: `⭐ Œil pour œil : ${nameOf(e.heroId)} renvoie ${e.amount > 1 ? `${e.amount} coups` : 'le coup'} ! ${tail}`;
+				beats.push({ kind: 'say', tone: 'hero', foeId: e.foeId, riposte: e.amount, riposteBy: e.heroId, riposteFace: e.face, ms: 900, text });
 			} else if (e.kind === 'hero-skip') {
 				beats.push({ kind: 'say', tone: 'foe', ms: 900, text: `💫 ${nameOf(e.heroId)}, encore sonné·e, passe son tour.` });
 			} else if (e.kind === 'affliction') {
@@ -354,7 +371,7 @@ export function CombatPanel(props: Props) {
 				beats.push({ kind: 'say', tone: 'hero', ms: 1000, text: `💤 ${nameOf(e.heroId)}, qui était KO, se relève avec 1 PV.` });
 			} else if (e.kind === 'support' && e.targetIds) {
 				const who = e.targetIds.length > 2 ? 'tout le groupe' : e.targetIds.map(nameOf).join(', ');
-				const what = e.what === 'regen' ? 'reprendra 1 PV à chaque tour' : e.what === 'shield' ? `reçoit un bouclier de ${e.amount ?? 1}` : `+${e.amount ?? 1} PV`;
+				const what = e.what === 'guard' ? `lance ${e.amount ?? 1} dé de défense de plus jusqu’à son prochain tour` : e.what === 'shield' ? `reçoit un bouclier de ${e.amount ?? 1}` : `+${e.amount ?? 1} PV`;
 				beats.push({ kind: 'say', tone: 'hero', ms: 900, text: `${e.label ?? '✨'} : ${who} ${what}.` });
 			} else if (e.kind === 'proc') {
 				beats.push({ kind: 'say', tone: 'hero', foeId: e.foeId, ms: 800, text: `${e.icon} ${e.name.toUpperCase()} !` });
@@ -393,9 +410,9 @@ export function CombatPanel(props: Props) {
 			props.onSequenceEnd?.();
 		};
 		const later = (ms: number, fn: () => void) => timers.current.push(window.setTimeout(fn, ms));
-		const play = (b: Beat) => {
+		const play = (b: Beat, i: number) => {
 			setBeat(b.kind === 'wait' ? null : b);
-			setBeatNo((n) => n + 1);
+			setBeatNo(i);
 			setDiceOut(null);
 			// La piste de dés s'efface juste avant que le coup parte.
 			const diceAt = b.kind === 'act' ? b.diceAt : b.kind === 'say' ? b.diceAt ?? 0 : 0;
@@ -457,14 +474,14 @@ export function CombatPanel(props: Props) {
 				const id = b.foeId;
 				const amount = b.riposte;
 				// Le guerrier s'élance vers la créature et revient (sur le plateau, la distance en pourcentage du jeton).
-				if (b.riposteBy) {
+				if (b.riposteBy && b.riposteFace !== 'arrow') {
 					const a = center(combat.pos[b.riposteBy]);
 					const f = center(combat.pos[id]);
 					const len = Math.hypot(f.x - a.x, f.y - a.y) || 1;
 					setLunge({ id: b.riposteBy, dx: ((f.x - a.x) / len) * 38, dy: ((f.y - a.y) / len) * 38 });
 					later(500, () => setLunge(null));
 				}
-				const hurtAt = fxEngine.current ? playRiposte(fxEngine.current, center(combat.pos[id]), b.riposteBy ? center(combat.pos[b.riposteBy]) : undefined) : 250;
+				const hurtAt = fxEngine.current ? playRiposte(fxEngine.current, center(combat.pos[id]), b.riposteBy ? center(combat.pos[b.riposteBy]) : undefined, b.riposteFace) : 250;
 				later(hurtAt, () => setDmgLeft((d) => ({ ...d, [id]: Math.max(0, (d[id] ?? 0) - amount) })));
 			}
 			if (b.move && b.foeId) {
@@ -480,8 +497,9 @@ export function CombatPanel(props: Props) {
 				const amount = b.amount ?? 0;
 				const foe = b.foeId ? foeById(b.foeId) : undefined;
 				// Les PV baissent au moment où le coup tombe (après les dés).
+				const song = b.songTarget && b.songHeal ? { id: b.songTarget, gain: b.songHeal } : null;
 				const hurt = () => {
-					setDmgLeft((d) => ({ ...d, [id]: Math.max(0, (d[id] ?? 0) - amount) }));
+					setDmgLeft((d) => ({ ...d, [id]: Math.max(0, (d[id] ?? 0) - amount), ...(song ? { [song.id]: (d[song.id] ?? 0) + song.gain + (song.id === id ? -amount : 0) } : {}) }));
 					setHurtId(id);
 					if (amount > 0) onSfx('sfx-blessure');
 				};
@@ -496,21 +514,27 @@ export function CombatPanel(props: Props) {
 				});
 			}
 		};
-		// Les dés de nos attaques, c'est nous qui les lançons : la séquence s'arrête sur eux et attend le clic.
+		// Les dés, c'est nous qui les lançons : nos attaques, et notre défense quand une créature nous frappe.
+		// La séquence s'arrête sur eux et attend le clic (la défense part toute seule au bout de quelques secondes).
 		const rolled = new Set<number>();
-		const gateAfter = (start: number) => beats.findIndex((b, i) => i >= start && b.kind === 'act' && b.dice.length > 0 && !rolled.has(i));
+		const gated = (b: Beat) => (b.kind === 'act' && b.dice.length > 0) || (b.kind === 'say' && Boolean(b.defend && b.dice?.length));
+		const gateAfter = (start: number) => beats.findIndex((b, i) => i >= start && gated(b) && !rolled.has(i));
 		const wait = (i: number) => {
 			timers.current.forEach(clearTimeout);
 			timers.current = [];
-			setBeat({ ...(beats[i] as Extract<Beat, { kind: 'act' }>), waiting: true });
-			setBeatNo((n) => n + 1);
+			const b = beats[i];
+			if (b.kind === 'act') setBeat({ ...b, waiting: true });
+			else if (b.kind === 'say') setBeat({ ...b, text: `🛡️ ${nameOf(b.heroId ?? '')}, défends-toi !` });
+			setBeatNo(i);
 			setDiceOut(null);
-			setRolling(true);
-			finish.current = () => {
+			setRolling(b.kind === 'act' ? 'attack' : 'defense');
+			const go = () => {
 				rolled.add(i);
 				setRolling(false);
 				run(i);
 			};
+			finish.current = go;
+			if (b.kind === 'say') later(DEFEND_AUTO, go);
 		};
 		const run = (start: number) => {
 			const gate = gateAfter(start);
@@ -523,7 +547,7 @@ export function CombatPanel(props: Props) {
 					return;
 				}
 				const b = beats[i];
-				later(t, () => play(b));
+				later(t, () => play(b, i));
 				t += beatLength(b);
 			}
 			later(t, done);
@@ -772,12 +796,12 @@ export function CombatPanel(props: Props) {
 									disabled={!targetable}
 									aria-pressed={multi ? picked : undefined}
 									onClick={() => (!ability ? undefined : multi ? togglePick(f.id) : fire(ability, [f.id]))}
-									aria-label={`${f.name} : ${Math.max(0, hp)} PV sur ${f.maxHp}${f.stunned && f.stunKind ? `, ${STUN_LABEL[f.stunKind]} (${f.stunned} tour${f.stunned > 1 ? 's' : ''})` : ''}${f.bleed ? ', saigne' : ''}${f.charging && f.spell ? ` — prépare ${f.spell.name}` : ''}${targetable ? ' — viser' : ''}`}
+									aria-label={`${f.name} : ${Math.max(0, hp)} PV sur ${f.maxHp}${f.stunned && f.stunKind ? `, ${STUN_LABEL[f.stunKind]} (${f.stunned} tour${f.stunned > 1 ? 's' : ''})` : ''}${f.poison ? ', empoisonnée' : ''}${f.resist ? `, résiste aux sorts (${f.resist})` : ''}${f.taunt ? ', provoquée' : ''}${f.charging && f.spell ? ` — prépare ${f.spell.name}` : ''}${targetable ? ' — viser' : ''}`}
 									title={`${f.name} : ${f.dice} dés 💀, ${f.defense} dé${f.defense > 1 ? 's' : ''} 🌑`}
 								>
 									<MediaView className="token__img" media={media} image={f.image} alt="" placeholder={f.name.replace(/^(le|la|les|l’)\s*/i, '')} />
-									{/* Pris au piège, sonné, fou, qui saigne : ça reste dessiné sur le jeton, avec les tours restants. */}
-									<TokenStatus stun={hp > 0 && f.stunned ? f.stunKind : undefined} turns={f.stunned} bleed={hp > 0 ? f.bleed : 0} />
+									{/* Pris au piège, sonné, fou, empoisonné : ça reste dessiné sur le jeton, avec les tours restants. */}
+									<TokenStatus stun={hp > 0 && f.stunned ? f.stunKind : undefined} turns={f.stunned} poison={hp > 0 ? f.poison : 0} resist={hp > 0 ? f.resist : 0} taunt={hp > 0 && Boolean(f.taunt)} />
 									<span className="token__icons" aria-hidden="true">
 										{f.charging && f.spell ? f.spell.icon : ''}
 									</span>
@@ -791,7 +815,7 @@ export function CombatPanel(props: Props) {
 										</span>
 									) : status ? (
 										<span className="token__burst token__burst--status" aria-hidden="true">
-											{status.what === 'saigne' ? '🩸' : STUN_ICON[status.what]}
+											{status.what === 'empoisonne' ? '🧪' : status.what === 'provoque' ? '📣' : STUN_ICON[status.what]}
 										</span>
 									) : null}
 								</button>
@@ -831,7 +855,9 @@ export function CombatPanel(props: Props) {
 									<TokenStatus stun={st?.stunned && pv > 0 ? 'assomme' : undefined} />
 									<span className="token__icons" aria-hidden="true">
 										{st?.shield ? '🌕' : ''}
-										{st?.regen ? '🎵' : ''}
+										{st?.rage ? '🔥'.repeat(st.rage) : ''}
+										{st?.inspired ? '🎶' : ''}
+										{st?.guard ? '📣' : ''}
 										{st?.afflict ? '🤒' : ''}
 									</span>
 									<HealthBar id={c.id} memo={hpMemo.current} value={pv} max={c.pvMax} tone="hero" shield={st?.shield ?? 0} />
@@ -850,7 +876,7 @@ export function CombatPanel(props: Props) {
 										<CombatNumber value={support.amount ?? 0} />
 									) : support?.targetId === c.id ? (
 										<span className="token__burst token__burst--heal" aria-hidden="true">
-											🌕
+											{support.what === 'inspire' ? '🎶' : '🌕'}
 										</span>
 									) : null}
 								</button>
@@ -881,10 +907,10 @@ export function CombatPanel(props: Props) {
 			{/* ---------- La piste de lancer, en bas au centre, hors du plateau ---------- */}
 			{tray.length && diceOut !== 'gone' ? (
 				<div className={`dice-zone${rolling ? ' is-rolling' : ''}${diceOut === 'leaving' ? ' is-leaving' : ''}`}>
-					<DiceTray key={beatNo} rows={tray} waiting={rolling} />
+					<DiceTray key={`${seq}-${beatNo}`} rows={tray} waiting={rolling} />
 					{rolling ? (
-						<button type="button" className="roll-button" autoFocus onClick={() => finish.current?.()}>
-							🎲 Lancer les dés !
+						<button type="button" className={`roll-button${rolling === 'defense' ? ' roll-button--defense' : ''}`} autoFocus onClick={() => finish.current?.()}>
+							{rolling === 'defense' ? '🛡️ Se défendre !' : '🎲 Lancer les dés !'}
 						</button>
 					) : null}
 				</div>
@@ -947,15 +973,17 @@ export function CombatPanel(props: Props) {
 							<DieFaces die={cls.attackDie} label={`Dé ${shown.classId === 'barde' ? 'de chant' : 'd’attaque'}`} />
 						</p>
 						<p>
-							<span>Défense ×{cls.defense}</span>
+							<span>Défense ×{cls.defense + (hs?.guard ?? 0)}</span>
 							<DieFaces die={cls.defenseDie} label={`Dé de défense, ${cls.defense} dé${cls.defense > 1 ? 's' : ''}`} />
 						</p>
 					</div>
-					{hs?.stunned || hs?.afflict || hs?.regen ? (
+					{hs?.stunned || hs?.afflict || hs?.rage || hs?.inspired || hs?.guard ? (
 						<p className="hud-card__states">
 							{hs.stunned ? <span className="is-bad">💫 assommé·e : passe son prochain tour</span> : null}
 							{hs.afflict ? <span className="is-bad">🤒 {hs.afflict.name}</span> : null}
-							{hs.regen ? <span>🎵 +{hs.regen.amount} PV par tour ({hs.regen.turns})</span> : null}
+							{hs.rage ? <span>🔥 Rage : +{hs.rage} dé{hs.rage > 1 ? 's' : ''} à la prochaine attaque</span> : null}
+							{hs.inspired ? <span>🎶 Chanson de bravoure : +{hs.inspired} dés à la prochaine attaque</span> : null}
+							{hs.guard ? <span>📣 Provocation : +{hs.guard} dé de défense</span> : null}
 						</p>
 					) : null}
 					{passives.length ? (
