@@ -26,7 +26,7 @@ code : `engine/rules.ts` (dés, compétences, classes) et `engine/engine.ts` (d�
 | 🧪 | touché **et** poison : 1 PV à chacun des 2 prochains tours de la créature (Rôdeur, en attaque) |
 | ⭐ | pare **et** donne un 💢 : 1 dé de plus à la prochaine Revanche (Guerrier, en défense) |
 | 🏹 | pare **et** décoche une flèche : 1 dégât à l'attaquant, même de loin (Rôdeur, en défense) |
-| 🔥 | ne pare pas, mais +1 dé à sa prochaine attaque, 3 au plus (Cœur-sauvage, en défense) |
+| 🔥 | pare **et** +1 dé à sa prochaine attaque (3 au plus), dont chaque coup compte comme un ❤️ (Cœur-sauvage, en défense) |
 | ✨ | compte comme un succès (touche, soigne ou pare) **et** fait apparaître un dé bonus lumineux |
 | 🎵 | 1 PV soigné ou 1 point de bouclier (Barde) ; en défense, pare **et** soigne 1 PV au compagnon le plus blessé |
 | 🛡️ | pare 1 coup |
@@ -48,7 +48,7 @@ annule un succès. Ce qui reste fait les dégâts.
 
 **Attaque d'un monstre.** Il lance ses dés 💀, puis **le joueur visé lance lui-même ses dés de
 défense** (bouton « Se défendre ! », ils partent seuls au bout de 4,5 s). Chaque 🛡️ (ou face
-spéciale de défense, sauf 🔥) pare un 💀. Ce qui passe retire d'abord le bouclier du héros, puis ses PV.
+spéciale de défense) pare un 💀. Ce qui passe retire d'abord le bouclier du héros, puis ses PV.
 
 **Les dés bonus ✨** (Mage et Barde, en attaque comme en défense) :
 - Chaque ✨ fait apparaître un dé bonus, coloré et lumineux.
@@ -92,10 +92,11 @@ Il fait le plus de dégâts, mais n'a presque pas de défense et prend vite l'ag
 - **Tourbillon** : 4 dés sur chaque créature collée à lui, 1 tour sur 2.
 - **Cœur battant** (passif) : chaque ❤️ touche **et** lui rend 1 PV. Au-delà de ses PV max, le soin
   devient un bouclier, limité à 3 et effacé à la fin du combat.
-- **Provocation** : comme le Guerrier. Avec son trop-plein de PV en bouclier et sa Rage, c'est un
-  « off-tank » : plus on le frappe, plus il cogne.
-- **Rage** (passif) : chaque 🔥 en défense lui donne 1 dé de plus à sa prochaine attaque (3 au plus,
-  sur chaque cible). Plus on le frappe, plus il cogne.
+- **Provocation** : comme le Guerrier. Avec son trop-plein de PV en bouclier et sa Rage de vivre,
+  c'est un « off-tank » : plus on le frappe, plus il se soigne en frappant.
+- **Rage de vivre** (passif) : chaque 🔥 en défense pare **et** lui donne 1 dé de plus à sa prochaine
+  attaque (3 au plus, sur la cible principale). Chaque coup de ces dés est un ❤️ : il touche et le
+  soigne. Le guerrier stocke pour faire mal (💢), le Cœur-sauvage stocke pour tenir debout.
 - Sa menace est ×1,7.
 
 ### Rôdeur·se — de loin, avec ses pièges

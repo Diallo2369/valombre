@@ -347,7 +347,7 @@ export function CombatPanel(props: Props) {
 					: [];
 				const diceAt = dice.length ? diceMs(dice) + DICE_HOLD + DICE_FADE : 0;
 				const stun = e.stunned ? (e.spell ? ` 💤 ${victim} s’endort !` : ` 💫 ${victim} est assommé·e !`) : '';
-				const rage = e.rage ? ` 🔥 ${victim} enrage : +${e.rage} dé${e.rage > 1 ? 's' : ''} à sa prochaine attaque !` : '';
+				const rage = e.rage ? ` 🔥 ${victim} enrage : +${e.rage} dé${e.rage > 1 ? 's' : ''} qui soignent à sa prochaine attaque !` : '';
 				const song = e.songTarget && e.songHeal ? ` 🎵 ${nameOf(e.songTarget)} +${e.songHeal} PV !` : '';
 				const text = `${e.spell ? `${cap(e.spell)} touche ${victim} !` : `${cap(e.name)} ${e.cleave ? 'balaie aussi' : 'frappe'} ${victim} !`}${e.afflict ? ` 🔥 ${cap(e.afflict)} !` : ''}${stun}${rage}${song}`;
 				beats.push({ kind: 'say', tone: 'foe', foeId: e.foeId, heroId: e.heroId, amount: e.amount, spell: Boolean(e.spell), dice, diceAt, ms: diceAt + 750 + (rage || song ? 500 : 0), text, defend: Boolean(e.defense?.faces.length), ...(e.songTarget && e.songHeal ? { songTarget: e.songTarget, songHeal: e.songHeal } : {}) });
@@ -966,7 +966,7 @@ export function CombatPanel(props: Props) {
 						<p className="hud-card__states">
 							{hs.stunned ? <span className="is-bad">💫 assommé·e : passe son prochain tour</span> : null}
 							{hs.afflict ? <span className="is-bad">🤒 {hs.afflict.name}</span> : null}
-							{hs.rage ? <span>🔥 Rage : +{hs.rage} dé{hs.rage > 1 ? 's' : ''} à la prochaine attaque</span> : null}
+							{hs.rage ? <span>🔥 Rage de vivre : +{hs.rage} dé{hs.rage > 1 ? 's' : ''} qui soignent à la prochaine attaque</span> : null}
 							{hs.inspired ? <span>🎶 Chanson de bravoure : +{hs.inspired} dés à la prochaine attaque</span> : null}
 							{hs.guard ? <span>📣 Provocation : +{hs.guard} dé de défense</span> : null}
 							{hs.grudge ? <span>💢 Revanche : +{hs.grudge} dé{hs.grudge > 1 ? 's' : ''} à la prochaine</span> : null}

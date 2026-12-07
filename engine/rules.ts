@@ -46,7 +46,7 @@ export const DIFFICULTY: Record<Difficulty, { label: string; target: number }> =
  * - 🎵 soigne 1 PV (barde) ; en défense, pare + 1 PV au compagnon le plus blessé ;
  * - 🛡️ pare un coup · ⭐ (défense du guerrier) pare + 💢 : 1 dé de plus à sa prochaine Revanche ;
  * - 🏹 (défense du rôdeur) pare + une flèche : 1 dégât à l'attaquant, même de loin ;
- * - 🔥 (défense du Cœur-sauvage) ne pare pas, mais il enrage : +1 dé à sa prochaine attaque ;
+ * - 🔥 (défense du Cœur-sauvage) pare + rage de vivre : +1 dé à sa prochaine attaque, dont chaque coup soigne comme un ❤️ ;
  * - 💀 coup de monstre · 🌑 parade de monstre · ⬜ rien.
  */
 export type Face = 'hit' | 'heart' | 'star' | 'venom' | 'magic' | 'note' | 'shield' | 'arrow' | 'rage' | 'skull' | 'dark' | 'blank';
@@ -122,8 +122,8 @@ export const allFaces = (r: DiceRoll) => [...r.faces, ...r.bonus];
 export const hitsOf = (r: DiceRoll) => allFaces(r).filter((f) => f === 'hit' || f === 'heart' || f === 'star' || f === 'venom' || f === 'magic' || f === 'skull').length;
 /** Les soins (🎵 ✨ du barde). */
 export const notesOf = (r: DiceRoll) => allFaces(r).filter((f) => f === 'note' || f === 'magic').length;
-/** Les parades : 🛡️, et les faces spéciales de défense des héros (⭐ 🏹 ✨ 🎵 ; pas 🔥), ou 🌑 pour un monstre. */
-export const blocksOf = (r: DiceRoll) => allFaces(r).filter((f) => f === 'shield' || f === 'star' || f === 'arrow' || f === 'magic' || f === 'note' || f === 'dark').length;
+/** Les parades : 🛡️, et les faces spéciales de défense des héros (⭐ 🏹 🔥 ✨ 🎵), ou 🌑 pour un monstre. */
+export const blocksOf = (r: DiceRoll) => allFaces(r).filter((f) => f === 'shield' || f === 'star' || f === 'arrow' || f === 'rage' || f === 'magic' || f === 'note' || f === 'dark').length;
 export const countFace = (r: DiceRoll, face: Face) => allFaces(r).filter((f) => f === face).length;
 
 /* ------------------------------------------------------------------ */
@@ -283,11 +283,11 @@ export const ABILITIES: Record<AbilityId, Ability> = {
 	}),
 	rage: A({
 		id: 'rage',
-		name: 'Rage',
+		name: 'Rage de vivre',
 		icon: '🔥',
 		passive: true,
 		target: 'none',
-		text: 'Sur tes dés de défense, chaque 🔥 ne pare rien… mais tu enrages : 1 dé de plus à ta prochaine attaque (3 au plus). Plus on te frappe, plus tu cognes !',
+		text: 'Sur tes dés de défense, chaque 🔥 pare un coup ET te donne un dé en plus à ta prochaine attaque (3 au plus) : chacun de ses coups est un ❤️, il touche et te soigne. Plus on te frappe, plus tu tiens debout !',
 	}),
 
 	/* ---- Rôdeur : de loin, et ses pièges ---- */

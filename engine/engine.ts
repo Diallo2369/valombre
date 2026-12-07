@@ -914,7 +914,7 @@ interface Blow {
  * Une créature frappe (ou son sort touche) : elle lance ses dés 💀, le héros lance ses dés de défense.
  * Chaque 🛡️ (ou face spéciale de défense, sauf 🔥) pare un 💀 ; ce qui passe, le bouclier l'encaisse d'abord, puis les PV.
  * Puis les faces spéciales du héros : ⭐ nourrit la Revanche du guerrier (💢), 🏹 renvoie une flèche (même de loin),
- * 🔥 met le Cœur-sauvage en rage, 🎵 soigne le compagnon le plus blessé.
+ * 🔥 donne au Cœur-sauvage des dés qui soignent à sa prochaine attaque, 🎵 soigne le compagnon le plus blessé.
  */
 function foeAttack(game: Game, foe: FoeState, victim: Character, events: GameEvent[], o: Blow = {}) {
 	const combat = game.state.combat!;
@@ -945,7 +945,7 @@ function foeAttack(game: Game, foe: FoeState, victim: Character, events: GameEve
 	const vengeful = cls.abilities.map((id) => ABILITIES[id].revenge ?? 0).find(Boolean);
 	const stars = countFace(defense, 'star');
 	if (vengeful && (hitsOf(attack) || stars)) hs.grudge = Math.min(vengeful, (hs.grudge ?? 0) + (hitsOf(attack) ? 1 : 0) + stars);
-	// 🔥 Rage : chaque flamme, un dé de plus à sa prochaine attaque.
+	// 🔥 Rage de vivre : chaque flamme pare, et donne un dé qui soigne à sa prochaine attaque.
 	const flames = countFace(defense, 'rage');
 	if (flames) hs.rage = Math.min(3, (hs.rage ?? 0) + flames);
 	// 🎵 Chant de garde : le compagnon le plus blessé reprend des PV.
@@ -980,7 +980,7 @@ function foeAttack(game: Game, foe: FoeState, victim: Character, events: GameEve
 		amount ? `${victim.name} perd ${amount} PV.` : !shielded ? `${victim.name} ne perd rien.` : '',
 		afflict ? `${victim.name} souffre de ${afflict}.` : '',
 		stunned ? `${victim.name} est assommé·e et passera son tour.` : '',
-		flames ? `${victim.name} enrage (+${hs.rage} dé${hs.rage! > 1 ? 's' : ''} à sa prochaine attaque).` : '',
+		flames ? `${victim.name} enrage : +${hs.rage} dé${hs.rage! > 1 ? 's' : ''} qui soignent à sa prochaine attaque.` : '',
 		wounded && songHeal ? `Chant de garde : ${wounded.name} +${songHeal} PV.` : '',
 	].filter(Boolean);
 	const verb = o.spell ? `touche avec ${o.spell}` : o.cleave ? 'balaie aussi' : 'frappe';
@@ -1160,11 +1160,13 @@ function resolveAbility(work: Game, hero: Character, ab: Ability, action: Extrac
 		let hearts = 0;
 		const lines: string[] = [];
 		const caught: FoeState[] = [];
-		// Rage (🔥) et Chanson de bravoure : des dés en plus, sur chaque cible de cette attaque.
+		// Chanson de bravoure : des dés en plus, sur chaque cible de cette attaque.
 		const mine = heroState(combat, hero.id);
 		// Revanche : les coups encaissés (💢) reviennent en dés.
 		const grudge = ab.revenge ? Math.min(ab.revenge, mine.grudge ?? 0) : 0;
-		const boost = (mine.rage ?? 0) + (mine.inspired ?? 0) + grudge;
+		const boost = (mine.inspired ?? 0) + grudge;
+		// Rage de vivre (🔥) : des dés en plus sur la cible principale ; chacun de leurs coups est un ❤️ (il touche et soigne).
+		const thirst = mine.rage ?? 0;
 		delete mine.rage;
 		delete mine.inspired;
 		if (ab.revenge) delete mine.grudge;
@@ -1177,6 +1179,11 @@ function resolveAbility(work: Game, hero: Character, ab: Ability, action: Extrac
 			const sure = trapped || helpless;
 			const n = ab.dice * (trapped ? 2 : 1) + (helpless ? 2 : 0) + boost;
 			const attack = rollDice(cls.attackDie, n, sure);
+			if (thirst && foe === foes[0]) {
+				const blood = rollDice(cls.attackDie, thirst, sure);
+				attack.faces.push(...blood.faces.map((f) => (f === 'hit' ? 'heart' : f)));
+				attack.bonus.push(...blood.bonus);
+			}
 			// Un sort passe à travers les parades, mais la créature y résiste (🔮).
 			const defense = sure || ab.spell ? undefined : rollDice('monstre-def', foe.defense);
 			rolls.push({ targetId: foe.id, attack, ...(defense ? { defense } : {}) });
