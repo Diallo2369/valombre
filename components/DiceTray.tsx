@@ -26,9 +26,9 @@ function Base({ row }: { row: TrayRow }) {
 	) : null;
 }
 
-/** Temps de roulement d'un dé, et décalage entre deux dés (ms). */
-const ROLL = 380;
-const STEP = 45;
+/** Temps de roulement d'un dé (il tombe en tournoyant), et décalage entre deux dés (ms). */
+const ROLL = 650;
+const STEP = 70;
 /** Les dés bonus apparaissent après les autres, par magie. */
 const BONUS_GAP = 260;
 
@@ -51,46 +51,55 @@ const FACE_NAME: Record<Face, string> = {
 	blank: 'rien',
 };
 
-function Die({ die, face, i, bonus = false, delay = 0 }: { die: DieId; face: Face; i: number; bonus?: boolean; delay?: number }) {
+/**
+ * La rotation du cube qui amène chaque face devant (faces 1 à 6 : devant, droite, derrière, gauche, dessus, dessous).
+ * Un même dessin peut être sur plusieurs faces : on prend la première.
+ */
+const FRONT: [number, number][] = [
+	[0, 0],
+	[0, -90],
+	[0, -180],
+	[0, 90],
+	[-90, 0],
+	[90, 0],
+];
+
+/**
+ * Un vrai dé : un cube en 3D, avec les 6 faces du dé de la classe. Il tombe en tournoyant
+ * et s'arrête sur la face tirée. En attente (`waiting`), il tourne doucement sur lui-même.
+ */
+function Cube({ die, face, i, bonus = false, delay = 0, waiting = false }: { die: DieId; face?: Face; i: number; bonus?: boolean; delay?: number; waiting?: boolean }) {
+	const faces = DICE[die];
+	const side = face ? Math.max(0, faces.indexOf(face)) : 0;
+	const [fx, fy] = FRONT[side];
+	// Des tours en plus, différents d'un dé à l'autre (mais stables d'un rendu à l'autre).
+	const sx = (i % 2 ? -1 : 1) * 360 * (1 + (i % 3 === 0 ? 1 : 0));
+	const sy = (i % 2 ? 1 : -1) * 360 * (1 + (i % 2));
 	return (
 		<span
-			className={`die die--${die}${bonus ? ' die--bonus' : ''}${face === 'blank' ? ' is-blank' : ''}`}
-			style={{ '--d': `${delay + i * STEP}ms` } as React.CSSProperties}
-			title={FACE_NAME[face]}
+			className={`cube cube--${die}${bonus ? ' cube--bonus' : ''}${waiting ? ' is-waiting' : ''}${!waiting && face === 'blank' ? ' is-blank' : ''}`}
+			style={{ '--d': `${delay + i * STEP}ms`, '--fx': `${fx}deg`, '--fy': `${fy}deg`, '--sx': `${sx}deg`, '--sy': `${sy}deg` } as React.CSSProperties}
+			title={face ? FACE_NAME[face] : undefined}
 		>
-			<span className="die__face">{FACE_ICON[face]}</span>
+			<span className="cube__body">
+				{faces.map((f, n) => (
+					<span key={n} className={`cube__side cube__side--${n + 1}`}>
+						{f === 'blank' ? '' : FACE_ICON[f]}
+					</span>
+				))}
+			</span>
 		</span>
 	);
 }
 
 /**
- * Les dés qui roulent au milieu du plateau : les dés du héros (ou de la créature), puis ceux de la défense.
+ * La piste de lancer : les dés du héros (ou de la créature), puis ceux de la défense.
  * Les ✨ font apparaître des dés bonus, lumineux.
  * `waiting` : nos dés sont posés, pas encore lancés (le joueur clique pour les lancer).
  */
 export function DiceTray({ rows, waiting = false }: { rows: TrayRow[]; waiting?: boolean }) {
-	if (waiting) {
-		return (
-			<div className="dice-tray dice-tray--waiting" aria-hidden="true">
-				{rows.map((r, n) => (
-					<div key={n} className="dice-tray__row">
-						<span className="dice-tray__who">{r.who}</span>
-						<Base row={r} />
-						<span className="dice-tray__dice">
-							{r.attack.faces.map((_, i) => (
-								<span key={i} className={`die die--${r.attack.die} is-waiting`} style={{ '--d': `${i * 90}ms` } as React.CSSProperties}>
-									<span className="die__face">?</span>
-								</span>
-							))}
-						</span>
-						{r.vs ? <span className="dice-tray__vs">→ {r.vs}</span> : null}
-					</div>
-				))}
-			</div>
-		);
-	}
 	return (
-		<div className="dice-tray" aria-hidden="true">
+		<div className={`dice-tray${waiting ? ' dice-tray--waiting' : ''}`} aria-hidden="true">
 			{rows.map((r, n) => {
 				const bonusAt = ROLL + r.attack.faces.length * STEP + BONUS_GAP;
 				return (
@@ -99,27 +108,31 @@ export function DiceTray({ rows, waiting = false }: { rows: TrayRow[]; waiting?:
 						<Base row={r} />
 						<span className="dice-tray__dice">
 							{r.attack.faces.map((f, i) => (
-								<Die key={i} die={r.attack.die} face={f} i={i} />
+								<Cube key={i} die={r.attack.die} face={waiting ? undefined : f} i={i} waiting={waiting} />
 							))}
-							{r.attack.bonus.map((f, i) => (
-								<Die key={`b${i}`} die={r.attack.die} face={f} i={i} bonus delay={bonusAt} />
-							))}
+							{waiting
+								? null
+								: r.attack.bonus.map((f, i) => <Cube key={`b${i}`} die={r.attack.die} face={f} i={i} bonus delay={bonusAt} />)}
 						</span>
-						{r.defense ? (
+						{waiting ? (
+							r.vs ? <span className="dice-tray__vs">→ {r.vs}</span> : null
+						) : r.defense ? (
 							<>
 								<span className="dice-tray__vs">contre</span>
 								<span className="dice-tray__dice">
 									{r.defense.faces.map((f, i) => (
-										<Die key={i} die={r.defense!.die} face={f} i={i} />
+										<Cube key={i} die={r.defense!.die} face={f} i={i} />
 									))}
 								</span>
 							</>
 						) : r.vs ? (
 							<span className="dice-tray__vs">→ {r.vs}</span>
 						) : null}
-						<span className={`dice-tray__result${r.good ? ' is-good' : ' is-bad'}`} style={{ '--d': `${diceMs([r]) - 200}ms` } as React.CSSProperties}>
-							{r.result}
-						</span>
+						{waiting ? null : (
+							<span className={`dice-tray__result${r.good ? ' is-good' : ' is-bad'}`} style={{ '--d': `${diceMs([r]) - 200}ms` } as React.CSSProperties}>
+								{r.result}
+							</span>
+						)}
 					</div>
 				);
 			})}
@@ -132,8 +145,8 @@ export function DieFaces({ die, label }: { die: DieId; label: string }) {
 	return (
 		<span className="die-faces" aria-label={`${label} : ${DICE[die].map((f) => FACE_NAME[f]).join(', ')}`} role="img">
 			{DICE[die].map((f, i) => (
-				<span key={i} className={`die die--${die} die--mini${f === 'blank' ? ' is-blank' : ''}`}>
-					<span className="die__face">{FACE_ICON[f]}</span>
+				<span key={i} className={`die die--${die}${f === 'blank' ? ' is-blank' : ''}`}>
+					{FACE_ICON[f]}
 				</span>
 			))}
 		</span>

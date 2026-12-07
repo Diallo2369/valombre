@@ -847,15 +847,9 @@ export function CombatPanel(props: Props) {
 					</div>
 				</div>
 
-				{/* Les dés et la phrase d'action, posés au milieu du plateau (hors de la table penchée). */}
-				{tray.length || say?.text ? (
+				{/* La phrase d'action, en haut du plateau (hors de la table penchée). */}
+				{say?.text ? (
 					<div className="board__center">
-						{tray.length ? <DiceTray key={beatNo} rows={tray} waiting={rolling} /> : null}
-						{rolling ? (
-							<button type="button" className="roll-button" autoFocus onClick={() => finish.current?.()}>
-								🎲 Lancer les dés !
-							</button>
-						) : null}
 						{say?.text ? (
 							<p className={`board__say board__say--${say.tone}${say.alert ? ' board__say--alert' : ''}`} role="status" aria-live="assertive">
 								{say.text}
@@ -869,6 +863,18 @@ export function CombatPanel(props: Props) {
 					</button>
 				) : null}
 			</div>
+
+			{/* ---------- La piste de lancer, en bas au centre, hors du plateau ---------- */}
+			{tray.length ? (
+				<div className={`dice-zone${rolling ? ' is-rolling' : ''}`}>
+					<DiceTray key={beatNo} rows={tray} waiting={rolling} />
+					{rolling ? (
+						<button type="button" className="roll-button" autoFocus onClick={() => finish.current?.()}>
+							🎲 Lancer les dés !
+						</button>
+					) : null}
+				</div>
+			) : null}
 
 			{log.length ? (
 				<ol className="fight__log" aria-label="Les derniers coups">
