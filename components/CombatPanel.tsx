@@ -59,7 +59,8 @@ type Beat =
 	/** Le fondu d'entrée en combat. */
 	| { kind: 'intro'; ms: number }
 	/** Une compétence part : effet animé, puis impact. */
-	| { kind: 'act'; ms: number; ev: Ev<'ability'>; dice: TrayRow[]; diceAt: number }
+	/** `waiting` : les dés sont posés, le joueur doit les lancer lui-même. */
+	| { kind: 'act'; ms: number; ev: Ev<'ability'>; dice: TrayRow[]; diceAt: number; waiting?: boolean }
 	| { kind: 'banner'; title: string; subtitle?: string; lines?: string[]; tone: 'start' | 'hero' | 'foe' | 'win'; ms: number; voice?: string }
 	| {
 			kind: 'say';
@@ -176,10 +177,21 @@ function place(h: Hex) {
  */
 /** Durée de l'élan avant un coup (ms) : le jeton grossit, puis le coup part. */
 const WINDUP = 160;
+/** Les textes restent plus longtemps à l'écran que leur durée de base (le roulement des dés, lui, ne change pas). */
+const PACE = 1.5;
+
+/** La durée d'une étape à l'écran : les dés roulent à leur rythme, le reste laisse le temps de lire. */
+function beatLength(b: Beat): number {
+	if (b.kind === 'say' && b.move) return b.ms;
+	const dice = b.kind === 'act' ? b.diceAt : b.kind === 'say' ? b.diceAt ?? 0 : 0;
+	return dice + (b.ms - dice) * PACE;
+}
 
 export function CombatPanel(props: Props) {
 	const { def, combat, party, actor, media, events, seq, log, onSfx, voiceFor, voiceVolume } = props;
 	const [beat, setBeat] = useState<Beat | null>(null);
+	/** Nos dés d'attaque attendent qu'on les lance. */
+	const [rolling, setRolling] = useState(false);
 	/** Numéro du moment joué (les dés se relancent à chaque nouveau moment). */
 	const [beatNo, setBeatNo] = useState(0);
 	const [selected, setSelected] = useState<AbilityId | null>(null);
@@ -268,6 +280,7 @@ export function CombatPanel(props: Props) {
 		setSelected(null);
 		setLanded(false);
 		setShake(false);
+		setRolling(false);
 		const beats: Beat[] = [];
 		const pending: Record<string, number> = {};
 		const from: Record<string, Hex> = {};
@@ -360,6 +373,7 @@ export function CombatPanel(props: Props) {
 			timers.current.forEach(clearTimeout);
 			timers.current = [];
 			finish.current = null;
+			setRolling(false);
 			setBeat(null);
 			setHurtId(null);
 			setCastId(null);
@@ -467,13 +481,39 @@ export function CombatPanel(props: Props) {
 				});
 			}
 		};
-		let t = 0;
-		for (const b of beats) {
-			later(t, () => play(b));
-			t += b.ms;
-		}
-		later(t, done);
-		finish.current = done;
+		// Les dés de nos attaques, c'est nous qui les lançons : la séquence s'arrête sur eux et attend le clic.
+		const rolled = new Set<number>();
+		const gateAfter = (start: number) => beats.findIndex((b, i) => i >= start && b.kind === 'act' && b.dice.length > 0 && !rolled.has(i));
+		const wait = (i: number) => {
+			timers.current.forEach(clearTimeout);
+			timers.current = [];
+			setBeat({ ...(beats[i] as Extract<Beat, { kind: 'act' }>), waiting: true });
+			setBeatNo((n) => n + 1);
+			setRolling(true);
+			finish.current = () => {
+				rolled.add(i);
+				setRolling(false);
+				run(i);
+			};
+		};
+		const run = (start: number) => {
+			const gate = gateAfter(start);
+			let t = 0;
+			for (let i = start; i < beats.length; i += 1) {
+				if (i === gate) {
+					later(t, () => wait(i));
+					// « Accélérer » saute jusqu'aux dés à lancer, pas plus loin.
+					finish.current = () => wait(i);
+					return;
+				}
+				const b = beats[i];
+				later(t, () => play(b));
+				t += beatLength(b);
+			}
+			later(t, done);
+			finish.current = done;
+		};
+		run(0);
 		return () => timers.current.forEach(clearTimeout);
 		// On rejoue la séquence à chaque nouvelle étape seulement.
 		// eslint-disable-next-line react-hooks/exhaustive-deps
@@ -808,7 +848,12 @@ export function CombatPanel(props: Props) {
 				{/* Les dés et la phrase d'action, posés au milieu du plateau (hors de la table penchée). */}
 				{tray.length || say?.text ? (
 					<div className="board__center">
-						{tray.length ? <DiceTray key={beatNo} rows={tray} /> : null}
+						{tray.length ? <DiceTray key={beatNo} rows={tray} waiting={rolling} /> : null}
+						{rolling ? (
+							<button type="button" className="roll-button" autoFocus onClick={() => finish.current?.()}>
+								🎲 Lancer les dés !
+							</button>
+						) : null}
 						{say?.text ? (
 							<p className={`board__say board__say--${say.tone}${say.alert ? ' board__say--alert' : ''}`} role="status" aria-live="assertive">
 								{say.text}
@@ -816,7 +861,7 @@ export function CombatPanel(props: Props) {
 						) : null}
 					</div>
 				) : null}
-				{busy && finish.current ? (
+				{busy && !rolling && finish.current ? (
 					<button type="button" className="hud-skip" onClick={() => finish.current?.()}>
 						⏩ Accélérer
 					</button>
@@ -974,13 +1019,13 @@ export function CombatPanel(props: Props) {
 					</div>
 				) : null}
 				{main ? skillButton(main, 'hud-skill--main') : null}
-				{others.map((a, i) => skillButton(a, 'hud-skill--arc', arc(i, others.length, 118)))}
+				{others.map((a, i) => skillButton(a, 'hud-skill--arc', arc(i, others.length, 150)))}
 				{extras.map((x, i) => (
 					<button
 						key={x.id}
 						type="button"
 						className="hud-skill hud-skill--small"
-						style={arc(i, Math.max(3, extras.length), 196)}
+						style={arc(i, Math.max(3, extras.length), 248)}
 						disabled={!myTurn}
 						onClick={x.on}
 						onPointerEnter={() => setExtraInfo(x.id)}

@@ -54,8 +54,28 @@ function Die({ die, face, i, bonus = false, delay = 0 }: { die: DieId; face: Fac
 /**
  * Les dés qui roulent au milieu du plateau : les dés du héros (ou de la créature), puis ceux de la défense.
  * Les ✨ font apparaître des dés bonus, lumineux.
+ * `waiting` : nos dés sont posés, pas encore lancés (le joueur clique pour les lancer).
  */
-export function DiceTray({ rows }: { rows: TrayRow[] }) {
+export function DiceTray({ rows, waiting = false }: { rows: TrayRow[]; waiting?: boolean }) {
+	if (waiting) {
+		return (
+			<div className="dice-tray dice-tray--waiting" aria-hidden="true">
+				{rows.map((r, n) => (
+					<div key={n} className="dice-tray__row">
+						<span className="dice-tray__who">{r.who}</span>
+						<span className="dice-tray__dice">
+							{r.attack.faces.map((_, i) => (
+								<span key={i} className={`die die--${r.attack.die} is-waiting`} style={{ '--d': `${i * 90}ms` } as React.CSSProperties}>
+									<span className="die__face">?</span>
+								</span>
+							))}
+						</span>
+						{r.vs ? <span className="dice-tray__vs">→ {r.vs}</span> : null}
+					</div>
+				))}
+			</div>
+		);
+	}
 	return (
 		<div className="dice-tray" aria-hidden="true">
 			{rows.map((r, n) => {
