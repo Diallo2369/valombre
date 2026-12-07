@@ -1,5 +1,5 @@
-import { BOARD, approach, distance, hexKey, inBoard, neighbors, reachable, sameHex, startPositions, type Hex } from './board';
-import { ABILITIES, CLASSES, ENEMY_INITIATIVE, STAT_LABEL, computePvMax, evaluateRoll, initiativeOf, levelFromXp, rollD6, type Ability, type AbilityId, type RollResult } from './rules';
+import { BOARD, approach, distance, hexKey, neighbors, reachable, sameHex, startPositions, type Hex } from './board';
+import { ABILITIES, CLASSES, ENEMY_INITIATIVE, STAT_LABEL, blocksOf, countFace, evaluateRoll, hitsOf, initiativeOf, levelFromXp, notesOf, rollD6, rollDice, type Ability, type AbilityId, type RollResult } from './rules';
 import { voiceHash } from './voices';
 import type {
 	Affliction,
@@ -9,7 +9,7 @@ import type {
 	Choice,
 	CombatDef,
 	CombatState,
-	FoeSpell,
+	FoeDef,
 	FoeState,
 	Intent,
 	Cond,
@@ -22,6 +22,7 @@ import type {
 	Scene,
 	StatKey,
 	StepResult,
+	StunKind,
 } from './types';
 
 /* ------------------------------------------------------------------ */
@@ -200,11 +201,8 @@ function applyXp(c: Character, amount: number, events: GameEvent[]) {
 	const before = levelFromXp(c.xp);
 	c.xp += amount;
 	const after = levelFromXp(c.xp);
-	const newMax = computePvMax(c.stats, c.xp, c.classId);
-	c.pv += newMax - c.pvMax;
-	c.pvMax = newMax;
 	if (after > before) {
-		events.push({ kind: 'toast', text: `${c.name} passe niveau ${after} ! (+2 PV max)`, tone: 'good' });
+		events.push({ kind: 'toast', text: `${c.name} passe niveau ${after} !`, tone: 'good' });
 	}
 }
 
@@ -580,14 +578,14 @@ function firstActor(party: Character[], from: number): number {
 }
 
 const livingFoes = (combat: CombatState) => combat.foes.filter((f) => f.hp > 0);
-const hasAbility = (c: Character, id: AbilityId) => CLASSES[c.classId].abilities.includes(id);
-const heroState = (combat: CombatState, id: string) => (combat.heroes[id] ??= { armor: 0 });
+const heroState = (combat: CombatState, id: string) => (combat.heroes[id] ??= {});
 const epuise = (c: Character) => (c.gender === 'm' ? 'épuisé' : c.gender === 'f' ? 'épuisée' : 'épuisé·e');
+const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? 's' : ''}`;
 
 /**
  * Les créatures du combat, adaptées à la taille du groupe (valeurs écrites pour 4 héros).
  * - Une créature seule (`enemy`) : plus de héros, c'est plus de coups à encaisser par tour
- *   et plus de cibles à abattre ; ses PV et la force de ses coups montent.
+ *   et plus de cibles à abattre ; ses PV et ses dés montent.
  * - Une bande (`foes`, écrite pour une table de 6) : plus de héros, plus de créatures.
  *   On garde les premières de la liste ; leurs PV sont ajustés pour que le total suive la même règle.
  */
@@ -601,16 +599,14 @@ export function foeScale(partySize: number) {
 /** Nombre de créatures d'une bande écrite pour 6 héros, pour un groupe de `partySize`. */
 const bandSize = (listed: number, partySize: number) => Math.min(listed, Math.max(2, Math.round((listed * partySize) / 6)));
 
-/** PV des créatures en plus des cœurs écrits (les héros frappent fort : deux haches, flèches à 3 PV…). */
-const SOLID = 1.5;
-/** Force des coups des créatures, en plus de ce qui est écrit (les héros encaissent, se soignent et contrôlent beaucoup). */
-const HIT = 1.5;
+/** PV d'une créature par cœur écrit (seule, ou dans une bande). Réglés au simulateur : personne ne l'abat d'un seul coup. */
+const HP_SOLO = 1.3;
+const HP_BAND = 2.2;
+/** Dés 💀 d'une créature : sa force × DICE_PER + 1. */
+const DICE_PER = 2.2;
 
-/** Le sort d'une créature, ses dégâts ajustés comme ses coups. */
-function spellOf(sp: FoeSpell | undefined, mul: number): { spell?: FoeSpell } {
-	if (!sp) return {};
-	return { spell: sp.damage && sp.kind !== 'rally' ? { ...sp, damage: Math.max(1, Math.round(sp.damage * mul)) } : sp };
-}
+/** Dés 🌑 de défense d'une créature : 1, 2 si difficile ; +1 pour un gros monstre seul. */
+const defenseOf = (def: CombatDef, band: boolean) => (def.enemy.difficulty === 'difficile' ? 2 : 1) + (band ? 0 : 1);
 
 function foesOf(def: CombatDef, party: Character[]): FoeState[] {
 	const partySize = party.length;
@@ -618,58 +614,36 @@ function foesOf(def: CombatDef, party: Character[]): FoeState[] {
 	// Un coup ne met jamais KO d'un seul coup un héros en pleine forme : au plus la moitié des PV d'un héros moyen du groupe.
 	const maxHit = Math.max(2, Math.round((0.5 * party.reduce((a, c) => a + c.pvMax, 0)) / Math.max(1, partySize)));
 	const band = Boolean(def.foes && def.foes.length > 1);
-	const all = def.foes?.length ? def.foes : [{ name: def.enemy.name, hearts: def.enemy.hearts }];
+	const all: FoeDef[] = def.foes?.length ? def.foes : [{ name: def.enemy.name, hearts: def.enemy.hearts }];
 	const list = band ? all.slice(0, bandSize(all.length, partySize)) : all;
-	// Bande : PV totaux = ceux de la bande à 4 héros × la règle de taille ; ses coups ne grossissent pas (le nombre suffit).
+	// Bande : PV totaux = ceux de la bande à 4 héros × la règle de taille ; ses dés ne grossissent pas (le nombre suffit).
 	const hearts = (n: number) => all.slice(0, n).reduce((a, f) => a + f.hearts, 0);
 	const hpMul = band ? (scale * hearts(bandSize(all.length, 4))) / hearts(list.length) : scale;
-	const dmgMul = band ? 1 : hit;
+	const diceMul = band ? 1 : hit;
+	const dice = (force: number) => Math.max(2, Math.round((force * DICE_PER + 1) * diceMul));
 	return list.map((f, i) => {
-		const afflict = 'afflict' in f && f.afflict ? f.afflict : def.enemy.afflict;
-		// Des monstres solides : un gros coup ne les abat pas d'un seul coup.
-		const hp = Math.max(2, Math.round(f.hearts * 2 * hpMul * SOLID));
+		const afflict = f.afflict ?? def.enemy.afflict;
+		const spell = f.spell ?? (!band ? def.enemy.spell : undefined);
+		const hp = Math.max(4, Math.round(f.hearts * hpMul * (band ? HP_BAND : HP_SOLO)));
 		return {
 			id: `f${i + 1}`,
 			name: f.name,
 			hp,
 			maxHp: hp,
-			image: ('image' in f && f.image) || def.enemy.image,
-			damage: Math.max(1, Math.round((('damage' in f && f.damage) || def.enemy.damage) * dmgMul * HIT)),
-			move: ('move' in f && f.move) || def.enemy.move || 2,
+			image: f.image ?? def.enemy.image,
+			dice: f.dice ?? (!band ? def.enemy.dice : undefined) ?? dice(f.damage ?? def.enemy.damage),
+			defense: f.defense ?? (!band ? def.enemy.defense : undefined) ?? defenseOf(def, band),
+			move: f.move ?? def.enemy.move ?? 2,
 			maxHit,
-			range: ('range' in f && f.range) || def.enemy.range || 1,
-			...(('cleave' in f && f.cleave) || (!band && def.enemy.cleave) ? { cleave: true } : {}),
+			range: f.range ?? def.enemy.range ?? 1,
+			...(f.cleave || (!band && def.enemy.cleave) ? { cleave: true } : {}),
 			// Un monstre seul face à 5 héros ou plus : une attaque de plus par tour (pas des coups plus gros).
 			...(!band && (def.enemy.attacks || partySize >= 5) ? { attacks: (def.enemy.attacks ?? 1) + (partySize >= 5 ? 1 : 0) } : {}),
-			...((('stun' in f && f.stun) || (!band && def.enemy.stun)) ? { stun: ('stun' in f && f.stun) || def.enemy.stun } : {}),
-			...spellOf(('spell' in f && f.spell) || (!band ? def.enemy.spell : undefined), dmgMul * HIT),
+			...((f.stun ?? (!band ? def.enemy.stun : undefined)) ? { stun: f.stun ?? def.enemy.stun } : {}),
+			...(spell ? { spell, ...(spell.kind === 'bolt' || spell.kind === 'blast' ? { spellDice: dice(spell.damage ?? 1) } : {}) } : {}),
 			...(afflict ? { afflict } : {}),
 		};
 	});
-}
-
-/* ---- La Ronde enchantée : une barrière que rien ne traverse ---- */
-
-/** De quel côté des rondes est cette case (la liste des rondes qui l'entourent ; vide : dehors). */
-function sideOf(combat: CombatState, h: Hex): string {
-	return (combat.barriers ?? [])
-		.map((b, i) => (b.zone.some((z) => sameHex(z, h)) ? String(i) : ''))
-		.filter(Boolean)
-		.join('|');
-}
-
-/** Deux cases du même côté des rondes : on peut aller de l'une à l'autre, et se frapper. */
-export function sameSide(combat: CombatState, a: Hex, b: Hex): boolean {
-	return !combat.barriers?.length || sideOf(combat, a) === sideOf(combat, b);
-}
-
-/** Cases interdites à qui se trouve là (l'autre côté des rondes), en plus des cases occupées. */
-function blockedFor(combat: CombatState, id: string): Set<string> {
-	const set = occupied(combat, id);
-	if (!combat.barriers?.length) return set;
-	const here = combat.pos[id];
-	for (let r = 0; r < BOARD.rows; r += 1) for (let c = 0; c < BOARD.cols; c += 1) if (!sameSide(combat, here, { c, r })) set.add(hexKey({ c, r }));
-	return set;
 }
 
 /** Cases occupées (les créatures vaincues libèrent la leur ; les héros épuisés restent couchés là). */
@@ -699,7 +673,7 @@ function nearestHero(heroes: Character[], combat: CombatState, from: Hex): Chara
 
 /**
  * Début du combat : placement sur le plateau (créatures en haut, aventuriers en bas, ceux du contact devant),
- * puis initiative : dé + Agilité + bonus de classe ; les créatures : dé + bonus de difficulté.
+ * puis initiative : dé + vivacité de la classe ; les créatures : dé + bonus de difficulté.
  */
 function startCombat(game: Game, def: CombatDef, events: GameEvent[]) {
 	const foes = foesOf(def, game.party);
@@ -728,20 +702,19 @@ function startCombat(game: Game, def: CombatDef, events: GameEvent[]) {
 		turn: -1,
 		initiative: Object.fromEntries(rolls.map((r) => [r.id, { die: r.die, bonus: r.bonus, total: r.total }])),
 		ready: {},
-		heroes: Object.fromEntries(game.party.map((c) => [c.id, { armor: CLASSES[c.classId].armor }])),
+		heroes: Object.fromEntries(game.party.map((c) => [c.id, {}])),
 		pos,
 		moved: false,
 		phase: 'hero',
 		intents: [],
-		reclaimed: [],
 	};
-	// Le guerrier attire les regards dès le début (l'Aura de bataille).
-	for (const c of game.party.filter((h) => hasAbility(h, 'aura'))) for (const f of foes) addThreat(f, c, 2);
+	// Le guerrier attire les regards dès le début.
+	for (const c of game.party.filter((h) => h.classId === 'guerrier')) for (const f of foes) addThreat(f, c, 2);
 	events.push({ kind: 'initiative', order: rolls });
 	log(game.state, 'combat', `Initiative : ${rolls.map((r) => `${r.name} ${r.total}`).join(', ')}.`);
 }
 
-/** Menace : ce qu'un héros fait énerve les créatures ; l'Aura de bataille du guerrier la double. */
+/** Menace : ce qu'un héros fait énerve les créatures (le guerrier et le Cœur-sauvage, davantage). */
 function addThreat(foe: FoeState, hero: Character, amount: number) {
 	if (amount <= 0) return;
 	const k = CLASSES[hero.classId].threat ?? 1;
@@ -751,31 +724,20 @@ function addThreat(foe: FoeState, hero: Character, amount: number) {
 /** Menace d'un héros sur une créature. */
 export const threatOf = (foe: FoeState, heroId: string) => foe.threat?.[heroId] ?? 0;
 
-/** Guerriers qui peuvent s'interposer devant le héros visé par cette créature (Intervention : à 2 cases au plus). */
-export function interveners(combat: CombatState | null, party: Character[], intent: Intent): Character[] {
-	// Une créature moquée frappe le moqueur, quoi qu'il arrive : personne ne s'interpose.
-	if (!combat || intent.why === 'spell' || intent.why === 'taunt' || !intent.heroId) return [];
-	const target = combat.pos[intent.heroId];
-	if (!target || combat.heroes[intent.heroId]?.protectedBy) return [];
-	return activeHeroes(party).filter(
-		(c) =>
-			hasAbility(c, 'intervention') &&
-			c.id !== intent.heroId &&
-			!combat.heroes[c.id]?.stunned &&
-			!combat.reclaimed.includes(c.id) &&
-			distance(combat.pos[c.id], target) <= 2 &&
-			sameSide(combat, combat.pos[c.id], target),
-	);
+/** Le héros qui énerve le plus cette créature (parmi ceux debout). */
+function angriestAt(foe: FoeState, party: Character[]): string | undefined {
+	return activeHeroes(party)
+		.filter((c) => threatOf(foe, c.id) > 0)
+		.sort((a, b) => threatOf(foe, b.id) - threatOf(foe, a.id))[0]?.id;
 }
 
-/** Le sort de la créature est-il prêt (et pas bâillonné) ? */
-const spellReady = (combat: CombatState, foe: FoeState) => Boolean(foe.spell) && !foe.silenced && (foe.spellReady ?? 0) <= combat.round;
+/** Le sort de la créature est-il prêt ? */
+const spellReady = (combat: CombatState, foe: FoeState) => Boolean(foe.spell) && (foe.spellReady ?? 0) <= combat.round;
 
 /**
  * Chaque créature choisit ce qu'elle fait :
  * - elle lance le sort qu'elle préparait (à la place de son attaque) ;
- * - sinon elle attaque celui qui l'a provoquée (Moquerie), sinon celui qui l'énerve le plus (la menace) parmi ceux
- *   qu'elle peut atteindre ce tour-ci, sinon le plus proche.
+ * - sinon elle attaque celui qui l'énerve le plus (la menace) parmi ceux qu'elle peut atteindre ce tour-ci, sinon le plus proche.
  */
 function computeIntents(game: Game, combat: CombatState): Intent[] {
 	const active = activeHeroes(game.party);
@@ -787,16 +749,9 @@ function computeIntents(game: Game, combat: CombatState): Intent[] {
 			out.push({ foeId: foe.id, heroId: foe.charging.heroId ?? '', why: 'spell' });
 			continue;
 		}
-		const taunter = foe.taunt ? active.find((c) => c.id === foe.taunt) : undefined;
-		if (taunter) {
-			out.push({ foeId: foe.id, heroId: taunter.id, why: 'taunt' });
-			continue;
-		}
-		// Ceux qu'elle peut atteindre : à portée ce tour-ci, et pas derrière une Ronde enchantée.
-		const side = active.filter((c) => sameSide(combat, at, combat.pos[c.id]));
-		const reach = side.filter((c) => distance(at, combat.pos[c.id]) <= foe.move + foe.range);
+		const reach = active.filter((c) => distance(at, combat.pos[c.id]) <= foe.move + foe.range);
 		const angry = (list: Character[]) => list.filter((c) => threatOf(foe, c.id) > 0).sort((a, b) => threatOf(foe, b.id) - threatOf(foe, a.id) || distance(at, combat.pos[a.id]) - distance(at, combat.pos[b.id]))[0];
-		const top = angry(reach) ?? angry(side) ?? angry(active);
+		const top = angry(reach) ?? angry(active);
 		if (top) out.push({ foeId: foe.id, heroId: top.id, why: 'threat' });
 		else {
 			const near = nearestHero(active, combat, at);
@@ -806,52 +761,23 @@ function computeIntents(game: Game, combat: CombatState): Intent[] {
 	return out;
 }
 
-/** Arrivée au tour des monstres : le poison les ronge, puis elles annoncent leur cible. */
-function beginEnemyTurn(game: Game, def: CombatDef, events: GameEvent[]): 'intent' | 'done' | 'victory' {
+/** Le tour des monstres : le saignement les ronge, puis chacune agit. */
+function enemyTurn(game: Game, def: CombatDef, events: GameEvent[]): 'done' | 'victory' {
 	const combat = game.state.combat!;
 	events.push({ kind: 'enemy-turn', name: def.enemy.name, attack: def.enemy.attack ?? `${capitalize(def.enemy.name)} attaque !` });
-	for (const foe of livingFoes(combat)) {
-		if (!foe.poison) continue;
-		const amount = Math.min(1, foe.hp);
-		foe.hp -= amount;
-		foe.poison -= 1;
-		if (!foe.poison) delete foe.poison;
-		events.push({ kind: 'foe-poison', foeId: foe.id, name: foe.name, amount, dead: foe.hp <= 0 });
-		log(game.state, 'combat', `Le poison ronge ${foe.name} : −1 PV${foe.hp <= 0 ? ', elle s’effondre !' : '.'}`);
-	}
-	// Plaie béante : l'hémorragie.
 	for (const foe of livingFoes(combat)) {
 		if (!foe.bleed) continue;
 		const amount = Math.min(1, foe.hp);
 		foe.hp -= amount;
 		foe.bleed -= 1;
 		if (!foe.bleed) delete foe.bleed;
-		events.push({ kind: 'foe-poison', foeId: foe.id, name: foe.name, amount, dead: foe.hp <= 0, bleed: true });
+		events.push({ kind: 'foe-bleed', foeId: foe.id, name: foe.name, amount, dead: foe.hp <= 0 });
 		log(game.state, 'combat', `${capitalize(foe.name)} saigne : −1 PV${foe.hp <= 0 ? ', elle s’effondre !' : '.'}`);
 	}
 	if (!livingFoes(combat).length) return 'victory';
-	combat.intents = computeIntents(game, combat);
-	combat.reclaimed = [];
-	if (combat.intents.length) events.push({ kind: 'intent', intents: clone(combat.intents) });
-	if (combat.intents.some((i) => interveners(combat, game.party, i).length)) {
-		combat.phase = 'intent';
-		return 'intent';
-	}
 	resolveEnemies(game, events);
 	// Œil pour œil a pu abattre la dernière.
 	return livingFoes(combat).length ? 'done' : 'victory';
-}
-
-/** Les effets qui s'usent à chaque tour de la créature (aveuglement, bâillon). */
-function wearOff(foe: FoeState) {
-	if (foe.blind) {
-		foe.blind -= 1;
-		if (!foe.blind) delete foe.blind;
-	}
-	if (foe.silenced) {
-		foe.silenced -= 1;
-		if (!foe.silenced) delete foe.silenced;
-	}
 }
 
 /** Après son attaque : si son sort est prêt et qu'elle a quelqu'un à portée, elle le prépare (il partira au tour suivant). */
@@ -861,7 +787,7 @@ function maybePrepare(game: Game, foe: FoeState, events: GameEvent[]) {
 	const sp = foe.spell!;
 	const at = combat.pos[foe.id];
 	const aim = activeHeroes(game.party)
-		.filter((c) => distance(at, combat.pos[c.id]) <= sp.range && sameSide(combat, at, combat.pos[c.id]))
+		.filter((c) => distance(at, combat.pos[c.id]) <= sp.range)
 		.sort((a, b) => threatOf(foe, b.id) - threatOf(foe, a.id))[0];
 	if (sp.kind === 'rally' ? livingFoes(combat).length > 1 : aim) prepareSpell(game, foe, sp.kind === 'rally' ? '' : aim!.id, events);
 }
@@ -878,50 +804,37 @@ function prepareSpell(game: Game, foe: FoeState, heroId: string, events: GameEve
 	log(game.state, 'combat', `${capitalize(foe.name)} ${sp.prepare}`);
 }
 
-/** Le sort part (ou s'éteint si elle a été bâillonnée entre-temps). */
+/** Le sort part. */
 function castSpell(game: Game, foe: FoeState, events: GameEvent[]) {
 	const combat = game.state.combat!;
 	const sp = foe.spell!;
 	const ch = foe.charging!;
 	delete foe.charging;
-	if (foe.silenced) {
-		events.push({ kind: 'foe-fizzle', foeId: foe.id, name: foe.name, spell: sp.name, why: 'muet' });
-		log(game.state, 'combat', `${capitalize(foe.name)}, bâillonnée, ne peut pas lancer ${sp.name} !`);
-		return;
-	}
 	events.push({ kind: 'foe-cast', foeId: foe.id, name: foe.name, spell: sp.name, icon: sp.icon, spellKind: sp.kind });
 	const active = activeHeroes(game.party);
-	// Moquée entre-temps : un sort qui vise quelqu'un part sur le moqueur.
-	const taunter = foe.taunt ? active.find((c) => c.id === foe.taunt) : undefined;
-	const target = (sp.kind === 'bolt' || sp.kind === 'sleep') && taunter ? taunter : active.find((c) => c.id === ch.heroId);
-	if (taunter && (sp.kind === 'bolt' || sp.kind === 'sleep')) {
-		delete foe.taunt;
-		delete foe.enraged;
-	}
+	const target = active.find((c) => c.id === ch.heroId);
 	const inReach = (c: Character) => distance(combat.pos[foe.id], combat.pos[c.id]) <= sp.range + 1;
 	if (sp.kind === 'rally') {
 		for (const f of livingFoes(combat)) if (f.id !== foe.id) f.rallied = (f.rallied ?? 0) + (sp.damage ?? 1);
-		log(game.state, 'combat', `${capitalize(foe.name)} lance ${sp.name} : les autres frapperont plus fort !`);
+		log(game.state, 'combat', `${capitalize(foe.name)} lance ${sp.name} : les autres lanceront plus de dés !`);
 	} else if (sp.kind === 'blast') {
 		const zone = new Set((ch.zone ?? []).map(hexKey));
-		const hit = active.filter((c) => zone.has(hexKey(combat.pos[c.id])) && sameSide(combat, combat.pos[foe.id], combat.pos[c.id]));
+		const hit = active.filter((c) => zone.has(hexKey(combat.pos[c.id])));
 		log(game.state, 'combat', `${capitalize(foe.name)} lance ${sp.name}${hit.length ? '' : ' : tout le monde s’est écarté à temps !'}`);
-		for (const c of hit) foeAttack(game, foe, c, events, { damage: sp.damage, spell: sp.name, afflict: sp.afflict, guardable: false });
-	} else if (target && !sameSide(combat, combat.pos[foe.id], combat.pos[target.id])) {
-		events.push({ kind: 'foe-blocked', foeId: foe.id, name: foe.name, heroId: target.id });
-		log(game.state, 'combat', `${capitalize(foe.name)} lance ${sp.name}… qui s’écrase sur la Ronde enchantée !`);
+		for (const c of hit) foeAttack(game, foe, c, events, { dice: foe.spellDice, spell: sp.name, afflict: sp.afflict });
 	} else if (!target || !inReach(target)) {
 		log(game.state, 'combat', `${capitalize(foe.name)} lance ${sp.name}… mais sa cible est hors de portée !`);
 	} else if (sp.kind === 'sleep') {
 		heroState(combat, target.id).stunned = true;
-		events.push({ kind: 'foe-attack', foeId: foe.id, name: foe.name, heroId: target.id, amount: 0, absorbed: 0, shielded: 0, stunned: true, spell: sp.name });
+		events.push({ kind: 'foe-attack', foeId: foe.id, name: foe.name, heroId: target.id, amount: 0, shielded: 0, stunned: true, spell: sp.name });
 		log(game.state, 'combat', `${capitalize(foe.name)} lance ${sp.name} : ${target.name} s’endort et passera son tour.`);
-	} else foeAttack(game, foe, target, events, { damage: sp.damage, spell: sp.name, afflict: sp.afflict });
+	} else foeAttack(game, foe, target, events, { dice: foe.spellDice, spell: sp.name, afflict: sp.afflict });
 }
 
 /** Les créatures agissent : sort, ou elle avance vers sa cible et frappe si elle l'atteint. */
 function resolveEnemies(game: Game, events: GameEvent[]) {
 	const combat = game.state.combat!;
+	combat.intents = computeIntents(game, combat);
 	for (const foe of livingFoes(combat)) {
 		if (foe.stunned) {
 			const reason = foe.stunKind ?? 'assomme';
@@ -931,123 +844,74 @@ function resolveEnemies(game: Game, events: GameEvent[]) {
 				delete foe.stunKind;
 			}
 			events.push({ kind: 'foe-skip', foeId: foe.id, name: foe.name, reason });
-			const what = { filet: 'se débat dans le filet', sommeil: 'dort à poings fermés', piege: 'est coincée dans un piège', folie: 'tourne en rond, complètement folle', assomme: 'est encore sonnée' }[reason];
+			// Le boss se reprend : on ne peut plus l'immobiliser avant d'avoir joué un tour.
+			if (combat.foes.length === 1) foe.steady = combat.round + 1;
+			const what = { piege: 'est coincée dans le piège', folie: 'tourne en rond, complètement folle', assomme: 'est encore sonnée' }[reason];
 			log(game.state, 'combat', `${capitalize(foe.name)} ${what} et passe son tour.`);
-			// Sonnée, prise au filet, endormie : le sort qu'elle préparait s'éteint.
+			// Immobilisée : le sort qu'elle préparait s'éteint.
 			if (foe.charging && foe.spell) {
 				delete foe.charging;
-				events.push({ kind: 'foe-fizzle', foeId: foe.id, name: foe.name, spell: foe.spell.name, why: 'assomme' });
+				events.push({ kind: 'foe-fizzle', foeId: foe.id, name: foe.name, spell: foe.spell.name });
 			}
 			continue;
 		}
 		const active = activeHeroes(game.party);
 		if (!active.length) break;
-		const intent = combat.intents.find((i) => i.foeId === foe.id);
 		if (foe.charging && foe.spell) {
 			castSpell(game, foe, events);
-			wearOff(foe);
 			continue;
 		}
+		const intent = combat.intents.find((i) => i.foeId === foe.id);
 		const target = active.find((c) => c.id === intent?.heroId) ?? nearestHero(active, combat, combat.pos[foe.id]);
 		if (!target) break;
 		const from = combat.pos[foe.id];
-		const to = approach(from, combat.pos[target.id], foe.range, foe.move, blockedFor(combat, foe.id));
+		const to = approach(from, combat.pos[target.id], foe.range, foe.move, occupied(combat, foe.id));
 		if (!sameHex(from, to)) {
 			combat.pos[foe.id] = to;
 			events.push({ kind: 'foe-move', foeId: foe.id, from, to });
 		}
-		const taunted = foe.taunt === target.id;
-		delete foe.taunt;
 		if (distance(to, combat.pos[target.id]) > foe.range) {
 			log(game.state, 'combat', `${capitalize(foe.name)} s’approche de ${target.name}.`);
 			maybePrepare(game, foe, events);
-			wearOff(foe);
 			continue;
 		}
-		// La Ronde enchantée les sépare : elle tape sur le mur de notes.
-		if (!sameSide(combat, to, combat.pos[target.id])) {
-			events.push({ kind: 'foe-blocked', foeId: foe.id, name: foe.name, heroId: target.id });
-			log(game.state, 'combat', `${capitalize(foe.name)} se cogne contre la Ronde enchantée : rien ne passe !`);
-			if (taunted) delete foe.enraged;
-			maybePrepare(game, foe, events);
-			wearOff(foe);
-			continue;
-		}
-		const near = (h: Character) => h.pv > 0 && distance(combat.pos[foe.id], combat.pos[h.id]) <= 1 && sameSide(combat, combat.pos[foe.id], combat.pos[h.id]);
+		const near = (h: Character) => h.pv > 0 && distance(combat.pos[foe.id], combat.pos[h.id]) <= 1;
 		// Plusieurs attaques (le Loup) : la même cible, ou s'il est tombé, le héros le plus proche à sa portée.
 		let aim: Character | undefined = target;
 		for (let n = 0; n < (foe.attacks ?? 1) && aim && foe.hp > 0; n += 1) {
 			// Coup balayé (la première attaque) : ceux qui sont collés à elle, à côté de sa cible (regardés avant le coup).
 			const swept = foe.cleave && n === 0 ? activeHeroes(game.party).filter((h) => h.id !== aim!.id && near(h)) : [];
-			const first = n === 0;
-			const rage = first && taunted && Boolean(foe.enraged);
-			const struck = foeAttack(game, foe, aim, events, { taunted: first && taunted, rage });
-			for (const h of swept) if (foe.hp > 0 && h.pv > 0 && h.id !== struck) foeAttack(game, foe, h, events, { cleave: true });
-			if (aim.pv <= 0) aim = activeHeroes(game.party).filter((h) => distance(combat.pos[foe.id], combat.pos[h.id]) <= foe.range && sameSide(combat, combat.pos[foe.id], combat.pos[h.id])).sort((a, b) => distance(combat.pos[foe.id], combat.pos[a.id]) - distance(combat.pos[foe.id], combat.pos[b.id]))[0];
+			foeAttack(game, foe, aim, events);
+			for (const h of swept) if (foe.hp > 0 && h.pv > 0) foeAttack(game, foe, h, events, { cleave: true });
+			if (aim.pv <= 0) aim = activeHeroes(game.party).filter((h) => distance(combat.pos[foe.id], combat.pos[h.id]) <= foe.range).sort((a, b) => distance(combat.pos[foe.id], combat.pos[a.id]) - distance(combat.pos[foe.id], combat.pos[b.id]))[0];
 		}
-		if (taunted) delete foe.enraged;
 		delete foe.rallied;
 		if (foe.hp > 0) maybePrepare(game, foe, events);
-		wearOff(foe);
 	}
 	combat.phase = 'hero';
 	combat.intents = [];
-	combat.reclaimed = [];
 }
-
-/** Les dés de la rage (Moquerie) : +25 %, +50 %, +75 % ou +100 %. */
-const RAGE = [1.25, 1.5, 1.75, 2];
 
 interface Blow {
-	taunted?: boolean;
 	cleave?: boolean;
-	/** Enragée par la Moquerie. */
-	rage?: boolean;
-	/** Un sort : ses dégâts, son nom, son mal. */
-	damage?: number;
+	/** Un sort : ses dés, son nom, son mal. */
+	dice?: number;
 	spell?: string;
 	afflict?: Affliction;
-	/** Le guerrier peut-il s'interposer (pas devant un souffle qui couvre une zone) ? */
-	guardable?: boolean;
 }
 
-/** Une créature frappe (ou son sort touche) ; renvoie le héros réellement touché (le guerrier qui s'interpose, sinon la cible). */
-function foeAttack(game: Game, foe: FoeState, target: Character, events: GameEvent[], o: Blow = {}): string {
+/**
+ * Une créature frappe (ou son sort touche) : elle lance ses dés 💀, le héros lance ses dés de défense.
+ * Chaque 🛡️ (ou ⭐) pare un 💀 ; ce qui passe, le bouclier l'encaisse d'abord, puis les PV.
+ * Œil pour œil : chaque ⭐ du guerrier renvoie 1 dégât à la créature qui le frappe au contact.
+ */
+function foeAttack(game: Game, foe: FoeState, victim: Character, events: GameEvent[], o: Blow = {}) {
 	const combat = game.state.combat!;
-	const taunted = Boolean(o.taunted);
-	const cleave = Boolean(o.cleave);
-	let victim = target;
-	let guarded = false;
-	// La Moquerie ne se détourne jamais : le coup est pour le moqueur, même si le guerrier le défendait.
-	const protector = o.guardable === false || taunted ? undefined : combat.heroes[target.id]?.protectedBy;
-	const guard = protector ? activeHeroes(game.party).find((c) => c.id === protector && c.id !== target.id) : undefined;
-	if (guard) {
-		victim = guard;
-		guarded = true;
-	}
-	// Aveuglée : elle frappe à côté une fois sur deux (ses sorts, eux, partent quand même).
-	if (!o.spell && foe.blind && Math.random() < 0.5) {
-		events.push({ kind: 'foe-attack', foeId: foe.id, name: foe.name, heroId: victim.id, amount: 0, absorbed: 0, shielded: 0, guarded, taunted, cleave, missed: true });
-		log(game.state, 'combat', `${capitalize(foe.name)}, aveuglée, frappe à côté de ${victim.name} !`);
-		return victim.id;
-	}
-	// Cri de rage : le guerrier pare presque tout.
-	const guardChance = combat.heroes[victim.id]?.guarding ?? 0;
-	const parried = guardChance > 0 && Math.random() < guardChance;
-	// Plafonné (personne n'est mis KO d'un coup) ; la rage de la Moquerie, elle, peut le dépasser.
-	let base = parried ? 0 : Math.min(foe.maxHit ?? Infinity, (o.damage ?? foe.damage) + (o.spell ? 0 : (foe.rallied ?? 0)));
-	const rage = o.rage && victim.id === target.id ? RAGE[Math.floor(Math.random() * RAGE.length)] : undefined;
-	if (rage) base = Math.round(base * rage);
-	let blow = Math.max(0, base - (guarded ? 1 : 0));
-	// Encaisseur : le guerrier absorbe une partie du choc (davantage s'il est endurant).
-	const soaked = blow > 0 && hasAbility(victim, 'encaisseur') ? Math.min(blow, victim.stats.endurance >= 8 ? 2 : 1) : 0;
-	blow -= soaked;
-	// Mur de boucliers : un guerrier collé à la victime (pas elle-même) qui a planté son bouclier arrête une partie du coup.
-	const wallBy = activeHeroes(game.party).find(
-		(c) => c.id !== victim.id && (combat.heroes[c.id]?.wall ?? 0) > 0 && distance(combat.pos[c.id], combat.pos[victim.id]) <= 1 && sameSide(combat, combat.pos[c.id], combat.pos[victim.id]),
-	);
-	const walled = wallBy && blow > 0 ? Math.min(blow, combat.heroes[wallBy.id].wall!) : 0;
-	blow -= walled;
+	const cls = CLASSES[victim.classId];
+	const attack = rollDice('monstre-att', o.dice ?? foe.dice + (foe.rallied ?? 0));
+	const defense = rollDice(cls.defenseDie, cls.defense);
+	// Plafonné : personne n'est mis KO d'un seul coup.
+	let blow = Math.min(foe.maxHit ?? Infinity, Math.max(0, hitsOf(attack) - blocksOf(defense)));
 	const hs = heroState(combat, victim.id);
 	const shielded = Math.min(hs.shield ?? 0, blow);
 	blow -= shielded;
@@ -1055,17 +919,13 @@ function foeAttack(game: Game, foe: FoeState, target: Character, events: GameEve
 		hs.shield -= shielded;
 		if (!hs.shield) delete hs.shield;
 	}
-	const absorbed = Math.min(hs.armor, blow);
-	hs.armor -= absorbed;
-	const amount = blow - absorbed;
-	let afflict: string | undefined;
-	if (amount > 0) victim.pv = Math.max(0, victim.pv - amount);
-	// Folie vengeresse : le moindre coup reçu réveille la fureur.
-	if (amount + absorbed + shielded > 0 && victim.pv > 0 && hasAbility(victim, 'folie')) hs.fury = true;
-	// Gros coup : s'il porte (même sur l'armure), le héros peut être assommé.
-	const stunned = !o.spell && amount + absorbed > 0 && victim.pv > 0 && Boolean(foe.stun) && Math.random() < foe.stun!;
+	const amount = Math.min(blow, victim.pv);
+	victim.pv -= amount;
+	// Gros coup : s'il porte, le héros peut être assommé.
+	const stunned = !o.spell && amount > 0 && victim.pv > 0 && Boolean(foe.stun) && Math.random() < foe.stun!;
 	if (stunned) hs.stunned = true;
 	const mal = o.afflict ?? (o.spell ? undefined : foe.afflict);
+	let afflict: string | undefined;
 	if (amount > 0 && victim.pv > 0 && mal && Math.random() < (mal.chance ?? 1)) {
 		hs.afflict = { ...mal };
 		afflict = mal.name;
@@ -1076,53 +936,38 @@ function foeAttack(game: Game, foe: FoeState, target: Character, events: GameEve
 		name: foe.name,
 		heroId: victim.id,
 		amount,
-		absorbed,
 		shielded,
-		guarded,
-		taunted,
-		afflict,
-		cleave,
-		stunned,
+		attack,
+		defense,
+		...(afflict ? { afflict } : {}),
+		...(o.cleave ? { cleave: true } : {}),
+		...(stunned ? { stunned } : {}),
 		...(o.spell ? { spell: o.spell } : {}),
-		...(rage ? { rage } : {}),
-		...(parried ? { parried } : {}),
-		...(soaked ? { soaked } : {}),
-		...(walled ? { walled } : {}),
 	});
+	const skulls = hitsOf(attack);
 	const parts = [
-		guarded ? `${victim.name} s’interpose devant ${target.name}.` : '',
-		parried ? `${victim.name} pare le coup !` : '',
-		soaked ? `${victim.name} encaisse le choc (−${soaked}).` : '',
-		walled && wallBy ? `Le bouclier de ${wallBy.name} arrête ${walled} dégât${walled > 1 ? 's' : ''}.` : '',
-		rage ? `Folle de rage, elle frappe ${Math.round((rage - 1) * 100)} % plus fort !` : '',
-		shielded ? `Le bouclier de lune encaisse ${shielded}.` : '',
-		absorbed ? `L’armure de ${victim.name} encaisse ${absorbed === 1 ? 'le coup' : `${absorbed} coups`}.` : '',
-		amount ? `${victim.name} perd ${amount} PV.` : !shielded && !absorbed && !parried && !soaked && !walled ? `${victim.name} ne perd rien.` : '',
+		`${plural(skulls, 'coup')}, ${plural(blocksOf(defense), 'parade')}.`,
+		shielded ? `Le bouclier encaisse ${shielded}.` : '',
+		amount ? `${victim.name} perd ${amount} PV.` : !shielded ? `${victim.name} ne perd rien.` : '',
 		afflict ? `${victim.name} souffre de ${afflict}.` : '',
 		stunned ? `${victim.name} est assommé·e et passera son tour.` : '',
 	].filter(Boolean);
-	const verb = o.spell ? `touche avec ${o.spell}` : cleave ? 'balaie aussi' : 'frappe';
-	log(game.state, 'combat', `${capitalize(foe.name)} ${verb} ${guarded ? target.name : victim.name}. ${parts.join(' ')}`);
+	const verb = o.spell ? `touche avec ${o.spell}` : o.cleave ? 'balaie aussi' : 'frappe';
+	log(game.state, 'combat', `${capitalize(foe.name)} ${verb} ${victim.name} : ${parts.join(' ')}`);
 	if (victim.pv === 0) log(game.state, 'combat', `${victim.name} tombe, ${epuise(victim)} !`);
-	// Œil pour œil (passif) : un coup au contact revient à l'envoyeur (même si l'armure l'a encaissé).
-	const back = victim.pv > 0 && !o.spell && distance(combat.pos[foe.id], combat.pos[victim.id]) <= 1 ? ABILITIES['oeil-pour-oeil'].riposte : undefined;
-	if (back && hasAbility(victim, 'oeil-pour-oeil') && foe.hp > 0 && Math.random() < (back.chance ?? 1)) {
-		const hurt = Math.min(back.damage, foe.hp);
+	// Œil pour œil : un coup au contact revient à l'envoyeur, une fois par ⭐.
+	const stars = countFace(defense, 'star');
+	if (stars && !o.spell && foe.hp > 0 && distance(combat.pos[foe.id], combat.pos[victim.id]) <= 1) {
+		const hurt = Math.min(stars, foe.hp);
 		foe.hp -= hurt;
 		addThreat(foe, victim, hurt);
-		const stunnedFoe = foe.hp > 0 && Math.random() < back.stunChance;
-		if (stunnedFoe) {
-			foe.stunned = Math.max(foe.stunned ?? 0, 1);
-			foe.stunKind = 'assomme';
-		}
-		events.push({ kind: 'riposte', heroId: victim.id, foeId: foe.id, name: foe.name, amount: hurt, stunned: stunnedFoe, dead: foe.hp <= 0 });
-		log(game.state, 'combat', `Œil pour œil : ${victim.name} renvoie le coup, ${foe.name} −${hurt} PV${foe.hp <= 0 ? ' (vaincue !)' : stunnedFoe ? ', assommée !' : '.'}`);
+		events.push({ kind: 'riposte', heroId: victim.id, foeId: foe.id, name: foe.name, amount: hurt, dead: foe.hp <= 0 });
+		log(game.state, 'combat', `Œil pour œil : ${victim.name} renvoie ${plural(hurt, 'coup')}, ${foe.name} −${hurt} PV${foe.hp <= 0 ? ' (vaincue !)' : '.'}`);
 	}
-	return victim.id;
 }
 
 /** Passe au suivant dans l'ordre de jeu ; les monstres agissent à leur place dans la file. */
-function advanceCombat(game: Game, def: CombatDef, events: GameEvent[]): 'hero' | 'intent' | 'defeat' | 'victory' {
+function advanceCombat(game: Game, def: CombatDef, events: GameEvent[]): 'hero' | 'defeat' | 'victory' {
 	const combat = game.state.combat!;
 	const order = combat.order;
 	for (let step = 0; step < order.length * 3; step += 1) {
@@ -1135,33 +980,22 @@ function advanceCombat(game: Game, def: CombatDef, events: GameEvent[]): 'hero' 
 		combat.turn = turn;
 		const id = order[turn];
 		if (id === 'enemy') {
-			const r = beginEnemyTurn(game, def, events);
-			if (r === 'victory') return 'victory';
+			if (enemyTurn(game, def, events) === 'victory') return 'victory';
 			if (!activeHeroes(game.party).length) return 'defeat';
-			if (r === 'intent') return 'intent';
 			continue;
 		}
 		const idx = game.party.findIndex((c) => c.id === id);
 		const hero = game.party[idx];
 		if (!hero || hero.pv <= 0) continue;
-		// Début de son tour : la protection qu'il donnait s'arrête, son mal le ronge.
-		for (const h of Object.values(combat.heroes)) if (h.protectedBy === id) delete h.protectedBy;
-		// Sa Ronde enchantée s'arrête.
-		if (combat.barriers?.some((b) => b.heroId === id)) {
-			combat.barriers = combat.barriers.filter((b) => b.heroId !== id);
-			if (!combat.barriers.length) delete combat.barriers;
-		}
 		const hs = combat.heroes[id];
-		if (hs?.guarding) delete hs.guarding;
-		if (hs?.wall) delete hs.wall;
 		if (hs?.stunned) {
 			delete hs.stunned;
 			events.push({ kind: 'hero-skip', heroId: id });
 			log(game.state, 'combat', `${hero.name}, encore sonné·e, passe son tour.`);
 			continue;
 		}
+		// Début de son tour : son mal le ronge (le bouclier l'absorbe aussi).
 		if (hs?.afflict) {
-			// Le Bouclier de lune absorbe aussi les maux (poison, brûlure, froid).
 			const shielded = Math.min(hs.shield ?? 0, hs.afflict.damage);
 			if (hs.shield) {
 				hs.shield -= shielded;
@@ -1170,7 +1004,7 @@ function advanceCombat(game: Game, def: CombatDef, events: GameEvent[]): 'hero' 
 			const amount = Math.min(hs.afflict.damage - shielded, hero.pv);
 			hero.pv -= amount;
 			events.push({ kind: 'affliction', heroId: id, name: hs.afflict.name, amount, ...(shielded ? { shielded } : {}) });
-			log(game.state, 'combat', `${capitalize(hs.afflict.name)} : ${shielded ? `le bouclier de lune en encaisse ${shielded}, ` : ''}${hero.name} perd ${amount} PV.`);
+			log(game.state, 'combat', `${capitalize(hs.afflict.name)} : ${shielded ? `le bouclier en encaisse ${shielded}, ` : ''}${hero.name} perd ${amount} PV.`);
 			hs.afflict.turns -= 1;
 			if (hs.afflict.turns <= 0) delete hs.afflict;
 			if (hero.pv === 0) {
@@ -1179,7 +1013,7 @@ function advanceCombat(game: Game, def: CombatDef, events: GameEvent[]): 'hero' 
 				continue;
 			}
 		}
-		// Mélodie apaisante (sort du barde) : il reprend des PV au début de son tour, quelques tours.
+		// Mélodie apaisante : il reprend des PV au début de son tour, quelques tours.
 		if (hs?.regen) {
 			const gain = Math.min(hs.regen.amount, hero.pvMax - hero.pv);
 			hero.pv += gain;
@@ -1200,15 +1034,14 @@ function advanceCombat(game: Game, def: CombatDef, events: GameEvent[]): 'hero' 
 
 export type CombatAction =
 	| { kind: 'move'; to: Hex }
-	| { kind: 'ability'; ability: AbilityId; targets?: string[]; roll: RollResult | null; rerollBy?: string }
+	| { kind: 'ability'; ability: AbilityId; targets?: string[] }
 	| { kind: 'wait' }
-	| { kind: 'intervene'; heroId: string; allyId: string }
 	| { kind: 'resolve' }
 	| { kind: 'talk'; roll: RollResult; rerollBy?: string }
 	| { kind: 'flee'; roll: RollResult; rerollBy?: string };
 
-/** Actions d'un héros en combat (les passives ne sont pas des boutons). */
-export function availableAbilities(state: CombatState, hero: Character): Ability[] {
+/** Actions d'un héros en combat (les faces spéciales de ses dés ne sont pas des boutons). */
+export function availableAbilities(hero: Character): Ability[] {
 	return CLASSES[hero.classId].abilities.map((id) => ABILITIES[id]).filter((a) => !a.passive);
 }
 
@@ -1218,6 +1051,7 @@ export function cooldownLeft(combat: CombatState, hero: Character, ab: Ability):
 	return at ? Math.max(0, at - combat.round) : 0;
 }
 
+/** Les faces spéciales de ses dés, affichées comme des passifs. */
 export function passiveAbilities(hero: Character): Ability[] {
 	return CLASSES[hero.classId].abilities.map((id) => ABILITIES[id]).filter((a) => a.passive);
 }
@@ -1226,37 +1060,17 @@ export function passiveAbilities(hero: Character): Ability[] {
 export function targetsFor(combat: CombatState, party: Character[], hero: Character, ab: Ability): { foes: FoeState[]; allies: Character[] } {
 	const here = combat.pos[hero.id];
 	const range = ab.range ?? Infinity;
-	// Rien ne traverse une Ronde enchantée (sauf la Ronde elle-même, qui se pose où elle veut).
-	const across = (h: Hex) => ab.barrier || sameSide(combat, here, h);
-	const foes = ['foe', 'foes', 'all'].includes(ab.target)
-		? livingFoes(combat).filter((f) => distance(here, combat.pos[f.id]) <= range && across(combat.pos[f.id]))
-		: [];
-	const allies =
-		ab.target === 'ally'
-			? (ab.revive ? party : activeHeroes(party)).filter((c) => (c.id === hero.id ? Boolean(ab.self) : distance(here, combat.pos[c.id]) <= range && across(combat.pos[c.id])))
-			: [];
+	const foes = ['foe', 'foes', 'all'].includes(ab.target) ? livingFoes(combat).filter((f) => distance(here, combat.pos[f.id]) <= range) : [];
+	const allies = ab.target === 'ally' ? (ab.revive ? party : activeHeroes(party)).filter((c) => (c.id === hero.id ? Boolean(ab.self) : distance(here, combat.pos[c.id]) <= range)) : [];
 	return { foes: foes.sort((a, b) => distance(here, combat.pos[a.id]) - distance(here, combat.pos[b.id])), allies };
-}
-
-/** Déflagration : la case d'à côté qui l'éloigne le plus du héros, si elle est libre. */
-function pushAway(combat: CombatState, from: Hex, foe: FoeState): Hex | undefined {
-	const at = combat.pos[foe.id];
-	const taken = blockedFor(combat, foe.id);
-	const best = neighbors(at)
-		.filter((h) => !taken.has(hexKey(h)) && distance(from, h) > distance(from, at))
-		.sort((a, b) => distance(from, b) - distance(from, a))[0];
-	return best;
 }
 
 /** Une action peut-elle être lancée maintenant (quelqu'un à portée) ? */
 export function canUse(combat: CombatState, party: Character[], hero: Character, ab: Ability): boolean {
 	// Exécution : seule la Double attaque peut repartir.
 	if (combat.frenzy?.heroId === hero.id) return ab.id === combat.frenzy.ability && targetsFor(combat, party, hero, ab).foes.length > 0;
-	// Écho : seul le sort qui résonne peut repartir (gratuitement, même s'il attend son délai).
-	if (combat.echo?.heroId === hero.id) {
-		if (ab.id !== combat.echo.ability) return false;
-	} else if (cooldownLeft(combat, hero, ab)) return false;
-	if (ab.target === 'party' || ab.target === 'none' || ab.target === 'hex') return true;
+	if (cooldownLeft(combat, hero, ab)) return false;
+	if (ab.target === 'party' || ab.target === 'none') return true;
 	const t = targetsFor(combat, party, hero, ab);
 	return ab.target === 'ally' ? t.allies.length > 0 : t.foes.length > 0;
 }
@@ -1264,13 +1078,13 @@ export function canUse(combat: CombatState, party: Character[], hero: Character,
 /** Cases où le héros peut aller ce tour-ci. */
 export function moveOptions(combat: CombatState, hero: Character): Hex[] {
 	if (combat.phase !== 'hero' || combat.moved) return [];
-	return reachable(combat.pos[hero.id], CLASSES[hero.classId].move, blockedFor(combat, hero.id));
+	return reachable(combat.pos[hero.id], CLASSES[hero.classId].move, occupied(combat, hero.id));
 }
 
-/** Les anciennes parties (combat d'avant le plateau) : on relance proprement le combat en cours. */
+/** Les anciennes parties (combat d'avant le plateau, ou d'avant les dés) : on relance proprement le combat en cours. */
 export function repairGame(campaign: Campaign, game: Game): Game {
 	const combat = game.state.combat as CombatState | null;
-	if (!combat || (Array.isArray(combat.foes) && combat.pos)) return game;
+	if (!combat || (Array.isArray(combat.foes) && combat.pos && combat.foes.every((f) => typeof f.dice === 'number'))) return game;
 	const scene = getScene(campaign, game.state.sceneId);
 	if (!scene.combat) return { ...game, state: { ...game.state, combat: null } };
 	const work: Game = { state: clone(game.state), party: clone(game.party) };
@@ -1279,273 +1093,159 @@ export function repairGame(campaign: Campaign, game: Game): Game {
 	return work;
 }
 
-/** `free` : l'Écho (le sort repart, sans dé ni délai). */
-function resolveAbility(work: Game, def: CombatDef, hero: Character, ab: Ability, action: Extract<CombatAction, { kind: 'ability' }>, events: GameEvent[], free = false) {
+/**
+ * Immobilise une créature. Un monstre seul (le boss) n'est jamais immobilisé plus d'un tour,
+ * et il se reprend : après un tour passé, il joue forcément le suivant. Renvoie false s'il résiste.
+ */
+function stunFoe(combat: CombatState, foe: FoeState, kind: StunKind, turns: number): boolean {
+	const boss = combat.foes.length === 1;
+	if (boss && (foe.steady ?? 0) >= combat.round) return false;
+	foe.stunned = Math.max(foe.stunned ?? 0, boss ? 1 : turns);
+	foe.stunKind = kind;
+	return true;
+}
+
+/** Une compétence : on vise, on lance les dés, et on compte. */
+function resolveAbility(work: Game, hero: Character, ab: Ability, action: Extract<CombatAction, { kind: 'ability' }>, events: GameEvent[]) {
 	const combat = work.state.combat!;
+	const cls = CLASSES[hero.classId];
 	const inRange = targetsFor(combat, work.party, hero, ab);
 	let foes: FoeState[] = [];
 	if (ab.target === 'foe') {
 		const f = inRange.foes.find((x) => x.id === action.targets?.[0]) ?? (inRange.foes.length === 1 ? inRange.foes[0] : undefined);
 		if (!f) throw new Error('Cible hors de portée');
 		foes = [f];
-		const mine = (o: FoeState) => ab.barrier || sameSide(combat, combat.pos[hero.id], combat.pos[o.id]);
-		if (ab.area) foes.push(...livingFoes(combat).filter((o) => o.id !== f.id && mine(o) && distance(combat.pos[o.id], combat.pos[f.id]) <= 1));
-		// Cône : celles juste derrière la première (collées à elle, à 2 cases du héros).
-		if (ab.cone) foes.push(...livingFoes(combat).filter((o) => o.id !== f.id && mine(o) && distance(combat.pos[o.id], combat.pos[f.id]) <= 1 && distance(combat.pos[o.id], combat.pos[hero.id]) === 2));
-		const chain = ab.chain;
-		if (chain) {
-			// L'éclair rebondit chaque fois sur la créature la plus proche de la précédente (dans l'ordre : c'est celui de l'effet).
-			for (let i = 0; i < chain.jumps; i += 1) {
-				const last = foes[foes.length - 1];
-				const next = livingFoes(combat)
-					.filter((o) => !foes.includes(o) && mine(o) && distance(combat.pos[o.id], combat.pos[last.id]) <= chain.reach)
-					.sort((a, b) => distance(combat.pos[a.id], combat.pos[last.id]) - distance(combat.pos[b.id], combat.pos[last.id]))[0];
-				if (!next) break;
-				foes.push(next);
-			}
-		}
+		if (ab.area) foes.push(...livingFoes(combat).filter((o) => o.id !== f.id && distance(combat.pos[o.id], combat.pos[f.id]) <= 1));
 	} else if (ab.target === 'foes') {
 		const chosen = inRange.foes.filter((f) => action.targets?.includes(f.id));
 		foes = (chosen.length ? chosen : inRange.foes).slice(0, ab.maxTargets ?? 3);
 	} else if (ab.target === 'all') foes = inRange.foes;
-	// Cri de rage : toutes les créatures, sauf celles qu'un autre a moquées (la Moquerie ne se détourne jamais).
-	else if (ab.rally) foes = livingFoes(combat).filter((f) => sameSide(combat, combat.pos[hero.id], combat.pos[f.id]) && (!f.taunt || f.taunt === hero.id));
-	// Une case (Ronde enchantée) : à portée, sur le plateau.
-	let at: Hex | undefined;
-	if (ab.target === 'hex') {
-		const [c, r] = (action.targets?.[0] ?? '').split(',').map(Number);
-		at = { c, r };
-		if (!Number.isInteger(c) || !Number.isInteger(r) || !inBoard(at) || distance(combat.pos[hero.id], at) > (ab.range ?? Infinity)) throw new Error('Case hors de portée');
-	}
 	if (['foe', 'foes', 'all'].includes(ab.target) && !foes.length) throw new Error('Personne à portée');
 	const ally = ab.target === 'ally' ? inRange.allies.find((c) => c.id === action.targets?.[0]) : undefined;
 	if (ab.target === 'ally' && !ally) throw new Error('Compagnon hors de portée');
 
-	// Une volée sur une case (Pièges en pagaille) : les créatures de la case et des 6 voisines.
-	if (at && ab.area) {
-		const zone = new Set([at, ...neighbors(at)].map(hexKey));
-		foes = livingFoes(combat).filter((f) => zone.has(hexKey(combat.pos[f.id])) && sameSide(combat, combat.pos[hero.id], combat.pos[f.id]));
-	}
-	// Boule de neige (mage) : le sort rebondit sur une créature proche, et encore, tant que la chance tient.
-	if (hasAbility(hero, 'boule-de-neige') && ab.spell && ab.damage && foes.length) {
-		while (Math.random() < 0.15) {
-			const last = foes[foes.length - 1];
-			const next = livingFoes(combat)
-				.filter((o) => !foes.includes(o) && sameSide(combat, combat.pos[hero.id], combat.pos[o.id]) && distance(combat.pos[o.id], combat.pos[last.id]) <= 2)
-				.sort((a, b) => distance(combat.pos[a.id], combat.pos[last.id]) - distance(combat.pos[b.id], combat.pos[last.id]))[0];
-			if (!next) break;
-			foes.push(next);
-			events.push({ kind: 'proc', heroId: hero.id, name: 'Boule de neige', icon: '❄️', foeId: next.id });
-		}
-	}
-	if (!free && cooldownLeft(combat, hero, ab)) throw new Error('Compétence pas encore prête');
-	if (ab.every && !free) {
+	if (cooldownLeft(combat, hero, ab)) throw new Error('Compétence pas encore prête');
+	if (ab.every) {
 		combat.ready = { ...combat.ready, [hero.id]: { ...combat.ready?.[hero.id], [ab.id]: combat.round + ab.every } };
 		events.push({ kind: 'sfx', id: 'sfx-pouvoir' });
 	}
 	if (ab.spell) events.push({ kind: 'sfx', id: 'sfx-sort' });
-	// Une créature prise au filet est touchée à coup sûr ; l'Écho ne rate jamais.
-	const netted = foes.length > 0 && foes.every((f) => f.stunned && f.stunKind === 'filet');
-	const success = free || !ab.stat || Boolean(action.roll?.success) || netted;
-	events.push({ kind: 'ability', heroId: hero.id, ability: ab.id, foeIds: foes.map((f) => f.id), allyId: ally?.id, success, crit: success && Boolean(ab.damage) && Boolean(ab.crit), ...(at ? { at } : {}) });
-	const how = action.roll ? `${ab.name} : ${action.roll.die} + ${action.roll.stat} = ${action.roll.total}` : ab.name;
-	const names = (list: FoeState[]) => list.map((f) => f.name).join(', ');
+	const after: GameEvent[] = [];
+	const rolls: NonNullable<Extract<GameEvent, { kind: 'ability' }>['rolls']> = [];
+	let success = false;
 
-	if (!success) {
-		events.push({ kind: 'sfx', id: 'sfx-rate' });
-		events.push({ kind: 'miss', heroId: hero.id });
-		for (const f of foes) if (!ab.damage) events.push({ kind: 'foe-status', foeId: f.id, heroId: hero.id, what: ab.stun?.kind ?? (ab.blind ? 'aveugle' : 'provoque'), failed: true });
-		log(work.state, 'combat', `${hero.name} (${how}) rate son coup.`);
-		return;
-	}
-
-	if (ab.damage) {
-		const hs = heroState(combat, hero.id);
-		const fury = Boolean(hs.fury);
-		if (fury) delete hs.fury;
-		const hits: string[] = [];
+	/* ---- Une attaque : ses dés contre la défense de chaque créature ---- */
+	if (ab.dice && foes.length) {
+		let hearts = 0;
+		const lines: string[] = [];
 		for (const foe of foes) {
-			let main = ab.damage;
-			if (ab.brumeBonus && def.enemy.brume) main *= 2;
-			// Œil de lynx : une flèche sur 5 est un coup critique.
-			const crit = Boolean(ab.crit) || (Boolean(ab.arrow) && hasAbility(hero, 'oeil-de-lynx') && Math.random() < 0.2);
-			// Critique : dégâts doublés (les deux mains). Folie vengeresse : +50 % (arrondi au-dessus), sans être un critique.
-			const amount = Math.min(Math.ceil((main + (ab.offhand ?? 0)) * (crit ? 2 : 1) * (fury ? 1.5 : 1)), foe.hp);
+			// Prise au piège : les flèches du rôdeur doublent leurs dés, et tout touche (elle ne pare rien).
+			const sure = cls.id === 'rodeur' && foe.stunned !== undefined && foe.stunKind === 'piege';
+			const attack = rollDice(cls.attackDie, ab.dice * (sure ? 2 : 1), sure);
+			const defense = sure ? undefined : rollDice('monstre-def', foe.defense);
+			rolls.push({ targetId: foe.id, attack, ...(defense ? { defense } : {}) });
+			const amount = Math.min(foe.hp, Math.max(0, hitsOf(attack) - (defense ? blocksOf(defense) : 0)));
+			hearts += countFace(attack, 'heart');
 			foe.hp -= amount;
-			// Menace : les dégâts énervent, un critique deux fois plus.
-			addThreat(foe, hero, amount * (crit ? 2 : 1) * (ab.threatMul ?? 1));
-			events.push({ kind: 'hit', heroId: hero.id, foeId: foe.id, amount, spell: ab.spell, crit, offhand: Boolean(ab.offhand) });
-			hits.push(`${foe.name} −${amount} PV${foe.hp <= 0 ? ' (vaincue !)' : ''}`);
+			// Menace : les dégâts énervent (un coup paré aussi, un peu).
+			addThreat(foe, hero, (amount + 0.5) * (ab.threatMul ?? 1));
+			if (amount) {
+				success = true;
+				after.push({ kind: 'hit', heroId: hero.id, foeId: foe.id, amount, spell: ab.spell });
+			}
+			lines.push(`${foe.name} ${amount ? `−${amount} PV${foe.hp <= 0 ? ' (vaincue !)' : ''}` : 'pare tout'}`);
+			if (foe.hp <= 0) continue;
+			if (amount && countFace(attack, 'star')) {
+				foe.bleed = Math.max(foe.bleed ?? 0, 2);
+				after.push({ kind: 'foe-status', foeId: foe.id, heroId: hero.id, what: 'saigne' });
+			}
+			if (ab.stun && (!ab.stun.needHit || amount)) {
+				const held = stunFoe(combat, foe, ab.stun.kind, ab.stun.turns);
+				addThreat(foe, hero, 2);
+				success ||= held;
+				after.push({ kind: 'foe-status', foeId: foe.id, heroId: hero.id, what: ab.stun.kind, ...(held ? {} : { failed: true }) });
+			}
 		}
-		events.push({ kind: 'sfx', id: ab.spell ? 'sfx-coeur-brise' : 'sfx-coup' });
-		log(work.state, 'combat', `${hero.name} (${how})${fury ? ', en pleine folie vengeresse,' : ''} touche : ${hits.join(' · ')}.`);
-		// Fureur de l'ours (soin fixe) et Cœur battant (1 chance sur 3 par créature touchée aux haches) : un seul soin affiché.
-		const beats = hasAbility(hero, 'coeur-battant') && !ab.spell ? Array.from({ length: hits.length }, () => Math.random() < 1 / 3).filter(Boolean).length : 0;
-		if (ab.lifesteal || beats) {
-			const gain = Math.min((ab.lifesteal ?? 0) + beats, hero.pvMax - hero.pv);
+		after.push({ kind: 'sfx', id: success ? (ab.spell ? 'sfx-coeur-brise' : 'sfx-coup') : 'sfx-rate' });
+		log(work.state, 'combat', `${hero.name} : ${ab.name}. ${lines.join(' · ')}.`);
+		// Cœur battant : chaque ❤️ rend 1 PV ; au-delà du max, un bouclier (3 au plus).
+		if (hearts) {
+			const hs = heroState(combat, hero.id);
+			const gain = Math.min(hearts, hero.pvMax - hero.pv);
 			hero.pv += gain;
-			events.push({ kind: 'support', heroId: hero.id, what: 'heal', targetId: hero.id, amount: gain });
-			if (gain && ab.lifesteal) log(work.state, 'combat', `La fureur de l’ours requinque ${hero.name} : +${gain} PV.`);
-			else if (gain) log(work.state, 'combat', `Cœur battant : ${hero.name} reprend ${gain} PV.`);
+			const extra = hearts - gain;
+			const shield = extra ? Math.max(hs.shield ?? 0, Math.min(3, (hs.shield ?? 0) + extra)) - (hs.shield ?? 0) : 0;
+			if (shield) hs.shield = (hs.shield ?? 0) + shield;
+			after.push({ kind: 'support', heroId: hero.id, what: gain ? 'heal' : 'shield', targetIds: [hero.id], amount: gain || shield, label: '❤️ Cœur battant' });
+			log(work.state, 'combat', `Cœur battant : ${hero.name}${gain ? ` +${gain} PV` : ''}${shield ? `${gain ? ',' : ''} bouclier +${shield}` : ''}.`);
 		}
-		if (ab.push) {
-			const here = combat.pos[hero.id];
-			// Les plus loin d'abord : elles libèrent la place pour celles de devant.
-			const order = foes.filter((f) => f.hp > 0).sort((a, b) => distance(here, combat.pos[b.id]) - distance(here, combat.pos[a.id]));
-			for (const foe of order) {
-				const to = pushAway(combat, here, foe);
-				if (!to) continue;
-				events.push({ kind: 'foe-move', foeId: foe.id, from: combat.pos[foe.id], to, pushed: true });
-				combat.pos[foe.id] = to;
+	} else if (ab.stun && foes.length) {
+		/* ---- Un contrôle, sans dé : ça marche à tous les coups (Piège, Rune de folie) ---- */
+		const [foe] = foes;
+		const held = stunFoe(combat, foe, ab.stun.kind, ab.stun.turns);
+		addThreat(foe, hero, 2);
+		success = held;
+		after.push({ kind: 'foe-status', foeId: foe.id, heroId: hero.id, what: ab.stun.kind, ...(held ? {} : { failed: true }) });
+		const caught = held ? [foe.name] : [];
+		// Piège : on lance des dés ; une ⭐, et la créature la plus proche est prise aussi.
+		if (ab.extraTarget) {
+			const roll = rollDice(cls.attackDie, ab.extraTarget);
+			rolls.push({ attack: roll });
+			const next = countFace(roll, 'star')
+				? livingFoes(combat)
+						.filter((o) => o.id !== foe.id && !o.stunned && distance(combat.pos[o.id], combat.pos[foe.id]) <= 2)
+						.sort((a, b) => distance(combat.pos[a.id], combat.pos[foe.id]) - distance(combat.pos[b.id], combat.pos[foe.id]))[0]
+				: undefined;
+			if (next) {
+				stunFoe(combat, next, ab.stun.kind, ab.stun.turns);
+				addThreat(next, hero, 2);
+				foes.push(next);
+				caught.push(next.name);
+				after.push({ kind: 'foe-status', foeId: next.id, heroId: hero.id, what: ab.stun.kind });
 			}
 		}
+		const what = ab.stun.kind === 'piege' ? 'prend au piège' : 'rend folle';
+		log(work.state, 'combat', caught.length ? `${hero.name} ${what} ${caught.join(' et ')} !` : `${capitalize(foe.name)} se reprend : impossible de l’immobiliser deux tours de suite !`);
 	}
 
-	for (const foe of foes.filter((f) => f.hp > 0)) {
-		// Contrôler une créature l'énerve aussi.
-		if (ab.stun || ab.blind || ab.poison || ab.silence) addThreat(foe, hero, 2);
-		if (ab.silence) {
-			foe.silenced = Math.max(foe.silenced ?? 0, ab.silence);
-			events.push({ kind: 'foe-status', foeId: foe.id, heroId: hero.id, what: 'muet' });
+	/* ---- Le barde : ses dés de chant donnent des PV, ou un bouclier ---- */
+	if (ally && ab.dice) {
+		const roll = rollDice(cls.attackDie, ab.dice);
+		rolls.push({ targetId: ally.id, attack: roll });
+		const amount = Math.max(1, notesOf(roll));
+		success = true;
+		if (ab.heal) {
+			const gain = Math.min(amount, ally.pvMax - ally.pv);
+			const revived = ally.pv <= 0 && gain > 0;
+			ally.pv += gain;
+			if (revived) log(work.state, 'combat', `${ally.name} se relève !`);
+			after.push({ kind: 'sfx', id: 'sfx-soin' });
+			after.push({ kind: 'support', heroId: hero.id, what: 'heal', targetId: ally.id, amount: gain });
+			log(work.state, 'combat', `${hero.name} joue l’${ab.name} : ${ally.id === hero.id ? 'soi-même' : ally.name} +${gain} PV.`);
+			for (const f of livingFoes(combat)) addThreat(f, hero, gain / 2);
 		}
-		// Pointes trempées : chaque flèche qui touche peut aveugler, ou bâillonner.
-		if (ab.arrow && hasAbility(hero, 'pointes-trempees')) {
-			if (Math.random() < 0.25) {
-				foe.blind = Math.max(foe.blind ?? 0, 2);
-				events.push({ kind: 'foe-status', foeId: foe.id, heroId: hero.id, what: 'aveugle' });
-			}
-			if (!ab.silence && Math.random() < 0.25) {
-				foe.silenced = Math.max(foe.silenced ?? 0, 2);
-				events.push({ kind: 'foe-status', foeId: foe.id, heroId: hero.id, what: 'muet' });
-			}
+		if (ab.shield) {
+			const hs = heroState(combat, ally.id);
+			hs.shield = (hs.shield ?? 0) + amount;
+			after.push({ kind: 'support', heroId: hero.id, what: 'shield', targetId: ally.id, amount });
+			log(work.state, 'combat', `${hero.name} entoure ${ally.id === hero.id ? 'son propre corps' : ally.name} d’un bouclier de lune (${amount}).`);
+			for (const f of livingFoes(combat)) addThreat(f, hero, amount / 2);
 		}
-		// Plaie béante : une flèche sur 4 fait saigner.
-		if (ab.arrow && ab.damage && hasAbility(hero, 'plaie-beante') && Math.random() < 0.25) {
-			foe.bleed = Math.max(foe.bleed ?? 0, 2);
-			events.push({ kind: 'proc', heroId: hero.id, name: 'Hémorragie', icon: '🩸', foeId: foe.id });
-		}
-		// Folie (mage) : la créature touchée perd la tête (1 tour seulement pour un gros monstre seul).
-		if (ab.spell && ab.damage && hasAbility(hero, 'folie-mage') && Math.random() < 0.15) {
-			foe.stunned = Math.max(foe.stunned ?? 0, combat.foes.length === 1 ? 1 : 2);
-			foe.stunKind = 'folie';
-			events.push({ kind: 'foe-status', foeId: foe.id, heroId: hero.id, what: 'folie' });
-		}
-		if (ab.stun) {
-			foe.stunned = Math.max(foe.stunned ?? 0, ab.stun.turns);
-			foe.stunKind = ab.stun.kind;
-			events.push({ kind: 'foe-status', foeId: foe.id, heroId: hero.id, what: ab.stun.kind });
-		}
-		if (ab.poison) {
-			foe.poison = Math.max(foe.poison ?? 0, ab.poison);
-			events.push({ kind: 'foe-status', foeId: foe.id, heroId: hero.id, what: 'poison' });
-		}
-		if (ab.blind) {
-			foe.blind = Math.max(foe.blind ?? 0, ab.blind);
-			events.push({ kind: 'foe-status', foeId: foe.id, heroId: hero.id, what: 'aveugle' });
-		}
-		if (ab.taunt) {
-			foe.taunt = hero.id;
-			// Moquerie : il passe en tête de sa menace, et elle est folle de rage.
-			const top = Math.max(0, ...Object.values(foe.threat ?? {}));
-			foe.threat = { ...foe.threat, [hero.id]: top + 5 };
-			if (ab.rage) foe.enraged = true;
-			events.push({ kind: 'foe-status', foeId: foe.id, heroId: hero.id, what: 'provoque' });
-		}
-	}
-	if (!ab.damage && !ab.barrier && foes.length) {
-		const what = ab.stun?.kind === 'filet' ? 'prend au filet' : ab.stun?.kind === 'sommeil' ? 'endort' : ab.blind ? 'aveugle' : ab.taunt ? 'nargue' : 'vise';
-		log(work.state, 'combat', `${hero.name} (${how}) ${what} ${names(foes)} !`);
-	}
-
-	if (ab.barrier && at) {
-		const zone = [at, ...neighbors(at)];
-		combat.barriers = [...(combat.barriers ?? []).filter((b) => b.heroId !== hero.id), { heroId: hero.id, zone }];
-		events.push({ kind: 'support', heroId: hero.id, what: 'barrier' });
-		log(work.state, 'combat', `${hero.name} joue la Ronde enchantée : un mur de notes tourne autour de ${zone.length} cases. Rien ne passe jusqu’à son prochain tour !`);
-	}
-	if (ab.wall) {
-		heroState(combat, hero.id).wall = ab.wall;
-		events.push({ kind: 'support', heroId: hero.id, what: 'wall', targetId: hero.id });
-		log(work.state, 'combat', `${hero.name} plante son bouclier : ses compagnons collés à lui prendront ${ab.wall} dégât de moins par coup jusqu’à son prochain tour.`);
-	}
-	if (ab.rally) {
-		heroState(combat, hero.id).guarding = ab.rally;
-		for (const foe of foes) {
-			foe.taunt = hero.id;
-			const top = Math.max(0, ...Object.values(foe.threat ?? {}));
-			foe.threat = { ...foe.threat, [hero.id]: top + 5 };
-			events.push({ kind: 'foe-status', foeId: foe.id, heroId: hero.id, what: 'provoque' });
-		}
-		events.push({ kind: 'support', heroId: hero.id, what: 'rally', targetId: hero.id });
-		log(work.state, 'combat', `${hero.name} pousse un Cri de rage ! Toutes les créatures se tournent vers ${hero.name}, qui lève son bouclier.`);
-	}
-	if (ab.protect && ally) {
-		heroState(combat, ally.id).protectedBy = hero.id;
-		events.push({ kind: 'support', heroId: hero.id, what: 'protect', targetId: ally.id });
-		log(work.state, 'combat', `${hero.name} se poste devant ${ally.name} pour le défendre.`);
-	}
-	if (ab.shield && ally) {
-		const hs = heroState(combat, ally.id);
-		hs.shield = (hs.shield ?? 0) + ab.shield;
-		for (const f of livingFoes(combat)) addThreat(f, hero, ab.shield / 2);
-		events.push({ kind: 'support', heroId: hero.id, what: 'shield', targetId: ally.id, amount: ab.shield });
-		log(work.state, 'combat', `${hero.name} entoure ${ally.id === hero.id ? 'son propre corps' : ally.name} d’un bouclier de lune.`);
-	}
-	if (ab.heal && ally) {
-		const amount = Math.min(ab.heal, ally.pvMax - ally.pv);
-		const revived = ally.pv <= 0 && amount > 0;
-		ally.pv += amount;
-		if (revived) log(work.state, 'combat', `${ally.name} se relève !`);
-		// Soigner attire un peu l'attention de toutes les créatures.
-		for (const f of livingFoes(combat)) addThreat(f, hero, amount / 2);
-		events.push({ kind: 'sfx', id: 'sfx-soin' });
-		events.push({ kind: 'support', heroId: hero.id, what: 'heal', targetId: ally.id, amount });
-		log(work.state, 'combat', `${hero.name} joue l’${ab.name} : ${ally.id === hero.id ? 'soi-même' : ally.name} +${amount} PV.`);
-	} else if (ab.heal) {
-		let healed = 0;
-		for (const c of work.party) {
-			const gain = c.pv > 0 && sameSide(combat, combat.pos[hero.id], combat.pos[c.id]) ? Math.min(ab.heal, c.pvMax - c.pv) : 0;
-			c.pv += gain;
-			healed += gain;
-		}
-		for (const f of livingFoes(combat)) addThreat(f, hero, healed / 2);
-		events.push({ kind: 'sfx', id: 'sfx-soin' });
-		events.push({ kind: 'support', heroId: hero.id, what: 'heal', amount: ab.heal });
-		log(work.state, 'combat', `${hero.name} entonne le ${ab.name} : +${ab.heal} PV pour tout le groupe.`);
 	}
 	if (ab.regen) {
-		const team = activeHeroes(work.party).filter((c) => sameSide(combat, combat.pos[hero.id], combat.pos[c.id]));
+		const team = activeHeroes(work.party);
 		for (const c of team) heroState(combat, c.id).regen = { ...ab.regen };
-		events.push({ kind: 'support', heroId: hero.id, what: 'regen', targetIds: team.map((c) => c.id), label: '🎵 Mélodie apaisante' });
+		success = true;
+		after.push({ kind: 'support', heroId: hero.id, what: 'regen', targetIds: team.map((c) => c.id), label: '🎵 Mélodie apaisante' });
 		log(work.state, 'combat', `${hero.name} joue la Mélodie apaisante : ${ab.regen.amount} PV au début de chaque tour, pendant ${ab.regen.turns} tours.`);
 	}
-	// Les passifs du barde, à chaque sort (pas sur l'Écho : une seule fois).
-	if (ab.spell && !free) {
-		const team = activeHeroes(work.party).filter((c) => sameSide(combat, combat.pos[hero.id], combat.pos[c.id]));
-		if (hasAbility(hero, 'coeur-vaillant') && Math.random() < 0.25) {
-			const healed = team.filter((c) => c.pv < c.pvMax);
-			for (const c of healed) c.pv = Math.min(c.pvMax, c.pv + 2);
-			events.push({ kind: 'support', heroId: hero.id, what: 'heal', targetIds: team.map((c) => c.id), amount: 2, label: '💛 Cœur vaillant' });
-			log(work.state, 'combat', `Cœur vaillant : la musique de ${hero.name} redonne courage à tout le groupe (+2 PV).`);
-		}
-		if (hasAbility(hero, 'note-purete') && Math.random() < 0.15 && team.length) {
-			const weak = [...team].sort((a, b) => a.pv / a.pvMax - b.pv / b.pvMax)[0];
-			const hs = heroState(combat, weak.id);
-			hs.shield = (hs.shield ?? 0) + 2;
-			events.push({ kind: 'support', heroId: hero.id, what: 'shield', targetIds: [weak.id], amount: 2, label: '🤍 Note de pureté' });
-			log(work.state, 'combat', `Note de pureté : un petit bouclier (2) entoure ${weak.name}.`);
-		}
-	}
-	if (ab.cleanse) {
-		const healed = work.party.filter((c) => combat.heroes[c.id]?.afflict && sameSide(combat, combat.pos[hero.id], combat.pos[c.id]));
-		for (const c of healed) delete combat.heroes[c.id].afflict;
-		events.push({ kind: 'sfx', id: 'sfx-soin' });
-		events.push({ kind: 'support', heroId: hero.id, what: 'cleanse' });
-		log(work.state, 'combat', healed.length ? `${hero.name} chante : ${healed.map((c) => c.name).join(', ')} ${healed.length > 1 ? 'sont délivrés' : 'est délivré·e'} de leurs maux.` : `${hero.name} chante une mélodie claire : personne ne souffre de rien.`);
-	}
+
+	events.push({ kind: 'ability', heroId: hero.id, ability: ab.id, foeIds: foes.map((f) => f.id), ...(ally ? { allyId: ally.id } : {}), success, ...(rolls.length ? { rolls } : {}) });
+	if (!success) events.push({ kind: 'miss', heroId: hero.id });
+	events.push(...after);
 }
 
-/** Une étape de combat : déplacement, action, Intervention… puis la suite de la file. */
+/** Une étape de combat : déplacement, action… puis la suite de la file. */
 export function combatTurn(campaign: Campaign, game: Game, action: CombatAction): StepResult {
 	const scene = getScene(campaign, game.state.sceneId);
 	const def = scene.combat;
@@ -1568,7 +1268,7 @@ export function combatTurn(campaign: Campaign, game: Game, action: CombatAction)
 			log(work.state, 'combat', `${c.name}, qui était KO, se relève avec 1 PV.`);
 		}
 	};
-	const finish = (result: 'hero' | 'intent' | 'defeat' | 'victory'): StepResult => {
+	const finish = (result: 'hero' | 'defeat' | 'victory'): StepResult => {
 		if (result === 'victory' || result === 'defeat') ended(result);
 		if (result === 'victory') {
 			log(work.state, 'combat', `Victoire contre ${def.enemy.name}`);
@@ -1586,30 +1286,13 @@ export function combatTurn(campaign: Campaign, game: Game, action: CombatAction)
 		return { ...work, events };
 	};
 	const afterHero = () => (livingFoes(combat).length ? finish(advanceCombat(work, def, events)) : finish('victory'));
-	const afterEnemies = () => {
+
+	/* ---- Une vieille partie arrêtée pendant le tour des monstres : ils frappent ---- */
+	if (combat.phase === 'intent') {
 		resolveEnemies(work, events);
 		if (!livingFoes(combat).length) return finish('victory');
 		if (!activeHeroes(work.party).length) return finish('defeat');
 		return finish(advanceCombat(work, def, events));
-	};
-
-	/* ---- Tour des monstres : le guerrier s'interpose (Intervention), ou on les laisse faire ---- */
-	if (combat.phase === 'intent') {
-		if (action.kind === 'intervene') {
-			const who = work.party.find((c) => c.id === action.heroId);
-			const intent = combat.intents.find((i) => i.heroId === action.allyId && interveners(combat, work.party, i).some((c) => c.id === action.heroId));
-			const ally = work.party.find((c) => c.id === action.allyId);
-			if (!who || !ally || !intent) throw new Error('Impossible de s’interposer');
-			combat.reclaimed.push(who.id);
-			heroState(combat, ally.id).protectedBy = who.id;
-			events.push({ kind: 'sfx', id: 'sfx-succes' });
-			events.push({ kind: 'intervene', heroId: who.id, allyId: ally.id });
-			log(work.state, 'combat', `${who.name} se jette devant ${ally.name} : les coups seront pour ${who.name} !`);
-			if (combat.intents.some((i) => interveners(combat, work.party, i).length)) return finish('intent');
-			return afterEnemies();
-		}
-		if (action.kind === 'resolve') return afterEnemies();
-		throw new Error('Les monstres vont agir');
 	}
 
 	/* ---- Tour d'un héros ---- */
@@ -1622,10 +1305,7 @@ export function combatTurn(campaign: Campaign, game: Game, action: CombatAction)
 		return { ...work, events };
 	}
 	if (action.kind === 'wait') {
-		if (combat.echo) {
-			delete combat.echo;
-			log(work.state, 'combat', `${hero.name} laisse l’écho s’éteindre.`);
-		} else if (combat.frenzy) {
+		if (combat.frenzy) {
 			delete combat.frenzy;
 			log(work.state, 'combat', `${hero.name} reprend son souffle.`);
 		} else log(work.state, 'combat', `${hero.name} attend son heure.`);
@@ -1660,52 +1340,31 @@ export function combatTurn(campaign: Campaign, game: Game, action: CombatAction)
 	}
 	if (action.kind === 'ability') {
 		const ab = ABILITIES[action.ability];
-		if (!ab || !availableAbilities(combat, hero).some((a) => a.id === ab.id)) throw new Error('Action impossible');
-		// Le second lancer de l'Écho : gratuit, sans dé, sur la cible choisie ; il ne résonne pas à son tour.
-		const echoing = combat.echo?.heroId === hero.id;
-		if (echoing && combat.echo!.ability !== ab.id) throw new Error('L’écho ne relance que le même sort');
+		if (!ab || !availableAbilities(hero).some((a) => a.id === ab.id)) throw new Error('Action impossible');
 		const frenzy = combat.frenzy?.heroId === hero.id ? combat.frenzy : undefined;
 		if (frenzy && frenzy.ability !== ab.id) throw new Error('Seule la Double attaque peut repartir');
 		const before = livingFoes(combat).length;
-		resolveAbility(work, def, hero, ab, echoing ? { ...action, roll: null } : action, events, echoing);
-		delete combat.echo;
+		// Qui en voulait à qui, avant le coup : pour l'alerte « Les loups t'en veulent ! ».
+		const angry = new Map(livingFoes(combat).map((f) => [f.id, angriestAt(f, work.party)]));
+		resolveAbility(work, hero, ab, action, events);
 		delete combat.frenzy;
-		if (echoing || !livingFoes(combat).length) return afterHero();
-		// Exécution : elle a achevé sa cible, le héros peut frapper encore (son tour continue), sur ce qui est collé à lui.
-		if (ab.chainOnKill && livingFoes(combat).length < before && hero.pv > 0) {
-			combat.frenzy = { heroId: hero.id, ability: ab.id };
-			// Pas de déplacement entre deux coups : il enchaîne ce qui est collé à lui, là où il est.
-			combat.moved = true;
-			if (canUse(combat, work.party, hero, ab)) {
-				events.push({ kind: 'proc', heroId: hero.id, name: 'Exécution', icon: '💀' });
-				log(work.state, 'combat', `Exécution ! ${hero.name} achève sa cible et peut frapper encore.`);
-				return { ...work, events };
+		// Il vient de prendre la menace (le guerrier, lui, la cherche) : bulle d'alerte.
+		if (hero.classId !== 'guerrier') {
+			const now = livingFoes(combat).filter((f) => angry.get(f.id) !== hero.id && angriestAt(f, work.party) === hero.id);
+			if (now.length) {
+				events.push({ kind: 'aggro', heroId: hero.id, foeIds: now.map((f) => f.id) });
+				log(work.state, 'combat', `⚠️ ${now.length > 1 ? `${now.length} créatures en veulent` : `${capitalize(now[0].name)} en veut`} à ${hero.name} !`);
 			}
-			delete combat.frenzy;
 		}
-		// Écho (mage, barde) : 1 chance sur 4 que le sort résonne. Un sort qui vise : le héros choisit la nouvelle cible
-		// (son tour continue) ; un sort sans cible (chant, mélodie) repart tout seul.
-		if (ab.spell && hasAbility(hero, 'echo') && hero.pv > 0 && Math.random() < 0.25) {
-			events.push({ kind: 'proc', heroId: hero.id, name: 'Écho', icon: '🔁' });
-			const aimed = ab.target === 'foe' || ab.target === 'foes' || ab.target === 'ally' || ab.target === 'hex';
-			if (aimed) {
-				combat.echo = { heroId: hero.id, ability: ab.id };
-				if (canUse(combat, work.party, hero, ab)) {
-					log(work.state, 'combat', `Écho ! ${hero.name} peut relancer ${ab.name}, gratuitement, sur la cible de son choix.`);
-					return { ...work, events };
-				}
-				delete combat.echo;
-				events.pop();
-			} else {
-				const mark = events.length - 1;
-				try {
-					resolveAbility(work, def, hero, ab, { ...action, roll: null }, events, true);
-					log(work.state, 'combat', `Écho : le sort de ${hero.name} repart !`);
-				} catch {
-					// Plus personne à toucher (tout est tombé) : l'écho s'éteint.
-					events.splice(mark);
-				}
-			}
+		if (!livingFoes(combat).length) return afterHero();
+		// Exécution : elle a achevé sa cible, le héros peut se replacer et frapper encore (son tour continue).
+		const left = frenzy ? frenzy.left : (ab.chainOnKill ?? 0);
+		if (ab.chainOnKill && left > 0 && livingFoes(combat).length < before && hero.pv > 0) {
+			combat.frenzy = { heroId: hero.id, ability: ab.id, left: left - 1 };
+			combat.moved = false;
+			events.push({ kind: 'proc', heroId: hero.id, name: 'Exécution', icon: '💀' });
+			log(work.state, 'combat', `Exécution ! ${hero.name} achève sa cible : il peut se replacer et frapper encore.`);
+			return { ...work, events };
 		}
 		return afterHero();
 	}

@@ -1236,7 +1236,7 @@ export const CH1: Scene[] = [
 				name: 'les givrelins',
 				hearts: 14,
 				difficulty: 'facile',
-				damage: 2,
+				damage: 3,
 				move: 3,
 				image: 'img-givrelins',
 				attack: 'Les givrelins vous sautent dessus en sifflant : leurs petites mains glacées pincent les joues et les oreilles !',

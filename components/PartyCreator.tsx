@@ -261,11 +261,10 @@ export function PartyCreator({ campaignId, campaignTitle, existing, media, mapUr
 											{Object.entries(c.bonus)
 												.map(([k, v]) => `+${v} ${STATS.find((s) => s.key === k)?.label}`)
 												.join(' · ')}
-											{c.pvBonus ? ` · +${c.pvBonus} PV` : ''}
-											{c.armor ? ` · 🛡️ ${c.armor} d’armure` : ' · aucune armure'}
+											{` · ❤️ ${c.pv} PV · 🛡️ ${c.defense} dé${c.defense > 1 ? 's' : ''} de défense`}
 										</span>
 										<span className="class-card__power">
-											<strong>En combat :</strong> {c.abilities.map((id) => `${ABILITIES[id].icon} ${ABILITIES[id].name}`).join(' · ')}
+											<strong>En combat :</strong> {c.abilities.filter((id) => !ABILITIES[id].passive).map((id) => `${ABILITIES[id].icon} ${ABILITIES[id].name}`).join(' · ')}
 										</span>
 									</button>
 								))}

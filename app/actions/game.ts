@@ -38,7 +38,7 @@ function sanitizeCharacter(c: Character): Character {
 		initiative: clampStat(full.initiative),
 	};
 	const xp = Math.max(0, Math.round(Number(c.xp) || 0));
-	const pvMax = computePvMax(stats, xp, c.classId);
+	const pvMax = computePvMax(c.classId);
 	return {
 		id: String(c.id).slice(0, 40),
 		name: String(c.name ?? '').slice(0, 40) || 'Héros',

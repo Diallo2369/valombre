@@ -4,6 +4,7 @@
  */
 
 import type { Hex } from './board';
+import type { DiceRoll } from './rules';
 
 export type StatKey = 'force' | 'agilite' | 'endurance' | 'esprit' | 'charme' | 'initiative';
 export type Stats = Record<StatKey, number>;
@@ -171,7 +172,7 @@ export interface FoeSpell {
 	kind: 'sleep' | 'bolt' | 'blast' | 'rally';
 	/** Ce qu'on voit pendant la préparation (« prend une grande inspiration… »). */
 	prepare: string;
-	/** Dégâts (bolt, blast) ; pour rally : dégâts en plus au prochain coup de chaque créature. */
+	/** Force du sort (bolt, blast), comme `damage` d'une créature : elle lance `damage + 1` dés. Pour rally : dés en plus au prochain coup de chaque créature. */
 	damage?: number;
 	afflict?: Affliction;
 	/** Portée en cases (pour viser au moment de préparer). */
@@ -184,7 +185,11 @@ export interface FoeDef {
 	name: string;
 	hearts: number;
 	image?: string;
+	/** Force de ses coups : elle lance `damage + 1` dés 💀 (ou `dice`, pour forcer). */
 	damage?: number;
+	dice?: number;
+	/** Dés de défense 🌑 (sinon : selon la difficulté). */
+	defense?: number;
 	afflict?: Affliction;
 	move?: number;
 	range?: number;
@@ -204,8 +209,11 @@ export interface CombatDef {
 		/** Nombre de coups à porter pour gagner. */
 		hearts: number;
 		difficulty: Difficulty;
-		/** PV perdus par le héros qu'il attaque, à son tour (une fois par tour de table). */
+		/** Force de ses coups : il lance `damage + 1` dés 💀 (ou `dice`, pour forcer). */
 		damage: number;
+		dice?: number;
+		/** Dés de défense 🌑 (sinon : 1, 2 si difficile, +1 pour un monstre seul). */
+		defense?: number;
 		/** Son attaque, racontée à son tour (« Coup de griffes de braise ! »). */
 		attack?: string;
 		/** Créature de brume : le pouvoir du mage fait double effet. */
@@ -423,14 +431,16 @@ export interface Campaign {
 /* État de partie                                                      */
 /* ------------------------------------------------------------------ */
 
-/** Une créature pendant le combat. Ses points de vie sont comptés en demi-cœurs. */
+/** Une créature pendant le combat. */
 export interface FoeState {
 	id: string;
 	name: string;
 	hp: number;
 	maxHp: number;
 	image?: string;
-	damage: number;
+	/** Dés 💀 de ses coups, dés 🌑 de sa défense. */
+	dice: number;
+	defense: number;
 	afflict?: Affliction;
 	move: number;
 	range: number;
@@ -440,51 +450,35 @@ export interface FoeState {
 	/** Plafond d'un coup (la moitié des PV d'un héros moyen du groupe) : personne n'est mis KO d'un seul coup. */
 	maxHit?: number;
 	spell?: FoeSpell;
+	/** Dés 💀 de son sort (trait ou souffle). */
+	spellDice?: number;
 	/** Tour à partir duquel son sort est de nouveau prêt. */
 	spellReady?: number;
 	/** Le sort qu'elle prépare : il part à son prochain tour (la cible, et la zone pour un souffle). */
 	charging?: { heroId?: string; zone?: Hex[] };
-	/** Tours de bâillon restants (Flèche visée, Pointes trempées) : pas de sort. */
-	silenced?: number;
-	/** Cri de ralliement : dégâts en plus à son prochain coup. */
+	/** Cri de ralliement : dés en plus à son prochain coup. */
 	rallied?: number;
 	/** Menace de chaque héros sur elle : elle attaque celui qui l'énerve le plus (parmi ceux qu'elle peut atteindre). */
 	threat?: Record<string, number>;
-	/** Provoquée par la Moquerie : son prochain coup sur le moqueur fait de +25 % à +100 % de dégâts. */
-	enraged?: boolean;
-	/** Tours qu'elle doit encore passer : sonnée (Coup assommant), prise au filet, endormie. */
+	/** Tours qu'elle doit encore passer : sonnée, prise au piège, folle. */
 	stunned?: number;
 	stunKind?: StunKind;
-	/** Tours de poison restants (1 PV perdu à chacun de ses tours). */
-	poison?: number;
-	/** Hémorragie (Plaie béante) : tours restants (1 PV perdu à chacun de ses tours). */
+	/** Le boss se reprend : on ne peut plus l'immobiliser jusqu'à ce tour (compris). */
+	steady?: number;
+	/** Saignement (⭐ du rôdeur) : tours restants, 1 PV perdu à chacun de ses tours. */
 	bleed?: number;
-	/** Tours d'aveuglement restants (elle rate un coup sur deux). */
-	blind?: number;
-	/** Héros qui l'a provoquée (Moquerie) : sa prochaine attaque est pour lui. */
-	taunt?: string;
 }
 
-export type StunKind = 'assomme' | 'filet' | 'sommeil' | 'piege' | 'folie';
+export type StunKind = 'assomme' | 'piege' | 'folie';
 
 /** Ce qui arrive à un héros pendant le combat. */
 export interface HeroCombatState {
-	/** Armure restante : elle prend les coups avant les PV, réparée à chaque combat. */
-	armor: number;
-	/** Bouclier de lune posé par le barde : absorbe les prochains dégâts. */
+	/** Bouclier : de lune (barde) ou trop-plein de PV du Cœur-sauvage ; absorbe les prochains dégâts. */
 	shield?: number;
-	/** Folie vengeresse : il a reçu un coup, sa prochaine attaque est un coup critique. */
-	fury?: boolean;
 	/** Assommé par un gros coup : il passe son prochain tour. */
 	stunned?: boolean;
 	/** Mélodie apaisante : PV repris au début de ses prochains tours. */
 	regen?: { amount: number; turns: number };
-	/** Mur de boucliers : jusqu'à son prochain tour, ses compagnons collés à lui prennent ce nombre de dégâts de moins. */
-	wall?: number;
-	/** Cri de rage : jusqu'à son prochain tour, il pare les coups (cette chance, 0-1). */
-	guarding?: number;
-	/** Le guerrier qui le protège (Intervention) jusqu'à son prochain tour. */
-	protectedBy?: string;
 	afflict?: Affliction;
 }
 
@@ -506,28 +500,20 @@ export interface CombatState {
 	pos: Record<string, Hex>;
 	/** Le héros dont c'est le tour s'est déjà déplacé. */
 	moved: boolean;
-	/**
-	 * 'hero' : un héros joue. 'intent' : les créatures ont annoncé leur cible,
-	 * le guerrier peut s'interposer devant un compagnon visé (Intervention) avant qu'elles n'agissent.
-	 */
+	/** 'hero' : un héros joue. 'intent' : vieilles parties seulement (les créatures attendaient avant de frapper). */
 	phase: 'hero' | 'intent';
+	/** Ce que chaque créature va faire à son tour. */
 	intents: Intent[];
-	/** Guerriers qui se sont déjà interposés (Intervention) pendant ce tour des monstres. */
-	reclaimed: string[];
-	/** Exécution : la Double attaque a achevé sa cible, le héros peut la relancer aussitôt (sans bouger : seulement sur ce qui est collé à lui). */
-	frenzy?: { heroId: string; ability: string };
-	/** Écho : le héros relance gratuitement ce sort, sur la cible de son choix (son tour continue). */
-	echo?: { heroId: string; ability: string };
-	/** Ronde enchantée du barde : une barrière de notes autour de ces cases, jusqu'à son prochain tour. Rien ne la traverse. */
-	barriers?: { heroId: string; zone: Hex[] }[];
+	/** Exécution : la Double attaque a achevé sa cible, le héros peut se replacer et frapper encore (`left` fois). */
+	frenzy?: { heroId: string; ability: string; left: number };
 }
 
 /** Ce qu'une créature s'apprête à faire : aller frapper tel héros. */
 export interface Intent {
 	foeId: string;
 	heroId: string;
-	/** Provoquée (Moquerie), la plus forte menace, la plus proche, ou un sort (préparé ou lancé). */
-	why: 'taunt' | 'threat' | 'near' | 'spell';
+	/** La plus forte menace, la plus proche, ou un sort (préparé ou lancé). */
+	why: 'threat' | 'near' | 'spell';
 }
 
 export interface LogEntry {
@@ -580,17 +566,20 @@ export type GameEvent =
 	/** Phrase de résultat (après un dé) lue en tête de la scène suivante. */
 	| { kind: 'narration'; text: string; who?: string }
 	/** Un coup en combat, pour l'animer : l'ennemi touché (carte qui tremble, cœur barré) ou un héros blessé. */
-	/** Un héros touche une créature (amount en demi-cœurs). */
-	| { kind: 'hit'; heroId: string; foeId: string; amount: number; spell?: boolean; crit?: boolean; offhand?: boolean }
-	/** Un héros rate son action (le coup fend l'air). */
+	/** Un héros touche une créature (PV perdus ; `heal` : PV repris par le Cœur-sauvage). */
+	| { kind: 'hit'; heroId: string; foeId: string; amount: number; spell?: boolean }
+	/** Un héros rate son action (aucun coup ne porte). */
 	| { kind: 'miss'; heroId: string }
-	/** Une compétence part (pour les effets visuels) : qui, laquelle, vers qui, et si elle réussit. */
-	| { kind: 'ability'; heroId: string; ability: string; foeIds: string[]; allyId?: string; success: boolean; crit?: boolean; at?: Hex }
+	/**
+	 * Une compétence part (pour les effets visuels) : qui, laquelle, vers qui, et si elle réussit.
+	 * `rolls` : les dés lancés, pour chaque cible (attaque du héros, défense de la créature) ; pour le barde, ses dés de chant.
+	 */
+	| { kind: 'ability'; heroId: string; ability: string; foeIds: string[]; allyId?: string; success: boolean; rolls?: { targetId?: string; attack: DiceRoll; defense?: DiceRoll }[] }
 	/** Fin du combat (victoire, défaite, paix ou fuite), avec le plateau tel qu'il était au dernier coup. */
 	| { kind: 'combat-end'; result: 'victory' | 'defeat' | 'peace' | 'escape'; name: string; combat: CombatState }
 	/** Début du tour des monstres (l'attaque du groupe, racontée par le conteur). */
 	| { kind: 'enemy-turn'; name: string; attack: string }
-	/** Une créature attaque un héros. */
+	/** Une créature attaque un héros : ses dés 💀, la défense du héros, ce qui passe. */
 	| {
 			kind: 'foe-attack';
 			foeId: string;
@@ -598,31 +587,18 @@ export type GameEvent =
 			heroId: string;
 			/** PV perdus. */
 			amount: number;
-			/** Encaissé par l'armure, par le bouclier de lune. */
-			absorbed: number;
+			/** Encaissé par le bouclier (de lune, ou trop-plein du Cœur-sauvage). */
 			shielded: number;
-			/** Le guerrier s'est interposé ; l'aura l'a attirée ; elle a été provoquée. */
-			guarded?: boolean;
-			aura?: boolean;
-			taunted?: boolean;
+			attack?: DiceRoll;
+			defense?: DiceRoll;
 			/** Mal transmis (brûlure…). */
 			afflict?: string;
 			/** Coup balayé : ce héros était collé à la créature, à côté de sa cible. */
 			cleave?: boolean;
-			/** Aveuglée, elle a frappé à côté. */
-			missed?: boolean;
 			/** Gros coup : le héros est assommé (ou endormi, par un sort). */
 			stunned?: boolean;
-			/** Paré (Cri de rage du guerrier) : rien ne passe. */
-			parried?: boolean;
-			/** Encaisseur : dégâts que le guerrier a absorbés (avant son armure). */
-			soaked?: number;
-			/** Mur de boucliers : dégâts arrêtés par le bouclier du guerrier collé à lui. */
-			walled?: number;
 			/** Un sort, pas un coup (son nom). */
 			spell?: string;
-			/** Enragée par la Moquerie : multiplicateur des dégâts (1,25 à 2). */
-			rage?: number;
 	  }
 	/** Un héros assommé passe son tour. */
 	| { kind: 'hero-skip'; heroId: string }
@@ -630,36 +606,30 @@ export type GameEvent =
 	| { kind: 'foe-charge'; foeId: string; name: string; spell: string; icon: string; text: string; zone?: Hex[] }
 	/** Elle le lance. */
 	| { kind: 'foe-cast'; foeId: string; name: string; spell: string; icon: string; spellKind: FoeSpell['kind'] }
-	/** Le sort ne part pas : elle a été bâillonnée ou assommée pendant qu'elle le préparait. */
-	| { kind: 'foe-fizzle'; foeId: string; name: string; spell: string; why: 'muet' | 'assomme' }
-	/** Le guerrier s'interpose devant un compagnon visé (Intervention, pendant le tour des monstres). */
-	| { kind: 'intervene'; heroId: string; allyId: string }
-	/** La Ronde enchantée arrête le coup (ou le sort) : la cible est de l'autre côté. */
-	| { kind: 'foe-blocked'; foeId: string; name: string; heroId: string }
-	/** Œil pour œil : le guerrier renvoie le coup (et parfois assomme la créature). */
-	| { kind: 'riposte'; heroId: string; foeId: string; name: string; amount: number; stunned: boolean; dead: boolean }
-	/** Une créature passe son tour (sonnée, au filet, endormie). */
+	/** Le sort ne part pas : elle a été immobilisée pendant qu'elle le préparait. */
+	| { kind: 'foe-fizzle'; foeId: string; name: string; spell: string }
+	/** Œil pour œil : chaque ⭐ de défense du guerrier renvoie 1 dégât. */
+	| { kind: 'riposte'; heroId: string; foeId: string; name: string; amount: number; dead: boolean }
+	/** Une créature se met à en vouloir à ce héros (il lui a pris la menace) : bulle d'alerte façon BD. */
+	| { kind: 'aggro'; heroId: string; foeIds: string[] }
+	/** Une créature passe son tour (sonnée, prise au piège, folle). */
 	| { kind: 'foe-skip'; foeId: string; name: string; reason: StunKind }
-	/** Le poison ronge une créature. */
-	| { kind: 'foe-poison'; foeId: string; name: string; amount: number; dead: boolean; bleed?: boolean }
+	/** Une créature saigne (⭐ du rôdeur). */
+	| { kind: 'foe-bleed'; foeId: string; name: string; amount: number; dead: boolean }
 	/** Un état posé sur une créature par un héros (ou raté). */
-	| { kind: 'foe-status'; foeId: string; heroId: string; what: StunKind | 'poison' | 'aveugle' | 'provoque' | 'muet'; failed?: boolean }
+	| { kind: 'foe-status'; foeId: string; heroId: string; what: StunKind | 'saigne'; failed?: boolean }
 	/** Un mal ronge un héros au début de son tour. */
 	| { kind: 'affliction'; heroId: string; name: string; amount: number; shielded?: number }
 	/** Le héros KO se relève à la fin du combat. */
 	| { kind: 'wake'; heroId: string }
 	/** Déplacements sur le plateau. */
 	| { kind: 'hero-move'; heroId: string; from: Hex; to: Hex }
-	/** `pushed` : repoussée par un héros (Déflagration runique), pas un déplacement à elle. */
-	| { kind: 'foe-move'; foeId: string; from: Hex; to: Hex; pushed?: boolean }
-	/** Les créatures annoncent leur cible. */
-	| { kind: 'intent'; intents: Intent[] }
+	| { kind: 'foe-move'; foeId: string; from: Hex; to: Hex }
 	/** Ordre de jeu tiré au début du combat. */
 	| { kind: 'initiative'; order: { id: string; name: string; die: number; bonus: number; total: number }[] }
-	/** Actions de soutien : protéger un compagnon, soigner, bouclier, délivrer des maux. */
-	/** `targetIds` + `label` : un effet de passif sur plusieurs héros (Cœur vaillant, Mélodie…), raconté à part. */
-	| { kind: 'support'; heroId: string; what: 'protect' | 'heal' | 'shield' | 'cleanse' | 'barrier' | 'rally' | 'regen' | 'wall'; targetId?: string; targetIds?: string[]; amount?: number; label?: string }
-	/** Un passif se déclenche (bulle de BD) : Écho, Boule de neige, Folie… */
+	/** Soutien : soigner, bouclier, mélodie. `targetIds` + `label` : un effet sur plusieurs héros, raconté à part. */
+	| { kind: 'support'; heroId: string; what: 'heal' | 'shield' | 'regen'; targetId?: string; targetIds?: string[]; amount?: number; label?: string }
+	/** Un effet se déclenche (bulle de BD) : Exécution… */
 	| { kind: 'proc'; heroId: string; name: string; icon: string; foeId?: string }
 	/** Début du tour d'un héros (bandeau « Au tour de… »). */
 	| { kind: 'turn'; heroId: string };

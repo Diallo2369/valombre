@@ -25,13 +25,12 @@ interface Props {
 	/** Numéro de l'étape de jeu (il change à chaque action jouée), et si le héros vient d'agir. */
 	seq: number;
 	acted: boolean;
-	/** Le groupe a un guerrier (Intervention) ; une créature prépare un sort. */
-	hasGuard: boolean;
+	/** Une créature prépare un sort. */
 	spellComing: boolean;
 	onDone: () => void;
 }
 
-const FOCUS: Record<Step | 'intent', string | null> = {
+const FOCUS: Record<Step, string | null> = {
 	ordre: 'ordre',
 	actif: 'actif',
 	deplacer: 'plateau',
@@ -40,11 +39,10 @@ const FOCUS: Record<Step | 'intent', string | null> = {
 	resultat: 'plateau',
 	monstres: 'plateau',
 	fin: null,
-	intent: 'monstres',
 };
 
 export function CombatTutorial(props: Props) {
-	const { busy, phase, actorName, moved, canMove, aiming, seq, acted, hasGuard, spellComing, onDone } = props;
+	const { busy, phase, actorName, moved, canMove, aiming, seq, acted, spellComing, onDone } = props;
 	const [step, setStep] = useState<Step>('ordre');
 	const [rect, setRect] = useState<DOMRect | null>(null);
 	/** Hauteur réelle de la bulle (elle dépend du texte et de la largeur) : pour la garder dans l'écran. */
@@ -66,8 +64,7 @@ export function CombatTutorial(props: Props) {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [step, moved, canMove, aiming, acted, seq, busy, phase, mark]);
 
-	const intent = phase === 'intent';
-	const shown: Step | 'intent' = intent && step !== 'fin' ? 'intent' : step;
+	const shown = step;
 	const visible = !busy;
 
 	// Le projecteur suit l'élément éclairé (la mise en page bouge : on la relit à chaque image).
@@ -95,10 +92,10 @@ export function CombatTutorial(props: Props) {
 
 	if (!visible) return null;
 
-	const text: Record<Step | 'intent', { title: string; body: string; next?: string; stay?: boolean }> = {
+	const text: Record<Step, { title: string; body: string; next?: string; stay?: boolean }> = {
 		ordre: {
 			title: 'Premier combat !',
-			body: 'Je vais vous montrer comment on joue. En haut, la frise montre l’ordre de jeu : chacun a lancé un dé et ajouté son Initiative. Le plus rapide commence, et les monstres jouent à leur place dans la file.',
+			body: 'Je vais vous montrer comment on joue. En haut, la frise montre l’ordre de jeu : chacun a lancé un dé (le Cœur-sauvage et le rôdeur, plus vifs, ajoutent 2). Le plus rapide commence, et les monstres jouent à leur place dans la file.',
 			next: 'Suivant',
 		},
 		actif: {
@@ -113,7 +110,7 @@ export function CombatTutorial(props: Props) {
 		},
 		action: {
 			title: 'Choisir une action',
-			body: 'Voici les actions du héros. Le score à atteindre avec le dé est écrit sous chacune. Certaines, très puissantes, ne reviennent qu’« 1 tour sur 3 ». Une action en rouge ne peut pas servir maintenant (personne à portée : approche-toi). Choisis-en une !',
+			body: 'Voici les actions du héros. Sous chacune, le nombre de dés qu’elle lance. Certaines ne reviennent qu’« 1 tour sur 2 » ou « 1 tour sur 3 ». Une action en rouge ne peut pas servir maintenant (personne à portée : approche-toi). Choisis-en une !',
 		},
 		viser: {
 			title: 'Viser',
@@ -121,22 +118,18 @@ export function CombatTutorial(props: Props) {
 		},
 		resultat: {
 			title: 'Et voilà !',
-			body: 'Chaque coup qui touche fait baisser la barre de vie, avec un gros chiffre : rouge pour les dégâts, vert pour les soins. Un coup raté, ça arrive : le dé décide ! Quand une barre est vide, la créature est vaincue… ou le héros épuisé (personne ne meurt à Valombre).',
+			body: 'Les dés roulent : chaque 💥 touche, et chaque 🌑 de la créature pare un coup. Ce qui passe fait baisser la barre de vie, avec un gros chiffre : rouge pour les dégâts, vert pour les soins. Un ✨ fait apparaître un dé bonus, tout lumineux ! Quand une barre est vide, la créature est vaincue… ou le héros épuisé (personne ne meurt à Valombre).',
 			next: 'Suivant',
 		},
 		monstres: {
 			title: 'Le tour des monstres',
-			body: `Les monstres attaquent celui qui les énerve le plus : celui qui leur fait mal (surtout avec un coup critique), qui soigne ou qui les entrave. Pendant leur tour, une flèche montre qui ils visent.${hasGuard ? ' Le guerrier peut alors se jeter devant un ami visé pour prendre les coups à sa place.' : ''} Certains préparent un sort : on le voit venir un tour à l’avance${spellComing ? ' (comme maintenant !)' : ''}, et on peut le couper ou s’écarter de la zone rouge.`,
+			body: `Les monstres attaquent celui qui les énerve le plus : celui qui leur fait mal, qui soigne ou qui les entrave. Ils lancent leurs dés 💀, et le héros visé lance ses dés de défense : chaque 🛡️ pare un coup. Le guerrier en lance 4, et chaque ⭐ renvoie le coup ! Certains monstres préparent un sort : on le voit venir un tour à l’avance${spellComing ? ' (comme maintenant !)' : ''}, et on peut l’immobiliser ou s’écarter de la zone rouge.`,
 			next: 'Suivant',
 		},
 		fin: {
 			title: 'À vous de jouer !',
 			body: 'Vous savez tout. Bonne chance, et soyez malins : le guerrier encaisse, le barde soigne, et on vise ensemble la même créature !',
 			next: 'C’est parti !',
-		},
-		intent: {
-			title: 'Les monstres vont attaquer',
-			body: `Les flèches montrent qui chaque monstre va attaquer.${hasGuard ? ' Le guerrier peut se jeter devant un ami visé : touche le héros qui brille. Sinon, laisse les monstres attaquer.' : ' Touche « Laisser les monstres attaquer » quand tu es prêt.'}`,
 		},
 	};
 	const t = text[shown];

@@ -73,9 +73,9 @@ export function CharacterSheet({ character: c, media, print = false, tabs = fals
 					</p>
 				</div>
 				<div className="sheet__box">
-					<h4>Armure</h4>
+					<h4>Défense</h4>
 					<p className="sheet__big">
-						{cls.armor ? `🛡️ ${cls.armor}` : '—'} <span>{cls.armor ? 'prend les coups avant les PV' : 'aucune : il faut esquiver !'}</span>
+						🛡️ {cls.defense} <span>dé{cls.defense > 1 ? 's' : ''} de défense en combat</span>
 					</p>
 				</div>
 				<div className="sheet__box">
@@ -117,7 +117,7 @@ export function CharacterSheet({ character: c, media, print = false, tabs = fals
 									{a.icon} {a.name}
 								</strong>{' '}
 								<span className="sheet__small">
-									{a.passive ? (a.reaction ? '(réaction, pendant le tour des monstres)' : '(passif, toujours actif)') : a.stat ? `(${STAT_LABEL[a.stat]})` : '(sans dé)'}{' '}
+									{a.passive ? '(face spéciale de ses dés)' : a.dice ? `(${a.dice} dé${a.dice > 1 ? 's' : ''})` : '(sans dé)'}{' '}
 									{a.every ? `· ${everyText(a)}` : ''}
 								</span>
 								<br />

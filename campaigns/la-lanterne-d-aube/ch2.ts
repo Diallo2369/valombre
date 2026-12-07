@@ -235,7 +235,7 @@ export const CH2: Scene[] = [
 				name: 'Bourru le géant',
 				hearts: 16,
 				difficulty: 'moyen',
-				damage: 4,
+				damage: 5,
 				move: 2,
 				cleave: true,
 				stun: 0.2,

@@ -994,6 +994,18 @@ const ABILITY_FX: Record<string, Fx> = {
 		else puff(e, to, t);
 		return t;
 	},
+	'folie-mage': (e, c) => {
+		// Une rune violette file vers la créature, puis des spirales lui tournent autour de la tête.
+		const to = c.success ? c.foes[0] : beside(c.from, c.foes[0]);
+		const t = projectile(e, c.from, to, { color: '#c77dff', head: 'glyph', glyph: 'ᛉ', speed: 520, size: 9, wobble: 18, arc: 34 });
+		if (!c.success) {
+			puff(e, to, t);
+			return t;
+		}
+		for (let i = 0; i < 3; i += 1) e.add({ x: to.x, y: to.y - 10, life: 900, delay: t + i * 140, size: 16, sizeEnd: 64, color: i % 2 ? '#ff9ae6' : '#c77dff', shape: 'ring', neon: true });
+		rising(e, to, ['@', '?', '@'], '#e0b8ff', 4, t + 120, 22);
+		return t;
+	},
 	chant: (e, c) => {
 		rising(e, c.from, ['♪', '♫'], '#c58cff', 6, 0, 20);
 		c.allies.forEach((a, i) => {
@@ -1053,6 +1065,7 @@ const LINK: Record<string, string> = {
 	'rune-eclat': '#d08cff',
 	'orbe-runique': '#ff7ae0',
 	berceuse: '#9cc8ff',
+	'folie-mage': '#c77dff',
 };
 
 /** Onomatopée et couleur de bulle de chaque compétence. */
@@ -1081,6 +1094,7 @@ const WORDS: Record<string, { word: string; fill: string; melee?: boolean }> = {
 	'bouclier-lune': { word: 'BLOING !', fill: '#bcd6ff' },
 	'air-guerison': { word: 'AAAH !', fill: '#a8ffb4' },
 	berceuse: { word: 'ZZZ…', fill: '#cfe0ff' },
+	'folie-mage': { word: 'BWOÏÏÏNG ?!', fill: '#e0b8ff' },
 	chant: { word: 'LA LA LAAA !', fill: '#b8f0c4' },
 	ronde: { word: 'TRA-LA-LA !', fill: '#ffe28a' },
 	melodie: { word: 'LA-LI-LA…', fill: '#a8ffb4' },

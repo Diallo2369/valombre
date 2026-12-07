@@ -19,8 +19,8 @@ import {
 	visibleChoices,
 	visibleLines,
 } from '@/engine/engine';
-import { ABILITIES, CLASSES, DIFFICULTY, STAT_LABEL, evaluateRoll, rollD6, type AbilityId, type RollResult } from '@/engine/rules';
-import type { Campaign, Character, CombatDef, CombatState, Game, GameEvent, StatKey, StepResult } from '@/engine/types';
+import { DIFFICULTY, STAT_LABEL, evaluateRoll, rollD6, type AbilityId, type RollResult } from '@/engine/rules';
+import type { Campaign, Character, CombatDef, CombatState, Game, GameEvent, StepResult } from '@/engine/types';
 import { AudioDirector } from '@/lib/audio';
 import { mediaVariants, type MediaMap } from '@/lib/media-types';
 import { DEFAULT_PREFS, fxLevel, loadPrefs, savePrefs, type Prefs } from '@/lib/prefs';
@@ -61,7 +61,6 @@ interface Toast {
 
 type PendingRoll =
 	| { kind: 'check'; choiceIndex: number; request: RollRequest }
-	| { kind: 'ability'; ability: AbilityId; targets?: string[]; request: RollRequest }
 	| { kind: 'talk'; request: RollRequest }
 	| { kind: 'flee'; request: RollRequest };
 
@@ -119,9 +118,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 	/** Événements de la dernière étape, pour mettre en scène le combat (coups, tour du monstre, tour suivant). */
 	const [step, setStep] = useState<{ events: GameEvent[]; seq: number }>({ events: [], seq: 0 });
 	const [save, setSave] = useState<'idle' | 'saving' | 'saved' | 'error' | 'stale'>('idle');
-	/** Combat sur grand écran : la carte des compétences prend la colonne du groupe, le groupe passe sous le plateau. */
 	const wide = useWideScreen();
-	const [combatSide, setCombatSide] = useState<HTMLDivElement | null>(null);
 	/** Héros dont on regarde les compétences en combat (null : celui qui joue). On revient à lui à chaque étape. */
 	const [viewId, setViewId] = useState<string | null>(null);
 	/**
@@ -336,7 +333,6 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 		return () => ro.disconnect();
 	}, []);
 	const fighting = Boolean(allRevealed && !scene.ending && combat && combatDef && actor);
-	const sideCombat = fighting && wide;
 	const showAll = () => {
 		player.current?.stop();
 		setSettling(false);
@@ -434,28 +430,15 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 
 	const resolveWith = (p: PendingRoll, heroId: string, roll: RollResult, rerollBy?: string) => {
 		if (p.kind === 'check') apply(resolveCheck(campaign, game, p.choiceIndex, heroId, roll, rerollBy));
-		else if (p.kind === 'ability') apply(combatTurn(campaign, game, { kind: 'ability', ability: p.ability, targets: p.targets, roll, rerollBy }));
 		else if (p.kind === 'talk') apply(combatTurn(campaign, game, { kind: 'talk', roll, rerollBy }));
 		else if (p.kind === 'flee') apply(combatTurn(campaign, game, { kind: 'flee', roll, rerollBy }));
 	};
 
 	/* ---------------- Combat ---------------- */
-	/** Une action de combat, sa cible déjà choisie sur le plateau : avec dé (fenêtre de lancer) ou sans. */
+	/** Une action de combat, sa cible déjà choisie sur le plateau : les dés roulent dans le moteur, l'écran les montre. */
 	const useAbility = (id: AbilityId, targets?: string[]) => {
 		if (!actor || !combatDef) return;
-		const ab = ABILITIES[id];
-		// Le second lancer de l'Écho est gratuit : pas de dé.
-		const echo = combat?.echo?.heroId === actor.id && combat.echo.ability === id;
-		if (!ab.stat || echo) {
-			apply(combatTurn(campaign, game, { kind: 'ability', ability: id, targets, roll: null }));
-			return;
-		}
-		askRoll({
-			kind: 'ability',
-			ability: id,
-			targets,
-			request: { title: `${actor.name} : ${ab.name}`, stat: ab.stat, difficulty: combatDef.enemy.difficulty, harder: ab.harder, heroId: actor.id, cancellable: true },
-		});
+		apply(combatTurn(campaign, game, { kind: 'ability', ability: id, targets }));
 	};
 
 
@@ -570,7 +553,6 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 							onAbility={useAbility}
 							onMove={(to) => apply(combatTurn(campaign, game, { kind: 'move', to }))}
 							onWait={() => apply(combatTurn(campaign, game, { kind: 'wait' }))}
-							onIntervene={(heroId, allyId) => apply(combatTurn(campaign, game, { kind: 'intervene', heroId, allyId }))}
 							// Pas par-dessus l'écran de départ ni pendant la plongée dans la carte : le tutoriel attend qu'on y soit.
 							tutorial={tutorial && started && !diving}
 							onTutorialDone={() => {
@@ -591,7 +573,6 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 									request: { title: combatDef.flee!.label, stat: combatDef.flee!.stat, difficulty: combatDef.flee!.difficulty, heroId: actor.id, cancellable: true },
 								})
 							}
-							sideEl={sideCombat ? combatSide : null}
 							viewId={viewId}
 							onView={setViewId}
 							onSheet={(id) => setPanel({ sheet: id })}
@@ -669,7 +650,6 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 							</div>
 						</section>
 					)}
-					{sideCombat ? <div className="game__combat-side" ref={setCombatSide} /> : null}
 					{/* Les choix (ou le combat, ou la fin) n'arrivent qu'une fois le récit dévoilé. */}
 					{!allRevealed ? null : scene.ending ? (
 						<section className="ending card">

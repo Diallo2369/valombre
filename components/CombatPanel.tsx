@@ -1,16 +1,16 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { BOARD, BOARD_H, BOARD_W, HEX_W, center, distance, hexKey, hexPoints, neighbors, type Hex } from '@/engine/board';
-import { availableAbilities, canUse, cooldownLeft, interveners, moveOptions, passiveAbilities, targetsFor } from '@/engine/engine';
-import { CLASSES, DIFFICULTY, STATS, STAT_LABEL, className, classWithArticle, everyText, type Ability, type AbilityId } from '@/engine/rules';
-import type { Character, CombatDef, CombatState, FoeState, GameEvent } from '@/engine/types';
+import { BOARD, BOARD_H, BOARD_W, HEX_W, center, distance, hexKey, hexPoints, type Hex } from '@/engine/board';
+import { availableAbilities, canUse, cooldownLeft, moveOptions, passiveAbilities, targetsFor } from '@/engine/engine';
+import { CLASSES, DIFFICULTY, STAT_LABEL, className, everyText, type Ability, type AbilityId } from '@/engine/rules';
+import type { Character, CombatDef, CombatState, GameEvent } from '@/engine/types';
 import type { MediaMap } from '@/lib/media-types';
 import { CombatTutorial } from './CombatTutorial';
 import { CombatIntro } from './fx/CombatIntro';
 import { FxEngine } from './fx/fx-engine';
-import { BIG_FX, celebrate, playAbility, playFoeAttack, playFoeSpell, playPoison, playRally, playRiposte } from './fx/fx-library';
+import { BIG_FX, celebrate, kapow, playAbility, playFoeAttack, playFoeSpell, playPoison, playRally, playRiposte } from './fx/fx-library';
+import { DiceTray, DieFaces, diceMs, type TrayRow } from './DiceTray';
 import { HeroPortrait } from './HeroPortrait';
 import { MediaView } from './MediaView';
 
@@ -34,17 +34,13 @@ interface Props {
 	onAbility: (id: AbilityId, targets?: string[]) => void;
 	onMove: (to: Hex) => void;
 	onWait: () => void;
-	/** Intervention : le guerrier se jette devant un compagnon visé. */
-	onIntervene: (heroId: string, allyId: string) => void;
 	/** Le tutoriel du premier combat est à faire (sur le compte) ; il est fini ou passé. */
 	tutorial?: boolean;
 	onTutorialDone?: () => void;
 	onResolve: () => void;
 	onTalk: () => void;
 	onFlee: () => void;
-	/** Colonne où poser la carte des compétences (à la place du groupe) ; sinon, sous le plateau. */
-	sideEl?: HTMLElement | null;
-	/** Héros dont on regarde les compétences (clic sur son jeton ou dans le groupe) ; par défaut, celui qui joue. */
+	/** Héros dont la carte est ouverte (clic sur son jeton ou dans le groupe) ; par défaut, celui qui joue. */
 	viewId?: string | null;
 	onView: (id: string | null) => void;
 	onSheet: (id: string) => void;
@@ -63,7 +59,7 @@ type Beat =
 	/** Le fondu d'entrée en combat. */
 	| { kind: 'intro'; ms: number }
 	/** Une compétence part : effet animé, puis impact. */
-	| { kind: 'act'; ms: number; ev: Ev<'ability'> }
+	| { kind: 'act'; ms: number; ev: Ev<'ability'>; dice: TrayRow[]; diceAt: number }
 	| { kind: 'banner'; title: string; subtitle?: string; lines?: string[]; tone: 'start' | 'hero' | 'foe' | 'win'; ms: number; voice?: string }
 	| {
 			kind: 'say';
@@ -75,8 +71,13 @@ type Beat =
 			move?: boolean;
 			/** Héros touché : ses PV baissent à ce moment-là. */
 			heroId?: string;
-			/** Le poison ronge la créature : ses cœurs baissent à ce moment-là. */
+			/** Elle saigne : ses PV baissent à ce moment-là. */
 			poison?: boolean;
+			/** Les dés lancés (le coup de la créature contre la défense du héros), et quand le coup tombe ensuite. */
+			dice?: TrayRow[];
+			diceAt?: number;
+			/** Alerte façon BD : les créatures en veulent à ce héros. */
+			alert?: string;
 			/** Œil pour œil : la créature reçoit ces PV en retour, à ce moment-là, du guerrier `riposteBy`. */
 			riposte?: number;
 			riposteBy?: string;
@@ -90,13 +91,6 @@ type Beat =
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** « Au tour de la boule de brume », « des brumelins », « du Loup de Cendre ». */
-function turnOf(name: string) {
-	if (/^les\s/i.test(name)) return `Au tour des ${name.slice(4)} !`;
-	if (/^le\s/i.test(name)) return `Au tour du ${name.slice(3)} !`;
-	return `Au tour de ${name} !`;
-}
-
 /** Ce que le héros doit faire au dé (un 6 réussit toujours). */
 function need(stat: number, target: number) {
 	const min = target - stat;
@@ -105,8 +99,8 @@ function need(stat: number, target: number) {
 	return `il faut ${min} ou plus`;
 }
 
-const STUN_ICON = { assomme: '💫', filet: '🕸️', sommeil: '😴', piege: '🪤', folie: '🌀' } as const;
-const STUN_TEXT = { assomme: 'est encore sonnée', filet: 'se débat dans le filet', sommeil: 'dort à poings fermés', piege: 'est coincée dans un piège', folie: 'tourne en rond, complètement folle' } as const;
+const STUN_ICON = { assomme: '💫', piege: '🪤', folie: '🌀' } as const;
+const STUN_TEXT = { assomme: 'est encore sonnée', piege: 'est coincée dans le piège', folie: 'tourne en rond, complètement folle' } as const;
 
 /**
  * Barre de vie façon jeu de tactique : un cadre noir gradué, une jauge pleine (verte pour les héros,
@@ -149,15 +143,14 @@ function HealthBar({ id, memo, value, max, tone, shield = 0 }: { id: string; mem
  * rebondissent puis montent en s'effaçant. Rouge pour les dégâts (plus gros et penché sur un critique),
  * vert pour un soin, avec de petites croix qui s'envolent.
  */
-function CombatNumber({ value, crit = false }: { value: number; crit?: boolean }) {
+function CombatNumber({ value }: { value: number }) {
 	const heal = value > 0;
 	return (
-		<span className={`combat-num combat-num--${heal ? 'heal' : 'dmg'}${crit ? ' is-crit' : ''}`} aria-hidden="true">
+		<span className={`combat-num combat-num--${heal ? 'heal' : 'dmg'}`} aria-hidden="true">
 			<span className="combat-num__value">
 				{heal ? '+' : '−'}
 				{Math.abs(value)}
 			</span>
-			{crit ? <span className="combat-num__label">Critique !</span> : null}
 			{heal
 				? [0, 1, 2, 3].map((i) => (
 						<span key={i} className="combat-num__cross" style={{ '--i': i } as React.CSSProperties}>
@@ -178,19 +171,17 @@ function place(h: Hex) {
 /**
  * L'écran de combat, façon plateau : les créatures en haut, les aventuriers en bas, sur des hexagones.
  * Le héros dont c'est le tour voit sa carte (dans la colonne du groupe, ou sous le plateau) : il se déplace (cases lumineuses), puis choisit une action
- * et touche sa cible sur le plateau. Au tour des monstres, chacun annonce sa cible (flèche) ou son sort :
- * le guerrier peut se jeter devant un compagnon visé (Intervention) avant qu'ils frappent.
+ * et touche sa cible sur le plateau. Les dés roulent au milieu du plateau, puis le coup part. Au tour des monstres, chacun lance ses dés 💀
+ * contre les dés de défense du héros visé. Tout va vite : un clic sur le plateau accélère encore.
  */
-/** Durée de lecture confortable d'un texte (lecture à voix haute en famille). */
-const readMs = (text: string) => 1100 + text.length * 40;
-
 /** Durée de l'élan avant un coup (ms) : le jeton grossit, puis le coup part. */
-const WINDUP = 420;
+const WINDUP = 160;
 
 export function CombatPanel(props: Props) {
 	const { def, combat, party, actor, media, events, seq, log, onSfx, voiceFor, voiceVolume } = props;
-	const difficulty = DIFFICULTY[def.enemy.difficulty].target;
 	const [beat, setBeat] = useState<Beat | null>(null);
+	/** Numéro du moment joué (les dés se relancent à chaque nouveau moment). */
+	const [beatNo, setBeatNo] = useState(0);
 	const [selected, setSelected] = useState<AbilityId | null>(null);
 	/** Compétence passive dont on lit l'explication (clic sur son badge). */
 	const [passiveId, setPassiveId] = useState<AbilityId | null>(null);
@@ -209,8 +200,8 @@ export function CombatPanel(props: Props) {
 	const [landId, setLandId] = useState<string | null>(null);
 	/** Dernière valeur de chaque barre de vie (voir HealthBar). */
 	const hpMemo = useRef<Record<string, number>>({});
-	/** Pendant le tour des monstres : les héros qui ont passé leur tour de provocation. */
-	const [passed, setPassed] = useState<string[]>([]);
+	/** Termine la mise en scène en cours (bouton « Accélérer », clic sur le plateau). */
+	const finish = useRef<(() => void) | null>(null);
 	/** L'action du héros a touché (les bulles de dégâts et les cœurs qui tombent n'apparaissent qu'à l'impact). */
 	const [landed, setLanded] = useState(false);
 	const [shake, setShake] = useState(false);
@@ -241,15 +232,34 @@ export function CombatPanel(props: Props) {
 
 	const foeById = (id: string) => combat.foes.find((f) => f.id === id);
 	const heroById = (id: string) => party.find((c) => c.id === id);
-	/** Un guerrier collé à ce héros a planté son Mur de boucliers : le héros est couvert (halo doré). */
-	const walledBy = (id: string) =>
-		party.some((g) => g.id !== id && g.pv > 0 && (combat.heroes[g.id]?.wall ?? 0) > 0 && combat.pos[g.id] && combat.pos[id] && distance(combat.pos[g.id], combat.pos[id]) <= 1);
 	const nameOf = (id: string) => (id === 'enemy' ? def.enemy.name : heroById(id)?.name ?? foeById(id)?.name ?? '');
 	const hits = new Map(events.filter((e): e is Ev<'hit'> => e.kind === 'hit').map((e) => [e.foeId, e]));
 	const missedBy = events.find((e): e is Ev<'miss'> => e.kind === 'miss')?.heroId;
 	const statuses = events.filter((e): e is Ev<'foe-status'> => e.kind === 'foe-status');
-	// Le soin ou la protection de l'action jouée (la Mélodie apaisante, qui touche plusieurs héros, a sa propre phrase).
+	// Le soin ou le bouclier de l'action jouée (ce qui touche plusieurs héros a sa propre phrase).
 	const support = events.find((e): e is Ev<'support'> => e.kind === 'support' && !e.targetIds);
+	/** Les créatures qui en veulent à ce héros (alerte façon BD), pendant qu'elle s'affiche. */
+	const [alertId, setAlertId] = useState<string | null>(null);
+
+	/** Les dés d'une action de héros, une ligne par cible, avec ce qui en sort. */
+	const trayOf = (e: Ev<'ability'>): TrayRow[] =>
+		(e.rolls ?? []).map((r) => {
+			const foe = r.targetId ? foeById(r.targetId) : undefined;
+			const sup = r.targetId && !foe ? events.find((x): x is Ev<'support'> => x.kind === 'support' && x.targetId === r.targetId) : undefined;
+			const hit = foe ? hits.get(foe.id) : undefined;
+			const result = foe
+				? hit
+					? `−${hit.amount}`
+					: 'Paré !'
+				: sup
+					? sup.what === 'shield'
+						? `🌕 ${sup.amount ?? 0}`
+						: `+${sup.amount ?? 0} PV`
+					: e.foeIds.length > 1
+						? '⭐ Une de plus !'
+						: 'Pas d’étoile';
+			return { attack: r.attack, defense: r.defense, who: nameOf(e.heroId), vs: r.targetId ? nameOf(r.targetId) : undefined, result, good: Boolean(hit || sup || e.foeIds.length > 1) };
+		});
 
 	// À chaque étape : on compose la séquence (ouverture, action du héros, tour des monstres, tour suivant) et on la joue.
 	useEffect(() => {
@@ -265,76 +275,71 @@ export function CombatPanel(props: Props) {
 		for (const e of events) {
 			if (e.kind === 'initiative') {
 				if (props.fx === 'full') beats.push({ kind: 'intro', ms: 1700 });
-				beats.push({ kind: 'banner', title: 'Combat !', subtitle: def.enemy.name, tone: 'start', ms: 2400 });
+				beats.push({ kind: 'banner', title: 'Combat !', subtitle: def.enemy.name, tone: 'start', ms: 1300 });
 				beats.push({
 					kind: 'banner',
 					title: 'Initiative',
-					subtitle: 'Chacun lance un dé et ajoute son initiative : le plus rapide commence.',
-					lines: e.order.map((o, i) => `${i + 1}. ${o.name} : ${o.die} + ${o.bonus} = ${o.total}`),
+					subtitle: 'Chacun lance un dé : le Cœur-sauvage et le rôdeur, plus vifs, ajoutent 2. Le plus rapide commence.',
+					lines: e.order.map((o, i) => `${i + 1}. ${o.name} : ${o.die}${o.bonus ? ` + ${o.bonus} = ${o.total}` : ''}`),
 					tone: 'start',
-					ms: 4200,
+					ms: 2600,
 				});
 			} else if (e.kind === 'ability') {
-				beats.push({ kind: 'act', ev: e, ms: 2900 });
+				const dice = trayOf(e);
+				const diceAt = dice.length ? diceMs(dice) : 0;
+				beats.push({ kind: 'act', ev: e, dice, diceAt, ms: diceAt + 950 });
 				acted = true;
 			} else if (e.kind === 'hit' || e.kind === 'miss' || (e.kind === 'support' && !e.targetIds) || e.kind === 'foe-status') {
 				if (e.kind === 'hit') pending[e.foeId] = (pending[e.foeId] ?? 0) + e.amount;
-				if (!acted) beats.push({ kind: 'wait', ms: 1800 });
+				if (!acted) beats.push({ kind: 'wait', ms: 500 });
 				acted = true;
-			} else if (e.kind === 'foe-blocked') {
-				beats.push({ kind: 'say', tone: 'hero', foeId: e.foeId, ms: 2000, text: `🎶 ${cap(e.name)} se cogne contre la Ronde enchantée : rien ne passe !` });
-			} else if (e.kind === 'intervene') {
-				beats.push({ kind: 'say', tone: 'hero', ms: 2200, text: `🛡️ ${nameOf(e.heroId)} se jette devant ${nameOf(e.allyId)} : les coups seront pour lui !` });
 			} else if (e.kind === 'foe-charge') {
-				beats.push({ kind: 'say', tone: 'foe', foeId: e.foeId, ms: 2600, text: `${e.icon} ${cap(e.name)} ${e.text}` });
+				beats.push({ kind: 'say', tone: 'foe', foeId: e.foeId, ms: 1700, text: `${e.icon} ${cap(e.name)} ${e.text}` });
 			} else if (e.kind === 'foe-cast') {
-				beats.push({ kind: 'say', tone: 'foe', foeId: e.foeId, cast: e.spellKind, ms: 1900, text: `${e.icon} ${cap(e.name)} lance ${e.spell} !` });
+				beats.push({ kind: 'say', tone: 'foe', foeId: e.foeId, cast: e.spellKind, ms: 900, text: `${e.icon} ${cap(e.name)} lance ${e.spell} !` });
 			} else if (e.kind === 'foe-fizzle') {
-				beats.push({ kind: 'say', tone: 'hero', foeId: e.foeId, ms: 2200, text: `${e.why === 'muet' ? '🤐' : '💫'} ${cap(e.name)} ${e.why === 'muet' ? 'est bâillonnée' : 'est sonnée'} : ${e.spell} s’éteint !` });
+				beats.push({ kind: 'say', tone: 'hero', foeId: e.foeId, ms: 1000, text: `💫 ${cap(e.name)} est immobilisée : ${e.spell} s’éteint !` });
 			} else if (e.kind === 'enemy-turn') {
-				// Le bandeau annonce le tour et raconte l'attaque (lue par le Conteur) : une seule chose à lire.
-				beats.push({ kind: 'banner', title: turnOf(e.name), subtitle: e.attack ?? 'Attention…', voice: e.attack, tone: 'foe', ms: 2200 });
-			} else if (e.kind === 'foe-poison') {
-				pending[e.foeId] = (pending[e.foeId] ?? 0) + 1;
-				beats.push({ kind: 'say', tone: 'hero', foeId: e.foeId, poison: true, ms: 1900, text: `${e.bleed ? `🩸 ${cap(e.name)} saigne` : `🧪 Le poison ronge ${e.name}`} : −1 PV${e.dead ? ', elle s’effondre !' : '.'}` });
+				// Pas de bandeau qui bloque : l'attaque racontée (et lue par le Conteur) pendant que ça bouge.
+				beats.push({ kind: 'say', tone: 'foe', ms: 1100, text: e.attack, voice: e.attack });
+			} else if (e.kind === 'foe-bleed') {
+				pending[e.foeId] = (pending[e.foeId] ?? 0) + e.amount;
+				beats.push({ kind: 'say', tone: 'hero', foeId: e.foeId, poison: true, ms: 800, text: `🩸 ${cap(e.name)} saigne : −1 PV${e.dead ? ', elle s’effondre !' : '.'}` });
 			} else if (e.kind === 'foe-skip') {
-				beats.push({ kind: 'say', tone: 'hero', foeId: e.foeId, ms: 1900, text: `${STUN_ICON[e.reason]} ${cap(e.name)} ${STUN_TEXT[e.reason]} et passe son tour.` });
+				beats.push({ kind: 'say', tone: 'hero', foeId: e.foeId, ms: 900, text: `${STUN_ICON[e.reason]} ${cap(e.name)} ${STUN_TEXT[e.reason]} et passe son tour.` });
 			} else if (e.kind === 'foe-move') {
 				from[e.foeId] ??= e.from;
-				beats.push({ kind: 'say', tone: e.pushed ? 'hero' : 'foe', foeId: e.foeId, move: true, ms: 1100, text: e.pushed ? `💥 ${cap(nameOf(e.foeId))} est repoussée !` : `${cap(nameOf(e.foeId))} s’avance…` });
+				beats.push({ kind: 'say', tone: 'foe', foeId: e.foeId, move: true, ms: 380, text: '' });
 			} else if (e.kind === 'foe-attack') {
 				pending[e.heroId] = (pending[e.heroId] ?? 0) + e.amount;
 				const victim = nameOf(e.heroId);
-				// Court : le détail se voit sur le plateau (chiffre de dégâts, bulle « CLANG ! » si l'armure encaisse).
-				const extra = e.guarded ? ` ${victim} s’interpose !` : !e.amount && !e.stunned ? ' Aucun dégât !' : e.afflict ? ` 🔥 ${cap(e.afflict)} !` : '';
+				const dice: TrayRow[] = e.attack
+					? [{ attack: e.attack, defense: e.defense, who: cap(e.name), vs: victim, result: e.amount ? `−${e.amount}` : e.shielded ? `🌕 ${e.shielded}` : 'Paré !', good: !e.amount }]
+					: [];
+				const diceAt = dice.length ? diceMs(dice) : 0;
 				const stun = e.stunned ? (e.spell ? ` 💤 ${victim} s’endort !` : ` 💫 ${victim} est assommé·e !`) : '';
-				const soak = `${e.soaked ? ` 🪨 ${victim} encaisse (−${e.soaked}).` : ''}${e.walled ? ` 🧱 Le mur de boucliers arrête ${e.walled}.` : ''}`;
-				const rage = e.rage ? ` 😡 Folle de rage : +${Math.round((e.rage - 1) * 100)} % !` : '';
-				const text = e.parried
-					? `🛡️ ${cap(e.name)} frappe ${victim}… PARÉ !`
-					: e.missed
-					? `🌫️ ${cap(e.name)}, aveuglée, frappe à côté de ${victim} !`
-					: e.spell
-						? `${cap(e.spell)} touche ${victim} !${e.amount ? '' : stun ? '' : ' Aucun dégât !'}${e.afflict ? ` 🔥 ${cap(e.afflict)} !` : ''}${stun}`
-						: `${cap(e.name)} ${e.cleave ? 'balaie aussi' : 'frappe'} ${victim} !${rage}${soak}${extra}${stun}`;
-				beats.push({ kind: 'say', tone: 'foe', foeId: e.foeId, heroId: e.missed ? undefined : e.heroId, amount: e.amount, spell: Boolean(e.spell), ms: 2000, text });
+				const text = `${e.spell ? `${cap(e.spell)} touche ${victim} !` : `${cap(e.name)} ${e.cleave ? 'balaie aussi' : 'frappe'} ${victim} !`}${e.afflict ? ` 🔥 ${cap(e.afflict)} !` : ''}${stun}`;
+				beats.push({ kind: 'say', tone: 'foe', foeId: e.foeId, heroId: e.heroId, amount: e.amount, spell: Boolean(e.spell), dice, diceAt, ms: diceAt + 750, text });
 			} else if (e.kind === 'riposte') {
 				pending[e.foeId] = (pending[e.foeId] ?? 0) + e.amount;
-				const after = e.dead ? ', elle s’effondre !' : e.stunned ? ' 💫 Assommée !' : '';
-				beats.push({ kind: 'say', tone: 'hero', foeId: e.foeId, riposte: e.amount, riposteBy: e.heroId, ms: 1900, text: `👁️ Œil pour œil : ${nameOf(e.heroId)} renvoie le coup, ${e.name} −${e.amount} PV${after}` });
+				beats.push({ kind: 'say', tone: 'hero', foeId: e.foeId, riposte: e.amount, riposteBy: e.heroId, ms: 900, text: `⭐ Œil pour œil : ${nameOf(e.heroId)} renvoie ${e.amount > 1 ? `${e.amount} coups` : 'le coup'} ! ${cap(e.name)} −${e.amount}${e.dead ? ', elle s’effondre !' : ''}` });
 			} else if (e.kind === 'hero-skip') {
-				beats.push({ kind: 'say', tone: 'foe', ms: 1900, text: `💫 ${nameOf(e.heroId)}, encore sonné·e, passe son tour.` });
+				beats.push({ kind: 'say', tone: 'foe', ms: 900, text: `💫 ${nameOf(e.heroId)}, encore sonné·e, passe son tour.` });
 			} else if (e.kind === 'affliction') {
 				pending[e.heroId] = (pending[e.heroId] ?? 0) + e.amount;
-				beats.push({ kind: 'say', tone: 'foe', heroId: e.heroId, amount: e.amount, ms: 2000, text: `🔥 ${cap(e.name)} : ${e.shielded ? `le bouclier de lune en encaisse ${e.shielded}, ` : ''}${nameOf(e.heroId)} perd ${e.amount} PV.` });
+				beats.push({ kind: 'say', tone: 'foe', heroId: e.heroId, amount: e.amount, ms: 1000, text: `🔥 ${cap(e.name)} : ${e.shielded ? `le bouclier en encaisse ${e.shielded}, ` : ''}${nameOf(e.heroId)} perd ${e.amount} PV.` });
 			} else if (e.kind === 'wake') {
-				beats.push({ kind: 'say', tone: 'hero', ms: 1800, text: `💤 ${nameOf(e.heroId)}, qui était KO, se relève avec 1 PV.` });
+				beats.push({ kind: 'say', tone: 'hero', ms: 1000, text: `💤 ${nameOf(e.heroId)}, qui était KO, se relève avec 1 PV.` });
 			} else if (e.kind === 'support' && e.targetIds) {
 				const who = e.targetIds.length > 2 ? 'tout le groupe' : e.targetIds.map(nameOf).join(', ');
-				const what = e.what === 'regen' ? 'reprendra 1 PV à chaque tour' : e.what === 'shield' ? `reçoit un bouclier de ${e.amount ?? 2}` : `+${e.amount ?? 1} PV`;
-				beats.push({ kind: 'say', tone: 'hero', ms: 1900, text: `${e.label ?? '✨'} : ${who} ${what}.` });
+				const what = e.what === 'regen' ? 'reprendra 1 PV à chaque tour' : e.what === 'shield' ? `reçoit un bouclier de ${e.amount ?? 1}` : `+${e.amount ?? 1} PV`;
+				beats.push({ kind: 'say', tone: 'hero', ms: 900, text: `${e.label ?? '✨'} : ${who} ${what}.` });
 			} else if (e.kind === 'proc') {
-				beats.push({ kind: 'say', tone: 'hero', foeId: e.foeId, ms: 1300, text: `${e.icon} ${e.name.toUpperCase()} !` });
+				beats.push({ kind: 'say', tone: 'hero', foeId: e.foeId, ms: 800, text: `${e.icon} ${e.name.toUpperCase()} !` });
+			} else if (e.kind === 'aggro') {
+				const names = e.foeIds.map(nameOf);
+				const who = names.length > 1 ? `${names.length} créatures` : cap(names[0] ?? '');
+				beats.push({ kind: 'say', tone: 'foe', alert: e.heroId, ms: 1300, text: `😡 GRRR ! ${who} ${names.length > 1 ? 't’en veulent' : 't’en veut'}, ${nameOf(e.heroId)} !` });
 			} else if (e.kind === 'combat-end') {
 				const end = {
 					victory: { title: 'Victoire !', subtitle: `${cap(e.name)} ${/^les\s/i.test(e.name) ? 'sont vaincus' : 'est vaincu'} !`, tone: 'win' as const },
@@ -342,171 +347,152 @@ export function CombatPanel(props: Props) {
 					peace: { title: 'La paix est faite', subtitle: 'Le combat s’arrête là.', tone: 'win' as const },
 					escape: { title: 'Fuite réussie !', subtitle: 'Le groupe s’échappe.', tone: 'hero' as const },
 				}[e.result];
-				beats.push({ kind: 'banner', ...end, ms: 3000 });
+				beats.push({ kind: 'banner', ...end, ms: 2000 });
 			} else if (e.kind === 'turn') {
 				const hero = heroById(e.heroId);
-				if (hero)
-					beats.push({
-						kind: 'banner',
-						title: `Au tour de ${hero.name} !`,
-						subtitle: `${hero.player ? `${hero.player} joue · ` : ''}${className(hero)}`,
-						tone: 'hero',
-						ms: 2200,
-					});
+				if (hero) beats.push({ kind: 'banner', title: `Au tour de ${hero.name} !`, subtitle: `${hero.player ? `${hero.player} joue · ` : ''}${className(hero)}`, tone: 'hero', ms: 1000 });
 			}
-		}
-		// Le temps de lire : chaque texte reste affiché selon sa longueur (jamais moins que prévu).
-		for (const b of beats) {
-			const text = b.kind === 'say' ? b.text : b.kind === 'banner' ? [b.title, b.subtitle, ...(b.lines ?? [])].join(' ') : '';
-			if (text && !(b.kind === 'say' && b.move)) b.ms = Math.max(b.ms, readMs(text));
 		}
 		setDmgLeft(pending);
 		setPosFrom(from);
 
+		const done = () => {
+			timers.current.forEach(clearTimeout);
+			timers.current = [];
+			finish.current = null;
+			setBeat(null);
+			setHurtId(null);
+			setCastId(null);
+			setAlertId(null);
+			setDmgLeft({});
+			setPosFrom({});
+			setLanded(true);
+			props.onSequenceEnd?.();
+		};
+		const later = (ms: number, fn: () => void) => timers.current.push(window.setTimeout(fn, ms));
+		const play = (b: Beat) => {
+			setBeat(b.kind === 'wait' ? null : b);
+			setBeatNo((n) => n + 1);
+			if (b.kind === 'banner' && b.tone === 'win' && fxEngine.current) {
+				const eng = fxEngine.current;
+				for (const c of party) if (c.pv > 0) celebrate(eng, center(combat.pos[c.id]));
+			}
+			if (b.kind === 'act') {
+				const ev = b.ev;
+				const at = (id: string) => center(combat.pos[id]);
+				const allies = ev.allyId ? [at(ev.allyId)] : ev.foeIds.length ? [] : party.filter((c) => c.pv > 0).map((c) => at(c.id));
+				const land = () => {
+					setLanded(true);
+					if (ev.success && BIG_FX.has(ev.ability)) setShake(true);
+					setDmgLeft((d) => {
+						const next = { ...d };
+						for (const id of ev.foeIds) delete next[id];
+						return next;
+					});
+				};
+				// Les dés roulent d'abord ; puis l'élan (le jeton grossit), et le coup part.
+				later(b.diceAt, () => {
+					setCastId(ev.heroId);
+					later(WINDUP, () => {
+						const eng = fxEngine.current;
+						const hitAt = eng ? playAbility(eng, ev.ability, { from: at(ev.heroId), foes: ev.foeIds.map(at), allies, success: ev.success, crit: false }) : 250;
+						later(hitAt, land);
+					});
+				});
+				return;
+			}
+			setCastId(null);
+			const voice = 'voice' in b ? b.voice : undefined;
+			if (voice) {
+				const url = voiceFor(voice);
+				if (url) {
+					const a = new Audio(url);
+					a.volume = voiceVolume;
+					void a.play().catch(() => {});
+				}
+			}
+			if (b.kind !== 'say') return;
+			if (b.alert) {
+				const id = b.alert;
+				setAlertId(id);
+				onSfx('sfx-griffe');
+				if (fxEngine.current) kapow(fxEngine.current, center(combat.pos[id]), 'GRRR !', '#ff4a3c', 0, 1.1);
+			}
+			if (b.poison && b.foeId) {
+				const id = b.foeId;
+				const hurtAt = fxEngine.current ? playPoison(fxEngine.current, center(combat.pos[id])) : 250;
+				later(hurtAt, () => setDmgLeft((d) => ({ ...d, [id]: Math.max(0, (d[id] ?? 0) - 1) })));
+			}
+			if (b.cast === 'rally' && b.foeId && fxEngine.current) playRally(fxEngine.current, center(combat.pos[b.foeId]));
+			if (b.riposte && b.foeId) {
+				const id = b.foeId;
+				const amount = b.riposte;
+				// Le guerrier s'élance vers la créature et revient (sur le plateau, la distance en pourcentage du jeton).
+				if (b.riposteBy) {
+					const a = center(combat.pos[b.riposteBy]);
+					const f = center(combat.pos[id]);
+					const len = Math.hypot(f.x - a.x, f.y - a.y) || 1;
+					setLunge({ id: b.riposteBy, dx: ((f.x - a.x) / len) * 38, dy: ((f.y - a.y) / len) * 38 });
+					later(500, () => setLunge(null));
+				}
+				const hurtAt = fxEngine.current ? playRiposte(fxEngine.current, center(combat.pos[id]), b.riposteBy ? center(combat.pos[b.riposteBy]) : undefined) : 250;
+				later(hurtAt, () => setDmgLeft((d) => ({ ...d, [id]: Math.max(0, (d[id] ?? 0) - amount) })));
+			}
+			if (b.move && b.foeId) {
+				const id = b.foeId;
+				setPosFrom((p) => {
+					const next = { ...p };
+					delete next[id];
+					return next;
+				});
+			}
+			if (b.heroId) {
+				const id = b.heroId;
+				const amount = b.amount ?? 0;
+				const foe = b.foeId ? foeById(b.foeId) : undefined;
+				// Les PV baissent au moment où le coup tombe (après les dés).
+				const hurt = () => {
+					setDmgLeft((d) => ({ ...d, [id]: Math.max(0, (d[id] ?? 0) - amount) }));
+					setHurtId(id);
+					if (amount > 0) onSfx('sfx-blessure');
+				};
+				later(b.diceAt ?? 0, () => {
+					if (foe) onSfx('sfx-griffe');
+					const eng = fxEngine.current;
+					if (foe && eng) {
+						const from = center(combat.pos[foe.id]);
+						const to = center(combat.pos[id]);
+						later(b.spell ? playFoeSpell(eng, foe.name, from, to, amount > 0) : playFoeAttack(eng, foe.name, from, to, amount > 0), hurt);
+					} else later(200, hurt);
+				});
+			}
+		};
 		let t = 0;
 		for (const b of beats) {
-			timers.current.push(
-				window.setTimeout(() => {
-					setBeat(b.kind === 'wait' ? null : b);
-					if (b.kind === 'banner' && b.tone === 'win' && fxEngine.current) {
-						const eng = fxEngine.current;
-						for (const c of party) if (c.pv > 0) celebrate(eng, center(combat.pos[c.id]));
-					}
-					if (b.kind === 'act') {
-						const ev = b.ev;
-						const at = (id: string) => center(combat.pos[id]);
-						const allies = ev.allyId ? [at(ev.allyId)] : ev.foeIds.length ? [] : party.filter((c) => c.pv > 0).map((c) => at(c.id));
-						const land = () => {
-							setLanded(true);
-							if (ev.crit || (ev.success && BIG_FX.has(ev.ability))) setShake(true);
-							setDmgLeft((d) => {
-								const next = { ...d };
-								for (const id of ev.foeIds) delete next[id];
-								return next;
-							});
-						};
-						// L'élan d'abord (le jeton grossit), puis le coup part.
-						setCastId(ev.heroId);
-						timers.current.push(
-							window.setTimeout(() => {
-								const eng = fxEngine.current;
-								// Une case visée (Ronde enchantée) : l'effet se pose sur elle.
-								const foes = ev.at ? [center(ev.at)] : ev.foeIds.map(at);
-								const hitAt = eng ? playAbility(eng, ev.ability, { from: at(ev.heroId), foes, allies: ev.at ? [] : allies, success: ev.success, crit: Boolean(ev.crit) }) : 350;
-								timers.current.push(window.setTimeout(land, hitAt));
-							}, WINDUP),
-						);
-						return;
-					}
-					setCastId(null);
-					const voice = 'voice' in b ? b.voice : undefined;
-					if (voice) {
-						const url = voiceFor(voice);
-						if (url) {
-							const a = new Audio(url);
-							a.volume = voiceVolume;
-							void a.play().catch(() => {});
-						}
-					}
-					if (b.kind !== 'say') return;
-					if (b.poison && b.foeId) {
-						const id = b.foeId;
-						const hurtAt = fxEngine.current ? playPoison(fxEngine.current, center(combat.pos[id])) : 300;
-						timers.current.push(window.setTimeout(() => setDmgLeft((d) => ({ ...d, [id]: Math.max(0, (d[id] ?? 0) - 1) })), hurtAt));
-					}
-					if (b.cast === 'rally' && b.foeId && fxEngine.current) playRally(fxEngine.current, center(combat.pos[b.foeId]));
-					if (b.riposte && b.foeId) {
-						const id = b.foeId;
-						const amount = b.riposte;
-						// Le guerrier s'élance vers la créature et revient (sur le plateau, la distance en pourcentage du jeton).
-						if (b.riposteBy) {
-							const a = center(combat.pos[b.riposteBy]);
-							const f = center(combat.pos[id]);
-							const len = Math.hypot(f.x - a.x, f.y - a.y) || 1;
-							setLunge({ id: b.riposteBy, dx: ((f.x - a.x) / len) * 38, dy: ((f.y - a.y) / len) * 38 });
-							timers.current.push(window.setTimeout(() => setLunge(null), 650));
-						}
-						const hurtAt = fxEngine.current ? playRiposte(fxEngine.current, center(combat.pos[id]), b.riposteBy ? center(combat.pos[b.riposteBy]) : undefined) : 300;
-						timers.current.push(window.setTimeout(() => setDmgLeft((d) => ({ ...d, [id]: Math.max(0, (d[id] ?? 0) - amount) })), hurtAt));
-					}
-					if (b.move && b.foeId) {
-						const id = b.foeId;
-						setPosFrom((p) => {
-							const next = { ...p };
-							delete next[id];
-							return next;
-						});
-					}
-					if (b.heroId) {
-						const id = b.heroId;
-						const amount = b.amount ?? 0;
-						if (b.foeId) onSfx('sfx-griffe');
-						const foe = b.foeId ? foeById(b.foeId) : undefined;
-						// Les PV baissent au moment où le coup tombe.
-						const hurt = () => {
-							setDmgLeft((d) => ({ ...d, [id]: Math.max(0, (d[id] ?? 0) - amount) }));
-							setHurtId(id);
-							if (amount > 0) onSfx('sfx-blessure');
-						};
-						const eng = fxEngine.current;
-						if (foe && eng) {
-							const from = center(combat.pos[foe.id]);
-							const to = center(combat.pos[id]);
-							// Le monstre prend son élan (voir .token.is-acting), puis frappe.
-							timers.current.push(
-								window.setTimeout(() => {
-									timers.current.push(window.setTimeout(hurt, b.spell ? playFoeSpell(eng, foe.name, from, to, amount > 0) : playFoeAttack(eng, foe.name, from, to, amount > 0)));
-								}, 120),
-							);
-						} else timers.current.push(window.setTimeout(hurt, 300));
-					}
-				}, t),
-			);
+			later(t, () => play(b));
 			t += b.ms;
 		}
-		timers.current.push(
-			window.setTimeout(() => {
-				setBeat(null);
-				setHurtId(null);
-				setCastId(null);
-				setDmgLeft({});
-				setPosFrom({});
-				props.onSequenceEnd?.();
-			}, t),
-		);
+		later(t, done);
+		finish.current = done;
 		return () => timers.current.forEach(clearTimeout);
 		// On rejoue la séquence à chaque nouvelle étape seulement.
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [seq]);
 
 	const busy = beat !== null;
-	/** Écho : le héros relance son sort, gratuitement, sur la cible de son choix. */
-	const echo = combat.echo?.heroId === actor.id && combat.phase === 'hero' ? combat.echo.ability : null;
-	/** Exécution : il a achevé sa cible, il peut relancer sa Double attaque. */
+	/** Exécution : il a achevé sa cible, il peut se replacer et relancer sa Double attaque. */
 	const frenzy = combat.frenzy?.heroId === actor.id && combat.phase === 'hero' ? combat.frenzy : null;
-	const again = echo ?? frenzy?.ability ?? null;
-	useEffect(() => {
-		if (again && !busy) setSelected(again as AbilityId);
-	}, [again, busy]);
 	const phase = combat.phase;
+	// Une vieille partie arrêtée pendant le tour des monstres : on les laisse frapper.
+	useEffect(() => {
+		if (phase === 'intent' && !busy) props.onResolve();
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [phase, busy]);
 	const say = beat?.kind === 'say' ? beat : null;
-	const ability = selected ? availableAbilities(combat, actor).find((a) => a.id === selected) : undefined;
+	const tray = beat?.kind === 'act' ? beat.dice : say?.dice ?? [];
+	const ability = selected ? availableAbilities(actor).find((a) => a.id === selected) : undefined;
 	const targets = ability ? targetsFor(combat, party, actor, ability) : { foes: [], allies: [] };
-	/** Ronde enchantée : on vise une case (à portée) ; la zone s'affiche sous le pointeur avant de valider. */
-	const hexMode = ability?.target === 'hex';
-	const aimHexes = new Set(
-		hexMode ? Array.from({ length: BOARD.rows * BOARD.cols }, (_, i) => ({ c: i % BOARD.cols, r: Math.floor(i / BOARD.cols) })).filter((h) => distance(combat.pos[actor.id], h) <= (ability!.range ?? 99)).map(hexKey) : [],
-	);
-	const [hoverHex, setHoverHex] = useState<string | null>(null);
-	const preview = new Set(
-		hexMode && hoverHex && aimHexes.has(hoverHex)
-			? (() => {
-					const [c, r] = hoverHex.split(',').map(Number);
-					return [{ c, r }, ...neighbors({ c, r })].map(hexKey);
-				})()
-			: [],
-	);
-	/** Salve, Taillade : on choisit jusqu'à `maxTargets` créatures, puis on tire. */
+	/** Salve : on choisit jusqu'à `maxTargets` créatures, puis on tire. */
 	const multi = ability?.target === 'foes';
 	const [picks, setPicks] = useState<string[]>([]);
 	const maxPicks = Math.min(ability?.maxTargets ?? 3, targets.foes.length);
@@ -562,272 +548,105 @@ export function CombatPanel(props: Props) {
 		// Le portrait est une image : sans ça, le navigateur lance son propre glisser d'image, qui annule le nôtre.
 		onDragStart: (e: React.DragEvent<HTMLButtonElement>) => e.preventDefault(),
 	};
-	const intents = phase === 'intent' && !busy ? combat.intents : [];
 	const posOf = (id: string) => posFrom[id] ?? combat.pos[id];
 
 	const fire = (ab: Ability, ids?: string[]) => {
 		setSelected(null);
 		setPicks([]);
-		setHoverHex(null);
 		props.onAbility(ab.id, ids);
 	};
 	const pickAbility = (ab: Ability) => {
-		// Une compétence qui vise attend toujours qu'on touche le jeton (ou la case) visé, même s'il n'y en a qu'un :
-		// on choisit qui on frappe (ou qui on aide), rien ne part tout seul. Salve et Taillade : plusieurs cibles au choix.
+		// Une compétence qui vise attend toujours qu'on touche le jeton visé, même s'il n'y en a qu'un :
+		// on choisit qui on frappe (ou qui on aide), rien ne part tout seul. Salve : plusieurs cibles au choix.
 		setPicks([]);
-		if (ab.target === 'foe' || ab.target === 'ally' || ab.target === 'hex' || ab.target === 'foes') setSelected(ab.id);
+		if (ab.target === 'foe' || ab.target === 'ally' || ab.target === 'foes') setSelected(selected === ab.id ? null : ab.id);
 		else fire(ab);
 	};
 
 	const order = combat.order;
-	/** Héros affiché sur la carte : celui qu'on regarde, sinon celui qui joue. */
+	/** Héros dont la carte est ouverte (en bas de la liste) : celui qu'on regarde, sinon celui qui joue. */
 	const shown = (props.viewId && heroById(props.viewId)) || actor;
-	/** La carte est jouable seulement pour le héros dont c'est le tour. */
-	const mine = shown.id === actor.id && phase === 'hero';
-	const abilities = availableAbilities(combat, shown);
+	const myTurn = phase === 'hero' && !busy;
+	const abilities = availableAbilities(actor);
 	const passives = passiveAbilities(shown);
 	const passive = passives.find((a) => a.id === passiveId);
 	const hs = combat.heroes[shown.id];
 	const cls = CLASSES[shown.classId];
-
-	/* ---------- Tour des monstres : on voit leurs flèches ; le guerrier peut se jeter devant un compagnon visé ---------- */
-	const intentOpen = phase === 'intent' && !busy;
-	// Les guerriers qui peuvent s'interposer, dans l'ordre d'initiative : le premier choisit (ou passe), puis le suivant.
-	const guards = intentOpen
-		? [...new Map(combat.intents.flatMap((i) => interveners(combat, party, i)).map((c) => [c.id, c])).values()]
-				.filter((c) => !passed.includes(c.id))
-				.sort((a, b) => combat.order.indexOf(a.id) - combat.order.indexOf(b.id))
-		: [];
-	const guard = guards[0];
-	/** Les compagnons visés devant qui il peut se jeter. */
-	const protectable = new Set(guard ? combat.intents.filter((i) => interveners(combat, party, i).some((c) => c.id === guard.id)).map((i) => i.heroId) : []);
-	// Nouveau tour des monstres : personne n'a encore passé.
-	useEffect(() => {
-		if (!intentOpen) setPassed([]);
-	}, [intentOpen]);
-	const intentBar = intentOpen ? (
-		<div className="intent-bar card" role="region" aria-label="Tour des monstres" data-tuto="monstres">
-			{guard ? (
-				<>
-					<p className="intent-bar__text">
-						🛡️ <strong>{guard.name}</strong> peut se jeter devant un compagnon visé (Intervention) : touche celui qui brille.
-						<small> (il prendra ses coups, avec 1 dégât de moins)</small>
-					</p>
-					{guards.length > 1 ? (
-						<button type="button" className="btn btn--ghost" onClick={() => setPassed((p) => [...p, guard.id])}>
-							Passer → à {guards[1].name}
-						</button>
-					) : null}
-				</>
-			) : (
-				<p className="intent-bar__text">Les flèches rouges montrent qui les monstres vont attaquer.</p>
-			)}
-			<button type="button" className="btn intent-bar__go" onClick={props.onResolve}>
-				⚔️ Laisser les monstres attaquer
-			</button>
-		</div>
-	) : null;
+	/** La compétence dont on lit la bulle : survolée, sinon celle qu'on vise. */
+	const [hoverId, setHoverId] = useState<AbilityId | null>(null);
+	const info = abilities.find((a) => a.id === (hoverId ?? selected));
 	/** Les cases où va tomber un sort de zone préparé (on peut encore s'en écarter). */
 	const danger = new Set(combat.foes.filter((f) => f.hp > 0 && f.charging?.zone).flatMap((f) => f.charging!.zone!.map(hexKey)));
-	/** Les cases sous une Ronde enchantée. */
-	const inRonde = new Set((combat.barriers ?? []).flatMap((b) => b.zone.map(hexKey)));
 
-	const side = (
-		<>
-			{/* ---------- La carte du héros : celui dont c'est le tour, ou celui qu'on regarde ---------- */}
-			{phase === 'hero' || shown.id !== actor.id ? (
-				<section className={`hero-card card${busy && mine ? ' is-waiting' : ''}${mine ? '' : ' is-preview'}`} aria-labelledby="hero-card-title" data-tuto="fiche">
-					<HeroPortrait className="hero-card__portrait" character={shown} media={media} />
-					<div className="hero-card__head">
-						<h3 id="hero-card-title">
-							{!mine ? (
-								<>
-									Compétences de <strong>{shown.name}</strong>, {classWithArticle(shown)}
-								</>
-							) : busy ? (
-								'…'
-							) : (
-								<>
-									À <strong>{actor.name}</strong>
-									{actor.player ? ` (${actor.player})` : ''}, {classWithArticle(actor)}, de jouer !
-								</>
-							)}
-						</h3>
-						<p className="hero-card__stats">
-							<span>
-								{shown.pv}/{shown.pvMax} PV
-							</span>
-							{cls.armor ? (
-								<span>
-									🛡️ armure {hs?.armor ?? cls.armor}/{cls.armor}
-								</span>
-							) : null}
-							<span>👣 {mine && combat.moved ? 'déjà déplacé' : `${cls.move} cases`}</span>
-							{hs?.shield ? <span>🌕 bouclier {hs.shield}</span> : null}
-							{hs?.fury ? <span className="is-hot">🔥 folie vengeresse : prochaine attaque +50 % !</span> : null}
-							{hs?.stunned ? <span className="is-bad">💫 assommé·e : passe son prochain tour</span> : null}
-							{hs?.wall ? <span className="is-hot">🧱 mur de boucliers : ses voisins prennent 1 dégât de moins</span> : null}
-							{hs?.afflict ? <span className="is-bad">🤒 {hs.afflict.name}</span> : null}
-							{hs?.protectedBy ? <span>🛡️ défendu par {heroById(hs.protectedBy)?.name}</span> : null}
-						</p>
-						<dl className="hero-card__attrs" aria-label={`Caractéristiques de ${shown.name}`}>
-							{STATS.map((st) => (
-								<div key={st.key} className="hero-card__attr" title={st.hint}>
-									<dt>{st.label}</dt>
-									<dd>{shown.stats[st.key] ?? '–'}</dd>
-								</div>
-							))}
-						</dl>
-						{passives.length ? (
-							<div className="hero-card__passives">
-								{passives.map((a) => (
-									<button
-										key={a.id}
-										type="button"
-										className={`badge hero-card__passive${passive?.id === a.id ? ' is-open' : ''}`}
-										aria-expanded={passive?.id === a.id}
-										aria-controls="hero-card-passive"
-										onClick={() => setPassiveId(passive?.id === a.id ? null : a.id)}
-									>
-										{a.icon} {a.name} <span aria-hidden="true">{passive?.id === a.id ? '▴' : 'ⓘ'}</span>
-									</button>
-								))}
-							</div>
-						) : null}
-						{passive ? (
-							<p id="hero-card-passive" className="hero-card__passive-text">
-								<strong>
-									{passive.icon} {passive.name}
-								</strong>{' '}
-								(passif, toujours actif) : {passive.text}
-							</p>
-						) : null}
-						<div className="hero-card__tools">
-							<button type="button" className="btn btn--small btn--ghost" onClick={() => props.onSheet(shown.id)}>
-								📜 Fiche
-							</button>
-							{!mine ? (
-								<button type="button" className="btn btn--small" onClick={() => props.onView(null)}>
-									{phase === 'hero' ? `← Revenir à ${actor.name}, qui joue` : 'Fermer'}
-								</button>
-							) : null}
-						</div>
-						<p className="hero-card__hint">
-							{!mine
-								? phase === 'hero'
-									? `Ce n’est pas son tour : c’est à ${actor.name} de jouer.`
-									: `Les monstres jouent.`
-								: ability && echo === ability.id
-								? `🔁 Écho ! ${ability.name} résonne : relance-le gratuitement, sans dé, sur la cible de ton choix.`
-								: ability && frenzy
-								? `💀 Exécution ! Frappe encore une créature collée à toi (sans bouger) : achève-la, et tu pourras recommencer.`
-								: ability
-								? ability.target === 'ally'
-									? `Touche sur le plateau le compagnon à aider (il brille).`
-									: ability.target === 'hex'
-										? `Touche la case où poser la ronde : la zone s’affiche en doré sous ton doigt.`
-										: ability.target === 'foes'
-											? `Touche jusqu’à ${maxPicks} créature${maxPicks > 1 ? 's' : ''} (${picks.length}/${maxPicks}), puis tire.`
-											: `Touche sur le plateau la créature à viser (elle brille).`
-								: !combat.moved
-									? `Tu peux d’abord te déplacer : touche une case lumineuse. Puis choisis ton action.`
-									: `Choisis ton action.`}
-						</p>
-					</div>
+	const hint = busy
+		? null
+		: phase !== 'hero'
+			? 'Les monstres jouent…'
+			: ability
+				? ability.target === 'ally'
+					? `${ability.icon} ${ability.name} : touche le compagnon à aider (il brille).`
+					: ability.target === 'foes'
+						? `${ability.icon} ${ability.name} : touche jusqu’à ${maxPicks} créature${maxPicks > 1 ? 's' : ''} (${picks.length}/${maxPicks}).`
+						: `${ability.icon} ${ability.name} : touche la créature à viser (elle brille).`
+				: frenzy
+					? `💀 Exécution ! ${actor.name} peut se replacer, puis frapper encore une créature collée à lui.`
+					: !combat.moved && moves.length
+						? `À ${actor.name} de jouer : touche une case lumineuse pour te déplacer, ou choisis une action à droite.`
+						: `À ${actor.name} de jouer : choisis une action à droite.`;
 
-					{ability && mine ? (
-						<div className="hero-card__actions">
-							{multi && picks.length ? (
-								<button type="button" className="btn" onClick={() => fire(ability, picks)}>
-									{ability.icon} {ability.name} : {picks.length === 1 ? 'sur cette créature' : `sur ces ${picks.length} créatures`}
-								</button>
-							) : null}
-							{echo || frenzy ? (
-								<button type="button" className="btn btn--ghost" onClick={props.onWait}>
-									{echo ? 'Laisser l’écho s’éteindre' : 'Arrêter là (finir son tour)'}
-								</button>
-							) : (
-								<button
-									type="button"
-									className="btn btn--ghost"
-									onClick={() => {
-										setSelected(null);
-										setPicks([]);
-									}}
-								>
-									← Choisir une autre action
-								</button>
-							)}
-						</div>
-					) : (
-						<div className="skills hero-card__actions" data-tuto="actions">
-							{abilities.map((a) => {
-								const ok = mine && canUse(combat, party, actor, a);
-								const wait = cooldownLeft(combat, shown, a);
-								const stat = a.stat ? shown.stats[a.stat] : 0;
-								return (
-									<button
-										key={a.id}
-										type="button"
-										className={`skill${a.damage ? ' skill--strike' : ' skill--support'}${a.every ? ' skill--power' : ''}${mine && !ok ? ' is-blocked' : ''}`}
-										disabled={busy || !ok}
-										onClick={() => pickAbility(a)}
-									>
-										<span className="skill__gem" aria-hidden="true">{a.icon}</span>
-										<span className="skill__name">{a.name}</span>
-										<span className="skill__desc">{a.text}</span>
-										<span className="skill__meta">
-											{wait ? (
-												<span className="skill__chip skill__chip--warn">⏳ Encore {wait} tour{wait > 1 ? 's' : ''}</span>
-											) : mine && !ok ? (
-												<span className="skill__chip skill__chip--warn">{a.range === 1 ? 'Personne au contact' : 'Personne à portée'} : approche-toi</span>
-											) : (
-												<span className="skill__chip">
-													{a.stat ? `🎲 ${STAT_LABEL[a.stat]} ${stat}${a.harder ? ` (+${a.harder})` : ''} · ${need(stat, difficulty + (a.harder ?? 0))}` : '✨ Sans dé'}
-												</span>
-											)}
-											{a.range ? <span className="skill__chip">↔ {a.range === 1 ? 'au contact' : `${a.range} cases`}</span> : null}
-											{a.every ? <span className="skill__chip skill__chip--power">⟳ {everyText(a)}</span> : null}
-										</span>
-									</button>
-								);
-							})}
-							{mine && def.talk ? (
-								<button type="button" className="skill skill--plain" disabled={busy} onClick={props.onTalk}>
-									<span className="skill__gem" aria-hidden="true">💬</span>
-									<span className="skill__name">{def.talk.label}</span>
-									<span className="skill__meta">
-										<span className="skill__chip">🎲 {STAT_LABEL[def.talk.stat]} {actor.stats[def.talk.stat]} · {need(actor.stats[def.talk.stat], DIFFICULTY[def.talk.difficulty].target)}</span>
-									</span>
-								</button>
-							) : null}
-							{mine && def.flee ? (
-								<button type="button" className="skill skill--plain" disabled={busy} onClick={props.onFlee}>
-									<span className="skill__gem" aria-hidden="true">🏃</span>
-									<span className="skill__name">{def.flee.label}</span>
-									<span className="skill__meta">
-										<span className="skill__chip">🎲 {STAT_LABEL[def.flee.stat]} {actor.stats[def.flee.stat]} · {need(actor.stats[def.flee.stat], DIFFICULTY[def.flee.difficulty].target)}</span>
-									</span>
-								</button>
-							) : null}
-							{mine ? (
-								<button type="button" className="skill skill--plain" disabled={busy} onClick={props.onWait}>
-									<span className="skill__gem" aria-hidden="true">⏳</span>
-									<span className="skill__name">Finir mon tour</span>
-									<span className="skill__meta">
-										<span className="skill__chip">Sans rien faire de plus</span>
-									</span>
-								</button>
-							) : null}
-						</div>
-					)}
-				</section>
-			) : null}
-		</>
-	);
+	/** Les actions en arc de cercle (façon jeu mobile) : la première, grosse, dans le coin ; les autres autour. */
+	const arc = (i: number, n: number, r: number) => {
+		const a = ((180 + (90 * (i + 0.5)) / n) * Math.PI) / 180;
+		return { '--x': `${Math.cos(a) * r}px`, '--y': `${Math.sin(a) * r}px` } as React.CSSProperties;
+	};
+	const [main, ...others] = abilities;
+	const extras = [
+		...(def.talk ? [{ id: 'talk', icon: '💬', name: def.talk.label, chip: `🎲 ${STAT_LABEL[def.talk.stat]} ${actor.stats[def.talk.stat]} · ${need(actor.stats[def.talk.stat], DIFFICULTY[def.talk.difficulty].target)}`, on: props.onTalk }] : []),
+		...(def.flee ? [{ id: 'flee', icon: '🏃', name: def.flee.label, chip: `🎲 ${STAT_LABEL[def.flee.stat]} ${actor.stats[def.flee.stat]} · ${need(actor.stats[def.flee.stat], DIFFICULTY[def.flee.difficulty].target)}`, on: props.onFlee }] : []),
+		{ id: 'wait', icon: frenzy ? '✋' : '⏳', name: frenzy ? 'Arrêter là' : 'Finir mon tour', chip: 'Sans rien faire de plus', on: props.onWait },
+	];
+	const [extraInfo, setExtraInfo] = useState<string | null>(null);
+	const extra = extras.find((x) => x.id === extraInfo);
+	const skillButton = (a: Ability, cls: string, style?: React.CSSProperties) => {
+		const ok = myTurn && canUse(combat, party, actor, a);
+		const wait = cooldownLeft(combat, actor, a);
+		return (
+			<button
+				key={a.id}
+				type="button"
+				className={`hud-skill ${cls}${selected === a.id ? ' is-selected' : ''}${!ok ? ' is-blocked' : ''}${a.target === 'ally' || a.target === 'party' ? ' hud-skill--support' : ''}`}
+				style={style}
+				disabled={!ok}
+				onClick={() => pickAbility(a)}
+				onPointerEnter={() => setHoverId(a.id)}
+				onPointerLeave={() => setHoverId(null)}
+				onFocus={() => setHoverId(a.id)}
+				onBlur={() => setHoverId(null)}
+				aria-label={`${a.name}${wait ? ` (encore ${wait} tour${wait > 1 ? 's' : ''})` : ''} : ${a.text}`}
+				aria-pressed={selected === a.id}
+			>
+				<span className="hud-skill__icon" aria-hidden="true">
+					{a.icon}
+				</span>
+				{wait ? (
+					<span className="hud-skill__wait" aria-hidden="true">
+						{wait}
+					</span>
+				) : null}
+				{a.dice ? (
+					<span className="hud-skill__dice" aria-hidden="true">
+						🎲{a.dice}
+					</span>
+				) : null}
+				<span className="hud-skill__name" aria-hidden="true">
+					{a.name}
+				</span>
+			</button>
+		);
+	};
 
 	return (
-		<section className={`fight${(say?.tone === 'foe' && say.heroId) || shake ? ' is-shaking' : ''}`} aria-labelledby="fight-title" aria-busy={busy}>
+		<section className={`fight fight--hud${(say?.tone === 'foe' && say.heroId) || shake ? ' is-shaking' : ''}`} aria-labelledby="fight-title" aria-busy={busy}>
 			<h2 id="fight-title" className="visually-hidden">
 				Combat contre {def.enemy.name}
 			</h2>
@@ -848,21 +667,16 @@ export function CombatPanel(props: Props) {
 				})}
 			</ol>
 
-			{/* ---------- Le plateau ---------- */}
-			{/* Le texte d'action est posé hors du plateau penché : en 3D, les jetons et les effets passeraient devant lui. */}
-			<div className="board-wrap">
-				<div data-tuto="plateau" className={`board${(ability && mine) || protectable.size ? ' is-aiming' : ''}${props.tutorial ? ' is-tuto' : ''}`} style={{ aspectRatio: `${BOARD_W} / ${BOARD_H}` }}>
+			{/* ---------- Le plateau, plein écran ; un clic pendant la mise en scène l'accélère ---------- */}
+			<div className="board-wrap" onClickCapture={(e) => {
+				if (!busy || !finish.current) return;
+				e.stopPropagation();
+				finish.current();
+			}}>
+				<div data-tuto="plateau" className={`board${ability ? ' is-aiming' : ''}${props.tutorial ? ' is-tuto' : ''}`} style={{ aspectRatio: `${BOARD_W} / ${BOARD_H}` }}>
 					{/* La table, légèrement penchée (les jetons restent debout) ; les effets animés sont posés dessus. */}
 					<div className="board__table">
 						<svg className="board__grid" viewBox={`0 0 ${BOARD_W} ${BOARD_H}`} aria-hidden={moves.length ? undefined : true}>
-							<defs>
-								<marker id="arrow-foe" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-									<path d="M0,0 L10,5 L0,10 z" fill="#ff7a5c" />
-								</marker>
-								<marker id="arrow-aggro" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
-									<path d="M0,0 L10,5 L0,10 z" fill="#f6c27f" />
-								</marker>
-							</defs>
 							{Array.from({ length: BOARD.rows }, (_, r) =>
 								Array.from({ length: BOARD.cols }, (_, c) => {
 									const h = { c, r };
@@ -873,75 +687,23 @@ export function CombatPanel(props: Props) {
 										<polygon
 											key={k}
 											points={hexPoints(h)}
-											className={`hex${zone}${canMove ? ' is-move' : ''}${drag?.over === k ? ' is-drop' : ''}${danger.has(k) ? ' is-danger' : ''}${inRonde.has(k) ? ' is-ronde' : ''}${aimHexes.has(k) ? ' is-aim' : ''}${preview.has(k) ? ' is-preview' : ''}`}
+											className={`hex${zone}${canMove ? ' is-move' : ''}${drag?.over === k ? ' is-drop' : ''}${danger.has(k) ? ' is-danger' : ''}`}
 											data-hex={k}
-											onClick={canMove ? () => moveTo(h) : aimHexes.has(k) && ability ? () => fire(ability, [k]) : undefined}
-											onPointerEnter={aimHexes.has(k) ? () => setHoverHex(k) : undefined}
-											onFocus={aimHexes.has(k) ? () => setHoverHex(k) : undefined}
-											onKeyDown={
-												canMove
-													? (e) => (e.key === 'Enter' || e.key === ' ') && moveTo(h)
-													: aimHexes.has(k) && ability
-														? (e) => (e.key === 'Enter' || e.key === ' ') && fire(ability, [k])
-														: undefined
-											}
-											tabIndex={canMove || aimHexes.has(k) ? 0 : undefined}
-											role={canMove || aimHexes.has(k) ? 'button' : undefined}
-											aria-label={
-												canMove
-													? `Aller sur cette case (${distance(combat.pos[actor.id], h)} case${distance(combat.pos[actor.id], h) > 1 ? 's' : ''})`
-													: aimHexes.has(k)
-														? `Poser la ronde ici`
-														: undefined
-											}
+											onClick={canMove ? () => moveTo(h) : undefined}
+											onKeyDown={canMove ? (e) => (e.key === 'Enter' || e.key === ' ') && moveTo(h) : undefined}
+											tabIndex={canMove ? 0 : undefined}
+											role={canMove ? 'button' : undefined}
+											aria-label={canMove ? `Aller sur cette case (${distance(combat.pos[actor.id], h)} case${distance(combat.pos[actor.id], h) > 1 ? 's' : ''})` : undefined}
 										/>
 									);
 								}),
 							)}
-							{(combat.barriers ?? []).map((b) => {
-								// La Ronde enchantée : un anneau de notes dorées qui tourne autour de sa zone.
-								const o = center(b.zone[0]);
-								const R = HEX_W * 1.55;
-								return (
-									<g key={b.heroId} className="ronde" style={{ transformOrigin: `${o.x}px ${o.y}px` }}>
-										<circle cx={o.x} cy={o.y} r={R} className="ronde__ring" />
-										{Array.from({ length: 12 }, (_, i) => (
-											<text key={i} x={o.x + Math.cos((i * Math.PI) / 6) * R} y={o.y + Math.sin((i * Math.PI) / 6) * R} className="ronde__note" textAnchor="middle" dominantBaseline="middle">
-												{i % 3 ? '♪' : '♫'}
-											</text>
-										))}
-									</g>
-								);
-							})}
-							{intents.map((i) => {
-								const a = posOf(i.foeId);
-								const b = combat.pos[i.heroId];
-								if (!a || !b) return null;
-								const p = center(a);
-								const q = center(b);
-								// On s'arrête au bord du jeton visé.
-								const len = Math.hypot(q.x - p.x, q.y - p.y) || 1;
-								const end = { x: q.x - ((q.x - p.x) / len) * 42, y: q.y - ((q.y - p.y) / len) * 42 };
-								const aggro = i.why === 'taunt';
-								return (
-									<line
-										key={i.foeId}
-										className={`intent${aggro ? ' intent--aggro' : ''}${i.why === 'spell' ? ' intent--spell' : ''}`}
-										x1={p.x}
-										y1={p.y}
-										x2={end.x}
-										y2={end.y}
-										markerEnd={`url(#${aggro ? 'arrow-aggro' : 'arrow-foe'})`}
-									/>
-								);
-							})}
 						</svg>
 
 						{combat.foes.map((f) => {
 							const hit = landed ? hits.get(f.id) : undefined;
 							const status = landed ? statuses.find((s) => s.foeId === f.id) : undefined;
-							const fhex = hexKey(posOf(f.id));
-							const targetable = hexMode ? aimHexes.has(fhex) : targets.foes.some((t) => t.id === f.id);
+							const targetable = targets.foes.some((t) => t.id === f.id);
 							const picked = picks.includes(f.id);
 							const acting = say?.foeId === f.id;
 							const hp = f.hp + (dmgLeft[f.id] ?? 0);
@@ -949,35 +711,31 @@ export function CombatPanel(props: Props) {
 								<button
 									key={`${f.id}-${hit ? seq : 0}`}
 									type="button"
-									className={`token token--foe${hp <= 0 ? ' is-down' : ''}${hit?.crit ? ' is-crit' : ''}${hit ? ' is-hit' : ''}${hit?.spell ? ' is-spell' : ''}${acting ? ' is-acting' : ''}${targetable ? ' is-target' : ''}${picked ? ' is-picked' : ''}`}
+									className={`token token--foe${hp <= 0 ? ' is-down' : ''}${hit ? ' is-hit' : ''}${hit?.spell ? ' is-spell' : ''}${acting ? ' is-acting' : ''}${targetable ? ' is-target' : ''}${picked ? ' is-picked' : ''}`}
 									style={place(posOf(f.id))}
 									disabled={!targetable}
 									aria-pressed={multi ? picked : undefined}
-									onPointerEnter={hexMode ? () => setHoverHex(fhex) : undefined}
-									onClick={() => (!ability ? undefined : hexMode ? fire(ability, [fhex]) : multi ? togglePick(f.id) : fire(ability, [f.id]))}
+									onClick={() => (!ability ? undefined : multi ? togglePick(f.id) : fire(ability, [f.id]))}
 									aria-label={`${f.name} : ${Math.max(0, hp)} PV sur ${f.maxHp}${f.charging && f.spell ? ` — prépare ${f.spell.name}` : ''}${targetable ? ' — viser' : ''}`}
-									title={f.name}
+									title={`${f.name} : ${f.dice} dés 💀, ${f.defense} dé${f.defense > 1 ? 's' : ''} 🌑`}
 								>
 									<MediaView className="token__img" media={media} image={f.image} alt="" placeholder={f.name.replace(/^(le|la|les|l’)\s*/i, '')} />
 									<span className="token__icons" aria-hidden="true">
 										{f.stunned && f.stunKind ? STUN_ICON[f.stunKind] : ''}
-										{f.poison ? '🧪' : ''}
-										{f.blind ? '🌫️' : ''}
-										{f.silenced ? '🤐' : ''}
+										{f.bleed ? '🩸' : ''}
 										{f.charging && f.spell ? f.spell.icon : ''}
-										{f.enraged ? '😡' : f.taunt ? '😜' : ''}
 									</span>
 									<HealthBar id={f.id} memo={hpMemo.current} value={hp} max={f.maxHp} tone="foe" />
 									<span className="token__name">{f.name.replace(/^(le|la|les)\s/i, '')}</span>
 									{hit ? (
-										<CombatNumber value={-hit.amount} crit={hit.crit} />
+										<CombatNumber value={-hit.amount} />
 									) : status?.failed ? (
 										<span className="token__burst token__burst--miss" aria-hidden="true">
-											Raté !
+											Résiste !
 										</span>
 									) : status ? (
 										<span className="token__burst token__burst--status" aria-hidden="true">
-											{status.what === 'provoque' ? '😜 Provoquée !' : status.what === 'poison' ? '🧪' : status.what === 'aveugle' ? '🌫️ Aveuglée' : status.what === 'muet' ? '🤐 Bâillonnée' : `${STUN_ICON[status.what]}`}
+											{status.what === 'saigne' ? '🩸' : STUN_ICON[status.what]}
 										</span>
 									) : null}
 								</button>
@@ -987,15 +745,14 @@ export function CombatPanel(props: Props) {
 						{party.map((c) => {
 							const st = combat.heroes[c.id];
 							const pv = c.pv + (dmgLeft[c.id] ?? 0);
-							const guardable = !ability && protectable.has(c.id);
 							const chex = hexKey(combat.pos[c.id]);
-							const targetable = (hexMode ? aimHexes.has(chex) : targets.allies.some((a) => a.id === c.id)) || guardable;
-							const isTurn = c.id === actor.id && phase === 'hero' && !busy;
+							const targetable = targets.allies.some((a) => a.id === c.id);
+							const isTurn = c.id === actor.id && myTurn;
 							return (
 								<button
 									key={`${c.id}-${landed && ((support?.what === 'heal' && !support.targetId) || support?.targetId === c.id || missedBy === c.id) ? seq : 0}`}
 									type="button"
-									className={`token token--hero${isTurn ? ' is-turn' : ''}${!ability && shown.id === c.id && shown.id !== actor.id ? ' is-viewed' : ''}${hurtId === c.id ? ' is-hurt' : ''}${castId === c.id ? ' is-casting' : ''}${c.id === actor.id && canDrag ? ' is-draggable' : ''}${c.id === actor.id && drag ? ' is-dragging' : ''}${landId === c.id ? ' is-landing' : ''}${pv <= 0 ? ' is-out' : ''}${targetable ? ' is-target' : ''}${guard?.id === c.id ? ' is-aggro' : ''}${lunge?.id === c.id ? ' is-lunging' : ''}`}
+									className={`token token--hero${isTurn ? ' is-turn' : ''}${!ability && shown.id === c.id && shown.id !== actor.id ? ' is-viewed' : ''}${hurtId === c.id ? ' is-hurt' : ''}${castId === c.id ? ' is-casting' : ''}${c.id === actor.id && canDrag ? ' is-draggable' : ''}${c.id === actor.id && drag ? ' is-dragging' : ''}${landId === c.id ? ' is-landing' : ''}${pv <= 0 ? ' is-out' : ''}${targetable ? ' is-target' : ''}${lunge?.id === c.id ? ' is-lunging' : ''}${alertId === c.id ? ' is-alert' : ''}`}
 									style={
 										c.id === actor.id && drag
 											? ({ ...place(combat.pos[c.id]), '--dx': `${drag.dx}px`, '--dy': `${drag.dy}px` } as React.CSSProperties)
@@ -1004,49 +761,40 @@ export function CombatPanel(props: Props) {
 												: place(combat.pos[c.id])
 									}
 									{...(c.id === actor.id ? dragHandlers : {})}
+									data-hex={chex}
 									data-tuto={c.id === actor.id ? 'actif' : undefined}
 									disabled={ability ? !targetable : false}
 									aria-pressed={!ability ? shown.id === c.id : undefined}
-									onPointerEnter={hexMode ? () => setHoverHex(chex) : undefined}
-									onClick={() => (ability ? fire(ability, [hexMode ? chex : c.id]) : guardable && guard ? props.onIntervene(guard.id, c.id) : props.onView(c.id === actor.id ? null : c.id))}
-									aria-label={`${c.name}, ${className(c)} : ${pv} PV sur ${c.pvMax}${guardable && guard ? ` — ${guard.name} se jette devant` : targetable ? ' — choisir' : ' — voir ses compétences'}`}
+									onClick={() => (ability ? fire(ability, [c.id]) : props.onView(c.id === actor.id ? null : c.id))}
+									aria-label={`${c.name}, ${className(c)} : ${pv} PV sur ${c.pvMax}${targetable ? ' — choisir' : ' — voir sa fiche'}`}
 									title={`${c.name} (${className(c)})`}
 								>
-									{/* Bouclier de lune : une bulle argentée qui miroite autour du héros ; défendu par le guerrier : un halo doré. */}
-									{st?.shield ? (
-										<span className="token__aura token__aura--moon" aria-hidden="true" />
-									) : st?.protectedBy || st?.guarding || walledBy(c.id) ? (
-										<span className="token__aura token__aura--guard" aria-hidden="true" />
-									) : null}
+									{/* Un bouclier (de lune, ou le trop-plein du Cœur-sauvage) : une bulle argentée qui miroite. */}
+									{st?.shield ? <span className="token__aura token__aura--moon" aria-hidden="true" /> : null}
 									<HeroPortrait className="token__img" character={c} media={media} />
 									<span className="token__icons" aria-hidden="true">
-										{CLASSES[c.classId].abilities.includes('oeil-pour-oeil') ? <span className="token__passive" title="Œil pour œil : renvoie les coups reçus au contact">👁️</span> : null}
-										{st?.protectedBy ? '🛡️' : ''}
 										{st?.shield ? '🌕' : ''}
-										{st?.fury ? '🔥' : ''}
 										{st?.stunned ? '💫' : ''}
-										{st?.guarding ? '📢' : ''}
-										{st?.wall ? '🧱' : ''}
+										{st?.regen ? '🎵' : ''}
 										{st?.afflict ? '🤒' : ''}
 									</span>
 									<HealthBar id={c.id} memo={hpMemo.current} value={pv} max={c.pvMax} tone="hero" shield={st?.shield ?? 0} />
-									{guard?.id === c.id ? (
-										<span className="token__badge" aria-hidden="true">
-											🛡️ Intervention
-										</span>
-									) : null}
 									<span className="token__name">{c.name}</span>
-									{hurtId === c.id && say?.amount ? (
+									{alertId === c.id ? (
+										<span className="token__alert" aria-hidden="true">
+											GRRR !
+										</span>
+									) : hurtId === c.id && say?.amount ? (
 										<CombatNumber value={-say.amount} />
-									) : !landed ? null : missedBy === c.id && !statuses.some((x) => x.failed) ? (
+									) : !landed ? null : missedBy === c.id ? (
 										<span className="token__burst token__burst--miss" aria-hidden="true">
-											Raté !
+											Paré !
 										</span>
 									) : support?.what === 'heal' && (!support.targetId || support.targetId === c.id) ? (
 										<CombatNumber value={support.amount ?? 0} />
 									) : support?.targetId === c.id ? (
 										<span className="token__burst token__burst--heal" aria-hidden="true">
-											{support.what === 'shield' ? '🌕' : '🛡️'}
+											🌕
 										</span>
 									) : null}
 								</button>
@@ -1057,10 +805,21 @@ export function CombatPanel(props: Props) {
 					</div>
 				</div>
 
-				{say ? (
-					<p className={`board__say board__say--${say.tone}`} role="status" aria-live="assertive" style={{ '--beat': `${say.ms}ms` } as React.CSSProperties}>
-						{say.text}
-					</p>
+				{/* Les dés et la phrase d'action, posés au milieu du plateau (hors de la table penchée). */}
+				{tray.length || say?.text ? (
+					<div className="board__center">
+						{tray.length ? <DiceTray key={beatNo} rows={tray} /> : null}
+						{say?.text ? (
+							<p className={`board__say board__say--${say.tone}${say.alert ? ' board__say--alert' : ''}`} role="status" aria-live="assertive">
+								{say.text}
+							</p>
+						) : null}
+					</div>
+				) : null}
+				{busy && finish.current ? (
+					<button type="button" className="hud-skip" onClick={() => finish.current?.()}>
+						⏩ Accélérer
+					</button>
 				) : null}
 			</div>
 
@@ -1074,8 +833,169 @@ export function CombatPanel(props: Props) {
 				</ol>
 			) : null}
 
-			{props.sideEl ? createPortal(side, props.sideEl) : side}
-			{intentBar && typeof document !== 'undefined' ? createPortal(intentBar, document.body) : null}
+			{/* ---------- À gauche : le groupe ; le héros ouvert est en bas, avec sa fiche ---------- */}
+			<aside className="hud-party" aria-label="Le groupe" data-tuto="fiche">
+				<ul className="hud-party__list">
+					{party
+						.filter((c) => c.id !== shown.id)
+						.map((c) => {
+							const pv = c.pv + (dmgLeft[c.id] ?? 0);
+							return (
+								<li key={c.id}>
+									<button
+										type="button"
+										className={`hud-hero${c.id === actor.id && phase === 'hero' ? ' is-turn' : ''}${pv <= 0 ? ' is-out' : ''}`}
+										onClick={() => props.onView(c.id === actor.id ? null : c.id)}
+										aria-label={`${c.name}, ${className(c)} : ${Math.max(0, pv)} PV sur ${c.pvMax} — ouvrir sa fiche`}
+									>
+										<HeroPortrait className="hud-hero__portrait" character={c} media={media} />
+										<span className="hud-hero__name">{c.name}</span>
+										<span className="hud-hero__bar" aria-hidden="true">
+											<span style={{ width: `${Math.max(0, Math.min(1, pv / c.pvMax)) * 100}%` }} />
+										</span>
+										<span className="hud-hero__class">{className(c)}</span>
+									</button>
+								</li>
+							);
+						})}
+				</ul>
+				<section className={`hud-card${shown.id === actor.id && phase === 'hero' ? ' is-turn' : ''}`} aria-labelledby="hud-card-title">
+					<HeroPortrait className="hud-card__portrait" character={shown} media={media} />
+					<div className="hud-card__head">
+						<h3 id="hud-card-title" className="hud-card__name">
+							{shown.name}
+						</h3>
+						<p className="hud-card__class">
+							{className(shown)}
+							{shown.player ? ` · ${shown.player}` : ''}
+						</p>
+						<p className="hud-card__pv">
+							❤️ {Math.max(0, shown.pv + (dmgLeft[shown.id] ?? 0))}/{shown.pvMax} PV
+							{hs?.shield ? ` · 🌕 bouclier ${hs.shield}` : ''}
+						</p>
+					</div>
+					<div className="hud-card__dice">
+						<p>
+							<span>{shown.classId === 'barde' ? 'Chant' : 'Attaque'}</span>
+							<DieFaces die={cls.attackDie} label={`Dé ${shown.classId === 'barde' ? 'de chant' : 'd’attaque'}`} />
+						</p>
+						<p>
+							<span>Défense ×{cls.defense}</span>
+							<DieFaces die={cls.defenseDie} label={`Dé de défense, ${cls.defense} dé${cls.defense > 1 ? 's' : ''}`} />
+						</p>
+					</div>
+					{hs?.stunned || hs?.afflict || hs?.regen ? (
+						<p className="hud-card__states">
+							{hs.stunned ? <span className="is-bad">💫 assommé·e : passe son prochain tour</span> : null}
+							{hs.afflict ? <span className="is-bad">🤒 {hs.afflict.name}</span> : null}
+							{hs.regen ? <span>🎵 +{hs.regen.amount} PV par tour ({hs.regen.turns})</span> : null}
+						</p>
+					) : null}
+					{passives.length ? (
+						<div className="hud-card__passives">
+							{passives.map((a) => (
+								<button
+									key={a.id}
+									type="button"
+									className={`badge hero-card__passive${passive?.id === a.id ? ' is-open' : ''}`}
+									aria-expanded={passive?.id === a.id}
+									aria-controls="hud-card-passive"
+									onClick={() => setPassiveId(passive?.id === a.id ? null : a.id)}
+								>
+									{a.icon} {a.name} <span aria-hidden="true">{passive?.id === a.id ? '▴' : 'ⓘ'}</span>
+								</button>
+							))}
+						</div>
+					) : null}
+					{passive ? (
+						<p id="hud-card-passive" className="hud-card__passive-text">
+							{passive.text}
+						</p>
+					) : null}
+					<div className="hud-card__tools">
+						<button type="button" className="btn btn--small btn--ghost" onClick={() => props.onSheet(shown.id)}>
+							📜 Fiche
+						</button>
+						{shown.id !== actor.id ? (
+							<button type="button" className="btn btn--small" onClick={() => props.onView(null)}>
+								← {actor.name}
+							</button>
+						) : null}
+					</div>
+				</section>
+			</aside>
+
+			{hint ? (
+				<p className="hud-hint" role="status">
+					{hint}
+					{ability ? (
+						<button
+							type="button"
+							className="hud-hint__cancel"
+							onClick={() => {
+								setSelected(null);
+								setPicks([]);
+							}}
+						>
+							✕ Annuler
+						</button>
+					) : null}
+					{multi && picks.length && ability ? (
+						<button type="button" className="hud-hint__cancel" onClick={() => fire(ability, picks)}>
+							🎯 Tirer
+						</button>
+					) : null}
+				</p>
+			) : null}
+
+			{/* ---------- À droite : les actions en arc de cercle ---------- */}
+			<div className={`hud-skills${myTurn ? '' : ' is-waiting'}`} data-tuto="actions" role="group" aria-label={`Les actions de ${actor.name}`}>
+				{info || extra ? (
+					<div className="hud-skills__info">
+						{info ? (
+							<>
+								<strong>
+									{info.icon} {info.name}
+								</strong>
+								<span>{info.text}</span>
+								<span className="hud-skills__chips">
+									{info.range ? <span>↔ {info.range === 1 ? 'au contact' : `${info.range} cases`}</span> : null}
+									{info.every ? <span>⟳ {everyText(info)}</span> : <span>à volonté</span>}
+								</span>
+							</>
+						) : extra ? (
+							<>
+								<strong>
+									{extra.icon} {extra.name}
+								</strong>
+								<span>{extra.chip}</span>
+							</>
+						) : null}
+					</div>
+				) : null}
+				{main ? skillButton(main, 'hud-skill--main') : null}
+				{others.map((a, i) => skillButton(a, 'hud-skill--arc', arc(i, others.length, 118)))}
+				{extras.map((x, i) => (
+					<button
+						key={x.id}
+						type="button"
+						className="hud-skill hud-skill--small"
+						style={arc(i, Math.max(3, extras.length), 196)}
+						disabled={!myTurn}
+						onClick={x.on}
+						onPointerEnter={() => setExtraInfo(x.id)}
+						onPointerLeave={() => setExtraInfo(null)}
+						onFocus={() => setExtraInfo(x.id)}
+						onBlur={() => setExtraInfo(null)}
+						aria-label={`${x.name} (${x.chip})`}
+					>
+						<span className="hud-skill__icon" aria-hidden="true">
+							{x.icon}
+						</span>
+					</button>
+				))}
+			</div>
+
 			{props.tutorial && props.onTutorialDone ? (
 				<CombatTutorial
 					busy={busy}
@@ -1086,7 +1006,6 @@ export function CombatPanel(props: Props) {
 					aiming={Boolean(ability)}
 					seq={seq}
 					acted={events.some((e) => e.kind === 'ability')}
-					hasGuard={party.some((c) => c.classId === 'guerrier' && c.pv > 0)}
 					spellComing={combat.foes.some((f) => f.hp > 0 && f.charging)}
 					onDone={props.onTutorialDone}
 				/>
