@@ -23,11 +23,9 @@ export function PartyPanel({ party, media, onOpenSheet }: Props) {
 							<HeroPortrait className="party__portrait" character={c} media={media} />
 							<span className="party__text">
 								<span className="party__name">{c.name}</span>
-								<span className="party__row">
-									<span className="party__pv" aria-hidden="true">
-										<span className="party__pv-bar" style={{ width: `${Math.round(ratio * 100)}%` }} />
-									</span>
-									<span className="party__class">{className(c)}</span>
+								<span className="party__class">{className(c)}</span>
+								<span className="party__pv" aria-hidden="true">
+									<span className="party__pv-bar" style={{ width: `${Math.round(ratio * 100)}%` }} />
 								</span>
 							</span>
 						</button>

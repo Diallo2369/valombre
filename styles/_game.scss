@@ -1017,11 +1017,12 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 	display: grid;
 	gap: 12px;
 
+	/* Toutes les cartes ont la même largeur. */
 	&__main {
 		display: flex;
 		align-items: center;
 		gap: 12px;
-		min-width: 200px;
+		width: 230px;
 		padding: 7px 18px 7px 7px;
 		border-radius: 999px;
 		border: 1px solid rgb(205 184 139 / 30%);
@@ -1050,30 +1051,32 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 		overflow: hidden;
 	}
 
+	/* Le nom, la classe dessous, puis les PV. */
 	&__text {
 		display: grid;
-		gap: 5px;
+		gap: 3px;
 		flex: 1;
 		min-width: 0;
+	}
+
+	&__name,
+	&__class {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 
 	&__name {
 		font-family: var(--font-title);
 		font-size: 1.05rem;
 		font-variant: small-caps;
+		line-height: 1.15;
 		color: var(--parchment-100);
-	}
-
-	&__row {
-		display: flex;
-		align-items: center;
-		gap: 10px;
 	}
 
 	&__pv {
 		position: relative;
-		flex: 1;
-		min-width: 50px;
+		margin-top: 3px;
 		height: 6px;
 		border-radius: 999px;
 		background: rgb(0 0 0 / 45%);
@@ -1096,8 +1099,8 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 		font-family: var(--font-ui);
 		font-size: 0.85rem;
 		font-weight: 600;
+		line-height: 1.15;
 		color: var(--mist-300);
-		white-space: nowrap;
 	}
 
 	/* Écran moyen ou étroit : une rangée de pastilles (portrait et PV). */
@@ -1107,7 +1110,7 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 		gap: 8px;
 
 		&__main {
-			min-width: 0;
+			width: auto;
 			padding-right: 12px;
 		}
 
