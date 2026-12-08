@@ -90,6 +90,10 @@ let toastSeq = 0;
 type StoryLine = { who: string; text: string };
 /** Respiration entre l'arrivée dans une scène et la première réplique. */
 const SETTLE_MS = 1200;
+/** Une réplique sans voix reste à l'écran le temps de la lire (vite) avant la suivante. */
+const READ_MIN_MS = 500;
+const READ_CHAR_MS = 25;
+const READ_MAX_MS = 3000;
 /** Temps de lecture d'une réplique sans enregistrement (pour la dévoiler à son tour). */
 const HINT_LABEL = { new: '✨ Nouveau', news: '💬 Du neuf', seen: '✓ Déjà vu' } as const;
 const readMs = (text: string) => Math.max(2200, text.length * 55);
@@ -127,7 +131,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 	/** La carte de la zone a pris la place du récit (on y choisit où aller et à qui parler). */
 	const [mapOpen, setMapOpen] = useState(false);
 	// La petite carte (mesurée à l'ouverture : la grande en part en grandissant).
-	const miniRef = useRef<HTMLButtonElement>(null);
+	const miniRef = useRef<HTMLSpanElement>(null);
 	const [mapFrom, setMapFrom] = useState<DOMRect>();
 	const [prefs, setPrefs] = useState<Prefs>(DEFAULT_PREFS);
 	/** Niveau d'effets de combat, calculé après le montage (il dépend de l'appareil). */
@@ -329,10 +333,13 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [started, state.turn]);
 
-	// Le conteur s'est tu (fini, arrêté, ou rien de nouveau à dire, ou pas de voix) : les choix arrivent.
+	// Le conteur se tait (fini, ou pas de voix pour la suite) : les répliques restantes arrivent une à une,
+	// au rythme d'une lecture rapide, puis les choix.
 	useEffect(() => {
 		if (!started || settling || playerState !== 'idle' || revealed >= lines.length) return;
-		setRevealed(Number.MAX_SAFE_INTEGER);
+		const before = revealed > 0 ? lines[revealed - 1].text.length : 0;
+		const t = window.setTimeout(() => setRevealed((r) => r + 1), revealed > 0 ? Math.min(READ_MAX_MS, READ_MIN_MS + before * READ_CHAR_MS) : 0);
+		return () => window.clearTimeout(t);
 	}, [started, settling, playerState, revealed, lines]);
 	const allRevealed = revealed >= lines.length;
 
@@ -674,7 +681,12 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 						<>
 							{/* Les commandes de lecture, au-dessus du récit. */}
 							<div className="story__tools" role="group" aria-label="Lecture à voix haute">
-								{playerState === 'idle' ? (
+								{playerState === 'idle' && !allRevealed ? (
+									// Pas de voix : on peut quand même tout afficher d'un coup.
+									<button type="button" className="story__tool" onClick={showAll} aria-label="Tout afficher" title="Tout afficher">
+										<GameIcon name="showAll" />
+									</button>
+								) : playerState === 'idle' ? (
 									canSpeak ? (
 										<button type="button" className="story__tool" onClick={replayScene} aria-label="Relire depuis le début" title="Relire depuis le début">
 											<GameIcon name="replay" />
@@ -833,7 +845,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 
 				{/* En bas à droite, au-dessus du journal : la petite carte de la zone. */}
 				{zmap && !combat && !scene.ending && !mapOpen ? (
-					<MiniMap map={zmap} media={media} here={here} dots={pins} onOpen={canMap ? openMap : undefined} buttonRef={miniRef} />
+					<MiniMap map={zmap} media={media} here={here} dots={pins} onOpen={canMap ? openMap : undefined} artRef={miniRef} />
 				) : null}
 				{fighting ? null : dock}
 			</div>

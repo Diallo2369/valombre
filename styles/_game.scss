@@ -2294,18 +2294,69 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 	top: 50%;
 	translate: 0 -50%;
 	z-index: 3;
+	display: grid;
+	gap: 6px;
 	width: clamp(150px, 16vw, 230px);
-	aspect-ratio: 16 / 9;
 	padding: 0;
-	border-radius: 14px;
-	border: 1px solid rgb(205 184 139 / 45%);
-	overflow: hidden;
-	@include relief;
+	border: 0;
+	background: none;
+	color: var(--parchment-100);
+	text-align: left;
 	cursor: pointer;
 
-	&:hover {
+	/* Au-dessus de l'image : l'icône, « Carte du … », et « agrandir » à droite. */
+	&__head {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		padding: 0 2px;
+		font-family: var(--font-ui);
+		font-size: 0.8rem;
+		font-weight: 700;
+		text-shadow: 0 1px 6px rgb(0 0 0 / 90%);
+
+		.game-icon {
+			flex: none;
+			width: 16px;
+			height: 16px;
+			color: var(--ember-300);
+		}
+	}
+
+	/* Un nom trop long pour la petite carte finit en « … ». */
+	&__name {
+		flex: 1;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	&__head &__expand {
+		color: var(--parchment-100);
+		transition: color 0.2s ease, scale 0.2s ease;
+	}
+
+	/* L'image, aux proportions de la grande carte. */
+	&__art {
+		position: relative;
+		display: block;
+		aspect-ratio: 16 / 9;
+		border-radius: 14px;
+		border: 1px solid rgb(205 184 139 / 45%);
+		overflow: hidden;
+		@include relief;
+		transition: border-color 0.2s ease, scale 0.2s ease;
+	}
+
+	&:hover &__art {
 		border-color: var(--ember-400);
 		scale: 1.03;
+	}
+
+	&:hover &__expand {
+		color: var(--ember-300);
+		scale: 1.15;
 	}
 
 	/* Choix imposé : la carte reste visible, mais fermée. */
@@ -2313,7 +2364,7 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 		cursor: default;
 		opacity: 0.7;
 
-		&:hover {
+		&:hover .minimap__art {
 			scale: none;
 			border-color: rgb(205 184 139 / 45%);
 		}
@@ -2328,6 +2379,10 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 		font-size: 0.6rem;
 	}
 
+	.zmap__image {
+		border-radius: 0;
+	}
+
 	&__dot {
 		position: absolute;
 		width: 6px;
@@ -2335,27 +2390,6 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 		translate: -50% -50%;
 		border-radius: 50%;
 		background: rgb(232 220 196 / 70%);
-	}
-
-	/* Écran moyen : le récit prend toute la largeur ; la carte redescend au-dessus du journal. */
-	@media (max-width: $bp-l - 1px) {
-		top: auto;
-		bottom: 86px;
-		translate: none;
-	}
-
-	/* Petit écran : pas la place à côté du récit ; « Voir la carte » suffit. */
-	@media (max-width: $bp-m - 1px) {
-		display: none;
-	}
-
-	.zmap__image {
-		border-radius: 0;
-	}
-
-	&__art {
-		position: absolute;
-		inset: 0;
 	}
 
 	&__here {
@@ -2369,62 +2403,16 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 		animation: pin-pulse 2.2s ease-in-out infinite;
 	}
 
-	/* En haut à droite : « agrandir ». */
-	&__expand {
-		position: absolute;
-		top: 6px;
-		right: 6px;
-		display: grid;
-		place-items: center;
-		width: 28px;
-		height: 28px;
-		border-radius: 50%;
-		background: rgb(0 0 0 / 60%);
-		color: var(--parchment-100);
-		transition: color 0.2s ease, scale 0.2s ease;
-
-		.game-icon {
-			width: 16px;
-			height: 16px;
-		}
+	/* Écran moyen : le récit prend toute la largeur ; la carte redescend au-dessus du journal. */
+	@media (max-width: $bp-l - 1px) {
+		top: auto;
+		bottom: 86px;
+		translate: none;
 	}
 
-	/* Un nom trop long pour la petite carte finit en « … ». */
-	&__name {
-		min-width: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-
-	&:hover &__expand {
-		color: var(--ember-300);
-		scale: 1.12;
-	}
-
-	&__label {
-		position: absolute;
-		left: 8px;
-		right: 8px;
-		bottom: 6px;
-		max-width: max-content;
-		display: inline-flex;
-		align-items: center;
-		gap: 6px;
-		padding: 2px 10px;
-		border-radius: 999px;
-		background: rgb(0 0 0 / 60%);
-		color: var(--parchment-100);
-		font-family: var(--font-ui);
-		font-size: 0.8rem;
-		font-weight: 700;
-
-		.game-icon {
-			width: 16px;
-			height: 16px;
-			flex: none;
-			color: var(--ember-300);
-		}
+	/* Petit écran : pas la place à côté du récit ; « Voir la carte » suffit. */
+	@media (max-width: $bp-m - 1px) {
+		display: none;
 	}
 }
 

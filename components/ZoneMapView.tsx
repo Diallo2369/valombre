@@ -43,7 +43,7 @@ export function MiniMap({
   here,
   dots,
   onOpen,
-  buttonRef,
+  artRef,
 }: {
   map: ZoneMap;
   media: MediaMap;
@@ -51,12 +51,11 @@ export function MiniMap({
   dots: MapPin[];
   /** Absent : un choix imposé, la carte s'ouvrira après. */
   onOpen?: () => void;
-  /** Pour mesurer la petite carte : la grande part de là en s'ouvrant. */
-  buttonRef?: Ref<HTMLButtonElement>;
+  /** Pour mesurer l'image de la petite carte : la grande part de là en s'ouvrant. */
+  artRef?: Ref<HTMLSpanElement>;
 }) {
   return (
     <button
-      ref={buttonRef}
       type="button"
       className={`minimap${onOpen ? "" : " is-locked"}`}
       onClick={onOpen}
@@ -68,7 +67,13 @@ export function MiniMap({
       }
       title={onOpen ? "Voir la carte" : "La carte s’ouvrira après ce choix"}
     >
-      <span className="minimap__art">
+      {/* Au-dessus de l'image : son nom, et « agrandir ». */}
+      <span className="minimap__head">
+        <GameIcon name="map" />
+        <span className="minimap__name">{mapName(map.title)}</span>
+        {onOpen ? <GameIcon name="expand" className="minimap__expand" /> : null}
+      </span>
+      <span className="minimap__art" ref={artRef}>
         <MapBackdrop map={map} media={media} />
         {dots.map((p) =>
           p.id === here?.id ? null : (
@@ -87,15 +92,6 @@ export function MiniMap({
             aria-hidden="true"
           />
         ) : null}
-      </span>
-      {onOpen ? (
-        <span className="minimap__expand" aria-hidden="true">
-          <GameIcon name="expand" />
-        </span>
-      ) : null}
-      <span className="minimap__label">
-        <GameIcon name="map" />
-        <span className="minimap__name">{mapName(map.title)}</span>
       </span>
     </button>
   );
