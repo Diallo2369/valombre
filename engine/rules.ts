@@ -528,6 +528,18 @@ export interface ClassDef {
 	kit: string[];
 }
 
+/**
+ * Les talents de classe, hors combat (bouton ✋ dans une scène) : ce que chacun sait faire mieux que les autres.
+ * Une scène dit ce qu'ils débloquent (scene.talents) ; ailleurs, une petite phrase drôle (`nothing`).
+ */
+export const TALENTS: Record<ClassId, { name: string; icon: string; text: string; nothing: string }> = {
+	guerrier: { name: 'Force', icon: '💪', text: 'pousser, soulever, enfoncer, briser', nothing: 'cherche quelque chose à pousser ou à briser… rien à faire ici.' },
+	danseur: { name: 'Instinct sauvage', icon: '🐾', text: 'grimper, flairer, parler aux bêtes', nothing: 'renifle, grimpe, appelle les bêtes… personne ne répond.' },
+	rodeur: { name: 'Œil de lynx', icon: '👁️', text: 'voir les traces, les détails cachés, ce qui bouge au loin', nothing: 'scrute chaque recoin : rien d’intéressant ici.' },
+	mage: { name: 'Magie', icon: '✨', text: 'allumer, éclairer, sentir la magie, faire bouger les choses', nothing: 'fait crépiter ses doigts… mais rien ne réagit à la magie ici.' },
+	barde: { name: 'Oreille fine', icon: '👂', text: 'entendre, reconnaître une mélodie, convaincre', nothing: 'tend l’oreille… rien que le silence (et un ventre qui gargouille).' },
+};
+
 export const CLASSES: Record<ClassId, ClassDef> = {
 	guerrier: {
 		id: 'guerrier',

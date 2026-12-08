@@ -125,6 +125,22 @@ export function JournalContent({ campaign, state }: { campaign: Campaign; state:
 				<p>Aucune quête pour l’instant.</p>
 			)}
 
+			{campaign.clues ? <h3 className="journal__h">Indices</h3> : null}
+			{!campaign.clues ? null : state.clues?.length ? (
+				<ul className="journal__clues">
+					{state.clues.map((id) =>
+						campaign.clues?.[id] ? (
+							<li key={id} className="journal__clue">
+								<span className="journal__clue-title">🔎 {campaign.clues[id].title}</span>
+								<p>{campaign.clues[id].text}</p>
+							</li>
+						) : null,
+					)}
+				</ul>
+			) : (
+				<p>Aucun indice pour l’instant : parlez aux gens, fouillez, tendez l’oreille.</p>
+			)}
+
 			<h3 className="journal__h">Chronique</h3>
 			<ol className="journal__log" reversed>
 				{[...state.log]

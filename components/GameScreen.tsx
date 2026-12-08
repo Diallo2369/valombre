@@ -7,15 +7,21 @@ import {
 	activeHeroes,
 	combatTurn,
 	getScene,
+	hasFlag,
 	placeOf,
 	choiceHint,
 	resolveCheck,
 	takeChoice,
 	bardSong,
+	buyItem,
 	consumeItem,
 	giveUpPuzzle,
 	sceneChoices,
+	searchSpot,
+	searchSpots,
 	solvePuzzle,
+	tryItem,
+	tryTalent,
 	visibleChoices,
 	visibleLines,
 } from '@/engine/engine';
@@ -27,6 +33,7 @@ import { mediaVariants, type MediaMap } from '@/lib/media-types';
 import { DEFAULT_PREFS, fxLevel, loadPrefs, savePrefs, type Prefs } from '@/lib/prefs';
 import { VoicePlayer, speechSupported, type PlayerState, type VoiceItem } from '@/lib/voice';
 import { voiceHash, voiceIndex, voiceKey } from '@/engine/voices';
+import { SceneTools, SearchView, ShopView } from './AdventureTools';
 import { CharacterSheet } from './CharacterSheet';
 import { BagContent, Drawer, JournalContent, SettingsContent, SidePanel } from './Drawers';
 import { SoundMenu } from './SoundMenu';
@@ -671,6 +678,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 								onSubmit={(answer) => apply(solvePuzzle(campaign, game, answer))}
 								onGiveUp={() => apply(giveUpPuzzle(campaign, game))}
 								volume={prefs.audio.muted ? 0 : prefs.audio.sfx}
+								slow={Boolean(scene.puzzle.slowIf && hasFlag(state, scene.puzzle.slowIf))}
 							/>
 							{choices.length ? (
 								<div className="choices">
@@ -683,10 +691,15 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 							) : null}
 						</>
 					) : (
-						<section className="decide" aria-labelledby="decide-title">
+						<>
+						{scene.search ? (
+							<SearchView scene={scene} media={media} spots={searchSpots(game, scene)} onSearch={(id) => apply(searchSpot(campaign, game, id))} />
+						) : null}
+						{scene.shop ? <ShopView campaign={campaign} scene={scene} gold={state.gold} onBuy={(id) => apply(buyItem(campaign, game, id))} /> : null}
+						<section className={`decide${scene.board ? ' decide--board' : ''}`} aria-labelledby="decide-title">
 							<h2 id="decide-title" className="decide__title">
 								{/* On s'adresse à la table, sans nommer personne : « vous » à plusieurs, « toi » seul. */}
-								{party.length > 1 ? 'À vous de choisir :' : 'À toi de choisir :'}
+								{scene.board ? `📜 ${scene.board.title}` : party.length > 1 ? 'À vous de choisir :' : 'À toi de choisir :'}
 							</h2>
 							{[ownChoices, aroundChoices].map((group, g) =>
 								group.length ? (
@@ -708,6 +721,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 														</span>
 														<span className="choice__label">{choice.label}</span>
 														{hint ? <span className={`choice__hint choice__hint--${hint}`}>{HINT_LABEL[hint]}</span> : null}
+														{choice.reward ? <span className="choice__reward">🪙 {choice.reward} pièces</span> : null}
 														{choice.check ? (
 															<span className="choice__tag">
 																🎲 {STAT_LABEL[choice.check.stat]} : il faut {DIFFICULTY[choice.check.difficulty].target} ou plus
@@ -720,7 +734,15 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 									</div>
 								) : null,
 							)}
+							<SceneTools
+								campaign={campaign}
+								state={state}
+								party={party}
+								onItem={(id) => apply(tryItem(campaign, game, id))}
+								onTalent={(id) => apply(tryTalent(campaign, game, id))}
+							/>
 						</section>
+						</>
 					)}
 				</main>
 			</div>

@@ -1,5 +1,6 @@
 import { moveNarration, placeOf, sceneChoices } from './engine';
-import type { Campaign, Cond, Effect, MediaAsset } from './types';
+import { CLASSES } from './rules';
+import type { Act, Campaign, Cond, Effect, MediaAsset, Scene } from './types';
 
 /**
  * Vérifie la cohérence d'une campagne : scènes cibles, PNJ, objets, quêtes, médias.
@@ -20,6 +21,8 @@ export function validateCampaign(campaign: Campaign, common: MediaAsset[]): stri
 			if ('notVisited' in c) need(sceneIds.has(c.notVisited), `${where} : scène inconnue « ${c.notVisited} »`);
 			if ('met' in c) need(Boolean(campaign.npcs[c.met]), `${where} : personnage inconnu « ${c.met} »`);
 			if ('notMet' in c) need(Boolean(campaign.npcs[c.notMet]), `${where} : personnage inconnu « ${c.notMet} »`);
+			if ('clue' in c) need(Boolean(campaign.clues?.[c.clue]), `${where} : indice inconnu « ${c.clue} »`);
+			if ('notClue' in c) need(Boolean(campaign.clues?.[c.notClue]), `${where} : indice inconnu « ${c.notClue} »`);
 		}
 	};
 	const checkEffects = (where: string, effects?: Effect[]) => {
@@ -28,11 +31,13 @@ export function validateCampaign(campaign: Campaign, common: MediaAsset[]): stri
 			if ('addItem' in e) need(Boolean(campaign.items[e.addItem]), `${where} : objet inconnu « ${e.addItem} »`);
 			if ('removeItem' in e) need(Boolean(campaign.items[e.removeItem]), `${where} : objet inconnu « ${e.removeItem} »`);
 			if ('quest' in e) need(Boolean(campaign.quests[e.quest]), `${where} : quête inconnue « ${e.quest} »`);
+			if ('clue' in e) need(Boolean(campaign.clues?.[e.clue]), `${where} : indice inconnu « ${e.clue} »`);
 		}
 	};
 	const checkTo = (where: string, to?: string) => to && need(sceneIds.has(to), `${where} : mène à une scène inconnue « ${to} »`);
 
 	need(sceneIds.has(campaign.startScene), `Scène de départ inconnue « ${campaign.startScene} »`);
+	for (const id of Object.keys(campaign.startItems ?? {})) need(Boolean(campaign.items[id]), `Sac de départ : objet inconnu « ${id} »`);
 	for (const zone of Object.values(campaign.zones))
 		for (const r of zone.recalls ?? []) need(sceneIds.has(r), `Zone ${zone.id} : rappel inconnu « ${r} »`);
 
@@ -57,6 +62,29 @@ export function validateCampaign(campaign: Campaign, common: MediaAsset[]): stri
 			checkTo(w, r.to);
 			reached.add(r.to);
 		}
+		// Les actions libres (objets, talents, fouille) : comme un choix, sans libellé.
+		for (const [where, act] of sceneActs(s)) {
+			const aw = `${w}, ${where}`;
+			checkConds(aw, act.if);
+			checkEffects(aw, act.effects);
+			checkTo(aw, act.to);
+			if (act.to) reached.add(act.to);
+			if (act.who) need(Boolean(campaign.npcs[act.who]), `${aw} : personnage inconnu « ${act.who} »`);
+			if (act.effects?.some((e) => 'message' in e)) errors.push(`${aw} : le résultat se raconte (text, lu à voix haute), pas dans une bulle (message)`);
+		}
+		for (const id of Object.keys(s.uses ?? {})) need(Boolean(campaign.items[id]), `${w} : objet utilisable inconnu « ${id} »`);
+		for (const id of Object.keys(s.talents ?? {})) need(id in CLASSES, `${w} : talent d’une classe inconnue « ${id} »`);
+		for (const o of s.shop?.items ?? []) {
+			need(Boolean(campaign.items[o.id]), `${w} : échoppe, objet inconnu « ${o.id} »`);
+			need(o.price > 0, `${w} : échoppe, prix à zéro pour « ${o.id} »`);
+		}
+		if (s.search) {
+			need(media.has(s.search.image), `${w} : image de fouille inconnue « ${s.search.image} »`);
+			checkConds(`${w}, fouille`, s.search.lit);
+			const ids = s.search.spots.map((p) => p.id);
+			need(new Set(ids).size === ids.length, `${w} : fouille, deux endroits ont le même identifiant`);
+			for (const p of s.search.spots) need(p.x >= 0 && p.x <= 100 && p.y >= 0 && p.y <= 100 && p.r > 0, `${w} : fouille, « ${p.id} » hors de l’image`);
+		}
 		const choices = s.choices ?? [];
 		if (s.next) need(sceneIds.has(s.next), `${w} : lieu « autour » inconnu « ${s.next} »`);
 		if (s.puzzle) {
@@ -74,7 +102,7 @@ export function validateCampaign(campaign: Campaign, common: MediaAsset[]): stri
 				reached.add(o.to);
 			}
 		}
-		if (!s.combat && !s.ending && !s.puzzle) {
+		if (!s.combat && !s.ending && !s.puzzle && !s.search) {
 			const total = sceneChoices(campaign, s).length;
 			need(total > 0, `${w} : aucune sortie (ni choix, ni combat, ni fin)`);
 			need(total === 0 || total >= 2, `${w} : un seul choix possible (il en faut toujours au moins deux)`);
@@ -171,6 +199,12 @@ export function deadFlags(campaign: Campaign): string[] {
 		}
 		effects(s.puzzle?.success.effects);
 		effects(s.puzzle?.giveUp.outcome.effects);
+		if (s.puzzle?.slowIf) used.add(s.puzzle.slowIf);
+		conds(s.search?.lit);
+		for (const [, act] of sceneActs(s)) {
+			conds(act.if);
+			effects(act.effects);
+		}
 		if (s.combat) for (const o of [s.combat.victory, s.combat.defeat, s.combat.talk?.outcome, s.combat.flee?.outcome]) effects(o?.effects);
 	}
 	return [...set].filter((f) => !used.has(f)).sort();
@@ -200,6 +234,16 @@ export function untoldMoves(campaign: Campaign): string[] {
 		if (s.combat)
 			for (const o of [s.combat.victory, s.combat.defeat, s.combat.talk?.outcome, s.combat.flee?.outcome])
 				if (o) check(s.id, o.to, Boolean(o.text));
+		for (const [, act] of sceneActs(s)) if (act.to) check(s.id, act.to, Boolean(act.text));
 	}
 	return [...out];
+}
+
+/** Les actions libres d'une scène (objets, talents, endroits à fouiller), avec où elles sont. */
+export function sceneActs(s: Scene): [string, Act][] {
+	return [
+		...Object.entries(s.uses ?? {}).map(([id, a]): [string, Act] => [`objet « ${id} »`, a]),
+		...Object.entries(s.talents ?? {}).map(([id, a]): [string, Act] => [`talent « ${id} »`, a!]),
+		...(s.search?.spots ?? []).map((p): [string, Act] => [`fouille « ${p.id} »`, p]),
+	];
 }

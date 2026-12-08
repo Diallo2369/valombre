@@ -88,6 +88,25 @@ déclaré dans `PLACES` (`bible.ts`). Quand on change de lieu, le Conteur encha�
 - Un objet qui compte vraiment (`trophy: true`, avec un `icon`) **surgit en grand** à l’écran, comme un trophée gagné ;
   les objets ordinaires (braises, potions) restent en bulle discrète.
 
+### Objets, talents, fouilles, argent : les idées des joueurs comptent
+
+Détail et tableau des mécaniques : `docs/mecaniques-aventure.md`.
+
+- **Un objet n'est jamais un choix tout prêt.** On écrit `scene.uses[objet]` et ce sont les joueurs qui pensent à ouvrir
+  « 🎒 Utiliser un objet » (la corde au puits). Un objet sans usage ici : une phrase drôle, et un essai de plus.
+- **Chaque classe a un talent hors combat** (`scene.talents[classe]`, bouton « ✋ Utiliser un talent ») : Guerrière la force,
+  Cœur-sauvage l'instinct (grimper, flairer, les bêtes), Rôdeur l'œil de lynx, Mage la magie (allumer, éclairer),
+  Barde l'oreille fine (un `puzzle.slowIf` ralentit les sons et fait briller les pièces). Chaque héros doit avoir son moment.
+- **Toujours un indice de secours** : une réplique `if: [{ tries: 2 }]` (essais ratés ou retours dans la scène) qui met
+  sur la piste, sans donner la réponse (« Ce puits est profond… il faudrait de quoi descendre. »).
+- **Une fouille** (`scene.search`) : une illustration, des endroits invisibles à cliquer (`x`, `y`, `r` en %). `lit` la garde
+  dans le noir tant qu'on n'a pas de lumière (le mage, une lanterne).
+- **Les indices** (`campaign.clues`, effet `{ clue }`) se notent dans le journal et ouvrent des sujets ailleurs
+  (une condition `{ clue }` sur un choix ou une réplique) : on parle à quelqu'un, puis on peut interroger quelqu'un d'autre.
+- **On peut rater des choses** : une fouille oubliée, un indice pas trouvé. Le scénario continue, simplement plus dur.
+- **L'argent** : une échoppe (`scene.shop`) peut bloquer, mais le **tableau des missions** de l'auberge (`scene.board`,
+  `choice.reward`) permet **toujours** d'en regagner (quêtes secondaires répétables : bêtes, chasse, courses).
+
 ### La liberté en laisse
 
 - Les zones autour du pivot ont une **laisse** : au bout de quelques scènes, un rappel ramène le groupe.

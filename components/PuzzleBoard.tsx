@@ -14,6 +14,8 @@ interface Props {
 	onGiveUp: () => void;
 	/** Volume des bruitages (0 : son coupé). */
 	volume: number;
+	/** Le drapeau `slowIf` est posé (ex. le barde a l'oreille fine) : les sons ralentissent et les pièces brillent. */
+	slow?: boolean;
 }
 
 /**
@@ -21,7 +23,7 @@ interface Props {
  * (ou on touche une pièce, puis une case : au clavier et au doigt), puis on vérifie.
  * Jamais bloquant : après une erreur on sait combien sont bien placées, un indice arrive, et on peut laisser tomber.
  */
-export function PuzzleBoard({ puzzle, tries, lastWrong, onSubmit, onGiveUp, volume }: Props) {
+export function PuzzleBoard({ puzzle, tries, lastWrong, onSubmit, onGiveUp, volume, slow }: Props) {
 	const [placed, setPlaced] = useState<Record<string, string>>({});
 	const [selected, setSelected] = useState<string | null>(null);
 	const [drag, setDrag] = useState<{ id: string; x: number; y: number; over: string | null } | null>(null);
@@ -54,9 +56,17 @@ export function PuzzleBoard({ puzzle, tries, lastWrong, onSubmit, onGiveUp, volu
 		stopSeq.current?.();
 		setEcho(null);
 		setRingSlot(null);
-		stopSeq.current = puzzleSounds().sequence(ids, space, mark);
+		stopSeq.current = puzzleSounds().sequence(ids, space, mark, slow ? 1.4 : undefined);
 	};
-	const listen = () => puzzle.listen && playSeq(puzzle.listen.sequence, setEcho);
+	/** Ralenti, chaque écho fait briller la pièce qui sonne pareil : on peut suivre à l'oreille et à l'œil. */
+	const listen = () => {
+		const seq = puzzle.listen?.sequence;
+		if (!seq) return;
+		playSeq(seq, (i) => {
+			setEcho(i);
+			if (slow) setRinging(i === null ? null : (puzzle.pieces.find((p) => p.sound === seq[i])?.id ?? null));
+		});
+	};
 	const ringPlaced = () => {
 		const order = puzzle.slots.flatMap((s, si) => (placed[s.id] ? [{ piece: placed[s.id], si }] : []));
 		playSeq(
@@ -162,6 +172,7 @@ export function PuzzleBoard({ puzzle, tries, lastWrong, onSubmit, onGiveUp, volu
 				🧩 {puzzle.title}
 			</h2>
 			<p className="puzzle__prompt">{puzzle.prompt}</p>
+			{slow ? <p className="puzzle__slow">👂 Oreille fine : les sons arrivent lentement, et chaque pièce brille quand elle sonne.</p> : null}
 
 			{puzzle.listen ? (
 				<div className="puzzle__sound">

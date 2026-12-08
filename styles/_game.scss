@@ -4370,3 +4370,351 @@ $dice-colors: (
 		opacity: 1;
 	}
 }
+
+/* ================================================================== */
+/* Aventure : objets et talents, fouille, échoppe, tableau des missions */
+/* ================================================================== */
+
+.tools {
+	display: grid;
+	gap: 10px;
+	margin-top: 6px;
+	padding-top: 12px;
+	border-top: 1px dashed rgb(205 184 139 / 25%);
+
+	&__bar {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+	}
+
+	&__btn {
+		padding: 8px 14px;
+		border-radius: 999px;
+		border: 1px solid rgb(205 184 139 / 35%);
+		background: var(--night-800);
+		color: var(--parchment-200);
+		font-family: var(--font-ui);
+		font-size: 0.98rem;
+		cursor: pointer;
+		transition: border-color 0.15s, background 0.15s;
+
+		&:hover,
+		&.is-open {
+			border-color: var(--ember-400);
+			background: var(--night-700);
+			color: var(--parchment-100);
+		}
+
+		&:focus-visible {
+			outline: none;
+			box-shadow: var(--focus);
+		}
+	}
+
+	&__tray {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+		gap: 8px;
+	}
+
+	&__pick {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		gap: 2px 10px;
+		width: 100%;
+		height: 100%;
+		padding: 10px 12px;
+		border-radius: var(--radius-m);
+		border: 1px solid rgb(205 184 139 / 25%);
+		background: rgb(255 255 255 / 4%);
+		color: var(--parchment-100);
+		text-align: left;
+		cursor: pointer;
+
+		&:hover {
+			border-color: var(--ember-400);
+		}
+
+		&:focus-visible {
+			outline: none;
+			box-shadow: var(--focus);
+		}
+	}
+
+	&__icon {
+		grid-row: span 2;
+		font-size: 1.6rem;
+		line-height: 1;
+	}
+
+	&__name {
+		font-weight: 700;
+	}
+
+	&__text {
+		color: var(--mist-300);
+		font-family: var(--font-ui);
+		font-size: 0.9rem;
+	}
+
+	&__empty {
+		margin: 0;
+		color: var(--mist-300);
+	}
+}
+
+.search {
+	display: grid;
+	gap: 10px;
+	animation: line-in 0.9s ease-out;
+
+	&__title {
+		margin: 0;
+		font-size: 1.2rem;
+		color: var(--parchment-100);
+	}
+
+	&__pic {
+		position: relative;
+		overflow: hidden;
+		aspect-ratio: 16 / 10;
+		border-radius: var(--radius-m);
+		border: 1px solid rgb(205 184 139 / 35%);
+		background: var(--night-900);
+		cursor: zoom-in;
+
+		/* Dans le noir, on ne devine que la silhouette de la pièce. */
+		&.is-dark {
+			cursor: default;
+
+			.search__img {
+				filter: brightness(0.08) blur(2px);
+			}
+		}
+	}
+
+	&__img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		transition: filter 1.2s ease-out;
+	}
+
+	/* Les endroits sont invisibles : il faut chercher. Une fois fouillés, un rond doré et leur nom. */
+	&__spot {
+		position: absolute;
+		aspect-ratio: 1;
+		translate: -50% -50%;
+		border-radius: 50%;
+		border: 0;
+		background: transparent;
+		cursor: zoom-in;
+
+		&:focus-visible {
+			outline: none;
+			box-shadow: var(--focus);
+		}
+
+		&.is-found {
+			cursor: default;
+			box-shadow: 0 0 0 2px rgb(246 194 127 / 80%), 0 0 18px rgb(246 194 127 / 45%);
+		}
+	}
+
+	&__label {
+		position: absolute;
+		left: 50%;
+		top: 100%;
+		translate: -50% 4px;
+		padding: 2px 8px;
+		border-radius: 999px;
+		background: rgb(13 17 27 / 85%);
+		color: var(--ember-300);
+		font-family: var(--font-ui);
+		font-size: 0.85rem;
+		white-space: nowrap;
+	}
+
+	&__miss {
+		position: absolute;
+		translate: -50% -50%;
+		color: var(--mist-200);
+		font-family: var(--font-ui);
+		font-style: italic;
+		pointer-events: none;
+		animation: search-miss 1.2s ease-out forwards;
+	}
+
+	&__dark {
+		position: absolute;
+		inset: auto 0 0;
+		margin: 0;
+		padding: 14px;
+		text-align: center;
+		color: var(--mist-300);
+		font-style: italic;
+	}
+}
+
+@keyframes search-miss {
+	from { opacity: 1; translate: -50% -50%; }
+	to { opacity: 0; translate: -50% -140%; }
+}
+
+.shop {
+	display: grid;
+	gap: 10px;
+	animation: line-in 0.9s ease-out;
+
+	&__title {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 6px 14px;
+		margin: 0;
+		font-size: 1.2rem;
+	}
+
+	&__purse {
+		color: var(--ember-300);
+		font-family: var(--font-ui);
+		font-size: 1rem;
+	}
+
+	&__items {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: 8px;
+	}
+
+	&__item {
+		display: grid;
+		grid-template-columns: auto 1fr auto;
+		align-items: center;
+		gap: 2px 12px;
+		padding: 10px 14px;
+		border-radius: var(--radius-m);
+		border: 1px solid rgb(205 184 139 / 25%);
+		background: rgb(255 255 255 / 4%);
+
+		.btn {
+			grid-row: span 2;
+			grid-column: 3;
+		}
+	}
+
+	&__icon {
+		grid-row: span 2;
+		font-size: 1.6rem;
+	}
+
+	&__name {
+		font-weight: 700;
+	}
+
+	&__text {
+		grid-column: 2;
+		color: var(--mist-300);
+		font-family: var(--font-ui);
+		font-size: 0.9rem;
+	}
+}
+
+/* Le tableau des missions : les choix deviennent des papiers épinglés sur du bois. */
+.decide--board {
+	padding: 18px;
+	border-radius: var(--radius-m);
+	background: linear-gradient(180deg, #5a3b22, #3f2816);
+	box-shadow: inset 0 0 0 4px rgb(0 0 0 / 25%);
+
+	.choices {
+		grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+	}
+
+	.choice {
+		min-height: 110px;
+		align-content: flex-start;
+		border-color: rgb(34 29 24 / 30%);
+		border-radius: 2px;
+		background: var(--parchment-100);
+		color: var(--ink-900);
+		box-shadow: 0 6px 12px rgb(0 0 0 / 40%);
+		rotate: -1deg;
+
+		&:nth-child(even) {
+			rotate: 1.2deg;
+		}
+
+		/* La punaise. */
+		&::before {
+			content: '';
+			position: absolute;
+			top: 6px;
+			left: 50%;
+			width: 12px;
+			height: 12px;
+			translate: -50% 0;
+			border-radius: 50%;
+			background: radial-gradient(circle at 35% 35%, #f08a7a, #a3261b);
+		}
+
+		.choice__label {
+			color: var(--ink-900);
+		}
+	}
+}
+
+.choice__reward {
+	padding: 2px 10px;
+	border-radius: 999px;
+	background: rgb(224 138 60 / 22%);
+	color: var(--ember-300);
+	font-family: var(--font-ui);
+	font-size: 0.9rem;
+	font-weight: 700;
+
+	.decide--board & {
+		background: rgb(224 138 60 / 30%);
+		color: #7a3d0c;
+	}
+}
+
+.puzzle__slow {
+	margin: 0;
+	color: var(--wisp-400);
+	font-family: var(--font-ui);
+}
+
+.journal__clues {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: grid;
+	gap: 8px;
+}
+
+.journal__clue {
+	p {
+		margin: 2px 0 0;
+	}
+}
+
+.journal__clue-title {
+	font-weight: 700;
+	color: var(--ember-300);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.search,
+	.shop,
+	.search__miss {
+		animation-duration: 1ms;
+	}
+}

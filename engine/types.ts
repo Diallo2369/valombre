@@ -64,7 +64,12 @@ export type Cond =
 	| { firstVisit: boolean }
 	/** Le groupe a déjà entendu parler ce personnage, dans une scène précédente (pas celle-ci). */
 	| { met: string }
-	| { notMet: string };
+	| { notMet: string }
+	/** Un indice que le groupe connaît (campaign.clues), ou pas encore. */
+	| { clue: string }
+	| { notClue: string }
+	/** Essais ratés dans la scène actuelle (objet ou talent sans effet, retour sans avancer) : au moins `tries`. */
+	| { tries: number };
 
 export type BaseEffect =
 	| { setFlag: string }
@@ -79,7 +84,9 @@ export type BaseEffect =
 	/** Repos complet : PV au maximum, pouvoirs rechargés. */
 	| { rest: true }
 	/** Message affiché en bulle. */
-	| { message: string };
+	| { message: string }
+	/** Le groupe apprend un indice (campaign.clues), noté dans le journal. */
+	| { clue: string };
 
 export type Effect = BaseEffect & { if?: Cond[] };
 
@@ -118,6 +125,8 @@ export interface PuzzleDef {
 	listen?: { label: string; sequence: string[] };
 	/** Un bouton « Faire sonner » : joue les pièces dans l'ordre des cases, avant d'essayer. */
 	ring?: string;
+	/** Ce drapeau posé (ex. le barde a tendu l'oreille), les sons ralentissent et les pièces brillent quand elles sonnent. */
+	slowIf?: string;
 	/** Case → pièce attendue. */
 	solution: Record<string, string>;
 	/** Indices dévoilés un à un, après chaque essai raté. */
@@ -125,6 +134,46 @@ export interface PuzzleDef {
 	success: Outcome;
 	/** Laisser tomber : toujours possible, avec un petit prix (un détour, une braise…). */
 	giveUp: { label: string; outcome: Outcome };
+}
+
+/**
+ * Une action libre qui marche dans une scène : un objet du sac (scene.uses), un talent de classe
+ * (scene.talents) ou un endroit fouillé (scene.search). Rien n'est proposé tout prêt : il faut y penser.
+ */
+export interface Act {
+	/** Ce qui se passe, lu à voix haute. */
+	text?: string;
+	who?: string;
+	effects?: Effect[];
+	/** Change de scène ; sinon on reste ici, et la scène se relit avec ses nouvelles répliques. */
+	to?: string;
+	/** Ne marche que si… (sinon, comme un objet sans usage). */
+	if?: Cond[];
+	/** Peut resservir (par défaut, une seule fois). */
+	again?: boolean;
+	/** L'objet est perdu (consommé). */
+	consume?: boolean;
+}
+
+/** Une fouille : une illustration, des endroits à cliquer. */
+export interface SearchDef {
+	/** L'image (identifiant du média). */
+	image: string;
+	/** Ce qu'on cherche, en une phrase (à l'écran). */
+	prompt: string;
+	/** Tant que ces conditions ne sont pas vraies, la pièce est dans le noir : rien à voir (ex. le mage doit l'éclairer). */
+	lit?: Cond[];
+	spots: SearchSpot[];
+}
+
+export interface SearchSpot extends Act {
+	id: string;
+	/** Centre de l'endroit, en % de l'image, et son rayon (en % de la largeur). */
+	x: number;
+	y: number;
+	r: number;
+	/** Ce qu'on voit au survol, une fois trouvé (« le coffre », « la tache de suie »). */
+	label: string;
 }
 
 export interface CheckDef {
@@ -142,6 +191,8 @@ export interface Choice {
 	check?: CheckDef;
 	/** Le choix disparaît une fois pris. */
 	once?: boolean;
+	/** Tableau des missions : la récompense affichée sur le papier (en pièces). */
+	reward?: number;
 	/** Ce qui se passe quand on fait ce choix, lu avant la scène suivante. Un choix qui décrit une action raconte son résultat. */
 	text?: string;
 	/** Qui dit `text` (le conteur par défaut). */
@@ -278,6 +329,16 @@ export interface Scene {
 	/** Un mini-jeu à résoudre (il remplace les choix, qu'on peut garder en plus pour partir). */
 	puzzle?: PuzzleDef;
 	combat?: CombatDef;
+	/** Objets du sac qui servent ici (clé : objet). Jamais proposés en choix : il faut y penser. */
+	uses?: Record<string, Act>;
+	/** Talents de classe qui servent ici (l'oreille du barde, l'œil du rôdeur, la magie du mage…). */
+	talents?: Partial<Record<ClassId, Act>>;
+	/** Une échoppe : ce qu'on peut acheter ici, et à quel prix. */
+	shop?: { items: { id: string; price: number }[] };
+	/** Tableau des missions : les choix s'affichent en papiers épinglés (avec `reward`). */
+	board?: { title: string };
+	/** Une pièce à fouiller. */
+	search?: SearchDef;
 	ending?: { title: string; text: string; unlock?: string };
 	/**
 	 * Lieu « autour » de la scène : ses choix sont proposés en plus de ceux de la scène
@@ -410,6 +471,10 @@ export interface Campaign {
 	cover: string;
 	startScene: string;
 	startGold: number;
+	/** Le sac de départ du groupe (objet → quantité) : corde, briquet, craie… */
+	startItems?: Record<string, number>;
+	/** Les indices qu'on peut apprendre (notés dans le journal). */
+	clues?: Record<string, { title: string; text: string }>;
 	chapters: { n: number; title: string }[];
 	zones: Record<string, Zone>;
 	/**
@@ -561,6 +626,10 @@ export interface GameState {
 	heard?: string[];
 	/** Mini-jeux : nombre d'essais ratés par scène (pour dévoiler les indices). */
 	puzzleTries?: Record<string, number>;
+	/** Essais ratés par scène (objet ou talent sans effet, retour sans avancer) : pour l'indice de secours. */
+	tries?: Record<string, number>;
+	/** Indices appris (campaign.clues). */
+	clues?: string[];
 	/** Identifiant de la « manche » : change quand on recommence, pour qu'un vieil onglet ne l'écrase pas. */
 	run?: string;
 	log: LogEntry[];

@@ -87,6 +87,9 @@ export function voiceLines(campaign: Campaign): VoiceLine[] {
 			add(`${s.id}-parler`, 'narrateur', s.combat.talk?.outcome.text, `Combat contre ${enemy} — on l’apaise`);
 			add(`${s.id}-fuite`, 'narrateur', s.combat.flee?.outcome.text, `Combat contre ${enemy} — on s’enfuit`);
 		}
+		for (const [id, a] of Object.entries(s.uses ?? {})) add(`${s.id}-objet-${id}`, a.who ?? 'narrateur', a.text, `${s.title} — on utilise l’objet « ${id} »`);
+		for (const [id, a] of Object.entries(s.talents ?? {})) add(`${s.id}-talent-${id}`, a?.who ?? 'narrateur', a?.text, `${s.title} — talent de « ${id} »`);
+		for (const p of s.search?.spots ?? []) add(`${s.id}-fouille-${p.id}`, p.who ?? 'narrateur', p.text, `${s.title} — on fouille : ${p.label}`);
 		if (s.ending) add(`${s.id}-fin`, 'narrateur', s.ending.text, `${s.title} — texte de fin`);
 	}
 	return out;

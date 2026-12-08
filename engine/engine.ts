@@ -1,7 +1,8 @@
 import { BOARD, approach, distance, hexKey, neighbors, reachable, sameHex, startPositions, type Hex } from './board';
-import { ABILITIES, CLASSES, ENEMY_INITIATIVE, GRUDGE_MAX, STAT_LABEL, blocksOf, countFace, evaluateRoll, hitsOf, initiativeOf, levelFromXp, notesOf, rollD6, rollDice, type Ability, type AbilityId, type RollResult } from './rules';
+import { ABILITIES, CLASSES, ENEMY_INITIATIVE, GRUDGE_MAX, STAT_LABEL, TALENTS, blocksOf, countFace, evaluateRoll, hitsOf, initiativeOf, levelFromXp, notesOf, rollD6, rollDice, type Ability, type AbilityId, type RollResult } from './rules';
 import { voiceHash } from './voices';
 import type {
+	Act,
 	Affliction,
 	Campaign,
 	Character,
@@ -71,7 +72,7 @@ export function createInitialState(campaign: Campaign): GameState {
 		flags: [],
 		visited: [],
 		quests: {},
-		bag: {},
+		bag: { ...campaign.startItems },
 		gold: campaign.startGold,
 		excursion: { total: 0, zone: '', steps: 0 },
 		spokes: 0,
@@ -107,6 +108,9 @@ export function evalCond(game: Game, cond: Cond): boolean {
 	if ('firstVisit' in cond) return Boolean(state.firstVisit) === cond.firstVisit;
 	if ('met' in cond) return (state.met ?? []).includes(cond.met);
 	if ('notMet' in cond) return !(state.met ?? []).includes(cond.notMet);
+	if ('clue' in cond) return (state.clues ?? []).includes(cond.clue);
+	if ('notClue' in cond) return !(state.clues ?? []).includes(cond.notClue);
+	if ('tries' in cond) return (state.tries?.[state.sceneId] ?? 0) >= cond.tries;
 	return true;
 }
 
@@ -277,6 +281,13 @@ export function applyEffects(campaign: Campaign, game: Game, effects: Effect[] |
 			events.push({ kind: 'toast', text: 'Repos : PV et pouvoirs rechargés.', tone: 'good' });
 		} else if ('message' in e) {
 			events.push({ kind: 'toast', text: e.message, tone: 'info' });
+		} else if ('clue' in e) {
+			if ((state.clues ?? []).includes(e.clue)) continue;
+			state.clues = [...(state.clues ?? []), e.clue];
+			const clue = campaign.clues?.[e.clue];
+			events.push({ kind: 'toast', text: `🔎 Indice noté dans le journal : ${clue?.title ?? e.clue}`, tone: 'good' });
+			events.push({ kind: 'sfx', id: 'sfx-quete' });
+			log(state, 'effect', `Indice : ${clue?.title ?? e.clue}`);
 		}
 	}
 }
@@ -351,6 +362,8 @@ export function enterScene(campaign: Campaign, game: Game, targetId: string, eve
 			events.push({ kind: 'narration', text });
 	}
 
+	// Revenir dans une scène sans l'avoir résolue compte comme un essai : l'indice de secours finit par venir.
+	if (from && from.id !== sceneId && state.visited.includes(sceneId)) bumpTries(state, sceneId);
 	state.sceneId = sceneId;
 	state.turn += 1;
 	state.firstVisit = !state.visited.includes(sceneId);
@@ -442,6 +455,103 @@ export function takeChoice(campaign: Campaign, game: Game, choiceIndex: number):
 	applyEffects(campaign, work, choice.effects, events);
 	nextSpokes(work);
 	return enterScene(campaign, work, choice.to ?? scene.id, events);
+}
+
+/* ------------------------------------------------------------------ */
+/* Actions libres : objets du sac, talents, fouille, échoppe           */
+/* ------------------------------------------------------------------ */
+
+function bumpTries(state: GameState, sceneId: string) {
+	state.tries = { ...state.tries, [sceneId]: (state.tries?.[sceneId] ?? 0) + 1 };
+}
+
+/** Une action libre réussie : on la raconte, on applique ses effets, puis on change de scène ou on relit celle-ci. */
+function performAct(campaign: Campaign, work: Game, scene: Scene, act: Act, doneKey: string, events: GameEvent[]): StepResult {
+	if (!act.again) addFlag(work.state, doneKey);
+	if (act.text) events.push({ kind: 'narration', text: act.text, who: act.who });
+	applyEffects(campaign, work, act.effects, events);
+	nextSpokes(work);
+	return enterScene(campaign, work, act.to ?? scene.id, events);
+}
+
+/** Cette action libre marche-t-elle ici, maintenant ? */
+function actReady(game: Game, act: Act | undefined, doneKey: string): act is Act {
+	return Boolean(act) && evalAll(game, act!.if) && (Boolean(act!.again) || !hasFlag(game.state, doneKey));
+}
+
+/** Rien ne se passe : une petite phrase (en bulle, pas lue), et un essai de plus pour l'indice de secours. */
+function fumble(work: Game, text: string): StepResult {
+	bumpTries(work.state, work.state.sceneId);
+	return { ...work, events: [{ kind: 'sfx', id: 'sfx-echec' }, { kind: 'toast', text, tone: 'info' }] };
+}
+
+const NOTHING_ITEM = [
+	(n: string) => `Vous agitez ${n} dans tous les sens… il ne se passe rien.`,
+	(n: string) => `${n} ? Bonne idée, mais pas ici.`,
+	(n: string) => `Rien ne se passe. ${n} retourne au fond du sac.`,
+];
+
+/** Utiliser un objet du sac dans la scène (la corde devant le puits…). */
+export function tryItem(campaign: Campaign, game: Game, itemId: string): StepResult {
+	const scene = getScene(campaign, game.state.sceneId);
+	const work: Game = { state: clone(game.state), party: clone(game.party) };
+	if (!(work.state.bag[itemId] > 0)) throw new Error('Cet objet n’est pas dans le sac');
+	const act = scene.uses?.[itemId];
+	const key = `fait:${scene.id}:objet:${itemId}`;
+	const name = campaign.items[itemId]?.name ?? itemId;
+	if (!actReady(work, act, key)) return fumble(work, `🎒 ${NOTHING_ITEM[Math.floor(Math.random() * NOTHING_ITEM.length)](name)}`);
+	log(work.state, 'effect', `On utilise : ${name}`);
+	if (act.consume) applyEffects(campaign, work, [{ removeItem: itemId }], []);
+	return performAct(campaign, work, scene, act, key, []);
+}
+
+/** Un héros utilise le talent de sa classe dans la scène (l'oreille du barde, la magie du mage…). */
+export function tryTalent(campaign: Campaign, game: Game, heroId: string): StepResult {
+	const scene = getScene(campaign, game.state.sceneId);
+	const work: Game = { state: clone(game.state), party: clone(game.party) };
+	const hero = work.party.find((c) => c.id === heroId);
+	if (!hero) throw new Error('Héros inconnu');
+	const act = scene.talents?.[hero.classId];
+	const key = `fait:${scene.id}:talent:${hero.classId}`;
+	const talent = TALENTS[hero.classId];
+	if (!actReady(work, act, key)) return fumble(work, `${talent.icon} ${hero.name} ${talent.nothing}`);
+	log(work.state, 'effect', `${hero.name} : ${talent.name}`);
+	return performAct(campaign, work, scene, act, key, []);
+}
+
+/** Fouille : les endroits qu'on peut cliquer maintenant (la pièce éclairée, et leurs conditions remplies). */
+export function searchSpots(game: Game, scene: Scene) {
+	const s = scene.search;
+	if (!s || !evalAll(game, s.lit)) return [];
+	return s.spots.filter((p) => evalAll(game, p.if)).map((p) => ({ spot: p, found: hasFlag(game.state, `fouille:${scene.id}:${p.id}`) }));
+}
+
+/** Fouille : on clique un endroit de l'illustration. */
+export function searchSpot(campaign: Campaign, game: Game, spotId: string): StepResult {
+	const scene = getScene(campaign, game.state.sceneId);
+	const work: Game = { state: clone(game.state), party: clone(game.party) };
+	const entry = searchSpots(work, scene).find((e) => e.spot.id === spotId);
+	if (!entry || entry.found) throw new Error('Rien à fouiller ici');
+	log(work.state, 'effect', `Fouille : ${entry.spot.label}`);
+	return performAct(campaign, work, scene, { ...entry.spot, again: false }, `fouille:${scene.id}:${spotId}`, []);
+}
+
+/** Échoppe : acheter un objet (s'il reste assez d'argent dans la bourse du groupe). */
+export function buyItem(campaign: Campaign, game: Game, itemId: string): StepResult {
+	const scene = getScene(campaign, game.state.sceneId);
+	const work: Game = { state: clone(game.state), party: clone(game.party) };
+	const offer = scene.shop?.items.find((o) => o.id === itemId);
+	if (!offer) throw new Error('Rien de tel à vendre ici');
+	const name = campaign.items[itemId]?.name ?? itemId;
+	const events: GameEvent[] = [];
+	if (work.state.gold < offer.price) {
+		events.push({ kind: 'sfx', id: 'sfx-echec' });
+		events.push({ kind: 'toast', text: `🪙 Pas assez d’argent pour ${name} : il manque ${offer.price - work.state.gold} pièce${offer.price - work.state.gold > 1 ? 's' : ''}. Le tableau des missions de l’auberge paie bien…`, tone: 'bad' });
+		return { ...work, events };
+	}
+	log(work.state, 'effect', `Achat : ${name} (${offer.price} pièces)`);
+	applyEffects(campaign, work, [{ gold: -offer.price }, { addItem: itemId }], events);
+	return { ...work, events };
 }
 
 /* ------------------------------------------------------------------ */
