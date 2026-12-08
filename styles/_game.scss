@@ -278,12 +278,15 @@
 		width: min(780px, calc(100% - 2 * 270px));
 		display: flex;
 		flex-direction: column;
+		justify-content: flex-end;
 		gap: 10px;
 		padding-bottom: 20px;
 	}
 
+	/* Une fenêtre de récit basse : les anciennes répliques s'effacent vite et on remonte en faisant défiler. */
 	.story {
-		flex: 1 1 0;
+		flex: 0 1 auto;
+		height: clamp(150px, 30vh, 300px);
 		min-height: 0;
 	}
 
@@ -327,10 +330,15 @@
 	overscroll-behavior: contain;
 	scrollbar-width: none;
 	/* Plus une réplique est haut, plus elle s'efface. */
-	mask-image: linear-gradient(180deg, transparent 0%, #000 55%);
+	mask-image: linear-gradient(180deg, transparent 0%, rgb(0 0 0 / 35%) 22%, #000 50%);
 
 	&::-webkit-scrollbar {
 		display: none;
+	}
+
+	&:focus-visible {
+		outline: none;
+		box-shadow: var(--focus);
 	}
 
 	/* Les répliques se posent en bas, juste au-dessus des choix. */
