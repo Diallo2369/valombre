@@ -56,15 +56,15 @@ export const CH1_AUBERGE: Scene[] = [
 		// Ce qui guette dans la brume : on le voit (Rôdeur), on le flaire (Cœur-sauvage), on l'entend (Barde). Tout reste ici.
 		talents: {
 			rodeur: {
-				text: 'Œil de lynx : là, au ras du sol, deux petits yeux bleus et ronds ! Ils clignent… et disparaissent avec un minuscule ricanement.',
+				text: 'Grâce à votre œil de lynx, vous les repérez : là, au ras du sol, deux petits yeux bleus et ronds ! Ils clignent… et disparaissent avec un minuscule ricanement.',
 				effects: [{ setFlag: 'vu-brumelin' }, { setFlag: 'yeux-route' }],
 			},
 			danseur: {
-				text: 'Instinct sauvage : vous reniflez l’air. Une petite bête, pas méchante du tout… curieuse, et qui a très faim. Deux yeux bleus s’allument au ras du sol, puis s’éteignent.',
+				text: 'Grâce à votre instinct sauvage, vous reniflez l’air. Une petite bête, pas méchante du tout… curieuse, et qui a très faim. Deux yeux bleus s’allument au ras du sol, puis s’éteignent.',
 				effects: [{ setFlag: 'vu-brumelin' }, { setFlag: 'yeux-route' }],
 			},
 			barde: {
-				text: 'Oreille fine : sous la pluie, un tout petit ricanement, comme une bouilloire qui rit. Puis un gargouillis de ventre vide. Deux yeux bleus clignent au ras du sol.',
+				text: 'Grâce à votre oreille fine, vous l’entendez : sous la pluie, un tout petit ricanement, comme une bouilloire qui rit. Puis un gargouillis de ventre vide. Deux yeux bleus clignent au ras du sol.',
 				effects: [{ setFlag: 'vu-brumelin' }, { setFlag: 'yeux-route' }],
 			},
 		},
@@ -140,7 +140,7 @@ export const CH1_AUBERGE: Scene[] = [
 		},
 		talents: {
 			danseur: {
-				text: 'Instinct sauvage : vous poussez un petit sifflement doux, comme pour appeler un animal. Les yeux bleus clignent, et un minuscule « pff ! » vous répond, tout content.',
+				text: 'Grâce à votre instinct sauvage, vous poussez un petit sifflement doux, comme pour appeler un animal. Les yeux bleus clignent, et un minuscule « pff ! » vous répond, tout content.',
 				effects: [{ setFlag: 'brumelin-salue' }],
 			},
 		},
@@ -739,7 +739,7 @@ export const CH1_AUBERGE: Scene[] = [
 			saucisse: { to: 'pff-ami', consume: true, text: 'Pff engloutit la saucisse d’un coup. Elle était plus grosse que lui !' },
 		},
 		talents: {
-			danseur: { to: 'pff-ami', text: 'Instinct sauvage : vous vous accroupissez, lentement, et vous lui parlez comme à un petit animal blessé. Pff arrête de trembler et pose sa minuscule main sur la vôtre.' },
+			danseur: { to: 'pff-ami', text: 'Grâce à votre instinct sauvage, vous vous accroupissez, lentement, et vous lui parlez comme à un petit animal blessé. Pff arrête de trembler et pose sa minuscule main sur la vôtre.' },
 		},
 		choices: [
 			{

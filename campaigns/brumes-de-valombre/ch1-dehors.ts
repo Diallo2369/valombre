@@ -27,7 +27,7 @@ const DESCENDRE_DANS_LE_PUITS: Pick<Scene, 'uses' | 'talents'> = {
 			to: 'fond-puits',
 			travel: true,
 			again: true,
-			text: 'Instinct sauvage : vous descendez de pierre en pierre comme un lézard, puis vous guidez les autres, prise après prise. Plouf ! Tout le monde est en bas.',
+			text: 'Grâce à votre instinct sauvage, vous descendez de pierre en pierre comme un lézard, puis vous guidez les autres, prise après prise. Plouf ! Tout le monde est en bas.',
 		},
 	},
 };
@@ -148,7 +148,7 @@ export const CH1_DEHORS: Scene[] = [
 			{ label: 'Le laisser tranquille pour l’instant', to: 'cour' },
 		],
 		talents: {
-			barde: { to: 'tilo-raconte', text: 'Oreille fine : vous entendez qu’il ne boude pas, il a honte. Vous lui fredonnez doucement : « On a tous eu peur, un jour. » Tilo renifle… et se met à parler.' },
+			barde: { to: 'tilo-raconte', text: 'Grâce à votre oreille fine, vous entendez qu’il ne boude pas, il a honte. Vous lui fredonnez doucement : « On a tous eu peur, un jour. » Tilo renifle… et se met à parler.' },
 		},
 	},
 	{
@@ -211,7 +211,7 @@ export const CH1_DEHORS: Scene[] = [
 			{ label: 'Redescendre', to: 'ecurie' },
 		],
 		talents: {
-			danseur: { to: 'grenier-chat', text: 'Instinct sauvage : vous miaulez tout bas, exactement comme un chat. Minuit dresse les oreilles, vous répond, et descend de sa poutre pour venir vous renifler.' },
+			danseur: { to: 'grenier-chat', text: 'Grâce à votre instinct sauvage, vous miaulez tout bas, exactement comme un chat. Minuit dresse les oreilles, vous répond, et descend de sa poutre pour venir vous renifler.' },
 		},
 	},
 	{
@@ -265,8 +265,8 @@ export const CH1_DEHORS: Scene[] = [
 		onEnter: [{ clue: 'coffret' }],
 		// Le cadenas : la Guerrière l'arrache, le mage le fait sauter ; sinon un jet difficile, ou faire parler Gaspard.
 		talents: {
-			guerrier: { to: 'roulotte-coeur', text: 'Force : vous prenez le cadenas à pleine main et tirez. CRAC ! L’anneau de fer cède comme une brindille.' },
-			mage: { to: 'roulotte-coeur', text: 'Magie : vous soufflez une étincelle dans la serrure. Clic… clic… CLAC ! Le cadenas s’ouvre tout seul, l’air un peu vexé.' },
+			guerrier: { to: 'roulotte-coeur', text: 'Grâce à votre force, vous prenez le cadenas à pleine main et tirez. CRAC ! L’anneau de fer cède comme une brindille.' },
+			mage: { to: 'roulotte-coeur', text: 'Grâce à votre magie, vous soufflez une étincelle dans la serrure. Clic… clic… CLAC ! Le cadenas s’ouvre tout seul, l’air un peu vexé.' },
 		},
 		choices: [
 			{
@@ -417,7 +417,7 @@ export const CH1_DEHORS: Scene[] = [
 		],
 		talents: {
 			barde: {
-				text: 'Oreille fine : vous collez l’oreille tout près de ses lèvres. Ce ne sont pas des notes au hasard, ce sont des mots : « Dors, petite… dors… je ne serai plus seule… » La Dame ne chante pas pour faire peur. Elle chante pour ne pas rester seule.',
+				text: 'Grâce à votre oreille fine, vous collez l’oreille tout près de ses lèvres. Ce ne sont pas des notes au hasard, ce sont des mots : « Dors, petite… dors… je ne serai plus seule… » La Dame ne chante pas pour faire peur. Elle chante pour ne pas rester seule.',
 				effects: [{ clue: 'berceuse' }, { xp: 1 }],
 			},
 		},
@@ -443,7 +443,7 @@ export const CH1_DEHORS: Scene[] = [
 			lanterne: { if: [{ notFlag: 'moulin-eclaire' }], text: 'Vous levez la lanterne de Tilo. Sa flamme ne vacille pas, même ici : la chambre sort du noir.', effects: [{ setFlag: 'moulin-eclaire' }] },
 		},
 		talents: {
-			mage: { if: [{ notFlag: 'moulin-eclaire' }], text: 'Magie : vous claquez des doigts. Une petite flamme bleue se met à danser au-dessus de votre main, et toute la chambre s’éclaire.', effects: [{ setFlag: 'moulin-eclaire' }] },
+			mage: { if: [{ notFlag: 'moulin-eclaire' }], text: 'Grâce à votre magie, vous claquez des doigts. Une petite flamme bleue se met à danser au-dessus de votre main, et toute la chambre s’éclaire.', effects: [{ setFlag: 'moulin-eclaire' }] },
 		},
 		search: {
 			image: 'img-moulin',
@@ -556,7 +556,7 @@ export const CH1_DEHORS: Scene[] = [
 		],
 		talents: {
 			barde: {
-				text: 'Oreille fine : vous fermez les yeux et tendez l’oreille. La berceuse ralentit… et vous entendez chaque note, l’une après l’autre, comme si chaque caillou s’allumait quand il chante.',
+				text: 'Grâce à votre oreille fine, vous fermez les yeux et tendez l’oreille. La berceuse ralentit… et vous entendez chaque note, l’une après l’autre, comme si chaque caillou s’allumait quand il chante.',
 				effects: [{ setFlag: 'oreille-puits' }],
 			},
 		},
@@ -758,7 +758,7 @@ export const CH1_DEHORS: Scene[] = [
 		talents: {
 			rodeur: {
 				if: [{ notItem: 'echarpe-rouge' }],
-				text: 'Œil de lynx : là, accrochée à une ronce, une tache rouge ! Une écharpe. Lisette est bien passée par ici.',
+				text: 'Grâce à votre œil de lynx, vous la repérez : là, accrochée à une ronce, une tache rouge ! Une écharpe. Lisette est bien passée par ici.',
 				effects: [{ addItem: 'echarpe-rouge' }, { clue: 'lumiere-bleue' }],
 			},
 		},

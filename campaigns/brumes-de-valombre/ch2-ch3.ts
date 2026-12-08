@@ -92,8 +92,8 @@ export const CH2_CH3: Scene[] = [
 			{ label: 'Continuer le chemin', to: 'gue' },
 		],
 		talents: {
-			rodeur: { if: [{ notFlag: 'secret-loup' }], to: 'pierres-secret', text: 'Œil de lynx : sous le lichen, vous repérez les traits les plus fins. Les signes s’assemblent, pierre après pierre…' },
-			mage: { if: [{ notFlag: 'secret-loup' }], to: 'pierres-secret', text: 'Magie : vous posez la main sur la première pierre. Les gravures s’allument d’une lueur dorée, l’une après l’autre, et racontent leur histoire.' },
+			rodeur: { if: [{ notFlag: 'secret-loup' }], to: 'pierres-secret', text: 'Grâce à votre œil de lynx, sous le lichen, vous repérez les traits les plus fins. Les signes s’assemblent, pierre après pierre…' },
+			mage: { if: [{ notFlag: 'secret-loup' }], to: 'pierres-secret', text: 'Grâce à votre magie, vous posez la main sur la première pierre. Les gravures s’allument d’une lueur dorée, l’une après l’autre, et racontent leur histoire.' },
 		},
 	},
 	{
@@ -139,7 +139,7 @@ export const CH2_CH3: Scene[] = [
 		],
 		uses: { corde: { to: 'gue', travel: true, text: 'Vous attachez la corde à un tronc et descendez tranquillement, l’un après l’autre. Bien joué : avec une corde, le ravin est un jeu d’enfant.' } },
 		talents: {
-			danseur: { to: 'gue', travel: true, text: 'Instinct sauvage : vous repérez le chemin des chamois, de racine en racine, et montrez aux autres où poser les pieds. Personne ne glisse.' },
+			danseur: { to: 'gue', travel: true, text: 'Grâce à votre instinct sauvage, vous repérez le chemin des chamois, de racine en racine, et montrez aux autres où poser les pieds. Personne ne glisse.' },
 		},
 	},
 	{
@@ -316,7 +316,7 @@ export const CH2_CH3: Scene[] = [
 		],
 		uses: { 'plume-heron': { to: 'clairiere-vent', consume: true } },
 		talents: {
-			danseur: { to: 'clairiere-amis', text: 'Instinct sauvage : vous vous mettez à quatre pattes et sifflez comme une bouilloire. Les brumelins s’arrêtent net… puis éclatent de rire : vous parlez leur langue !' },
+			danseur: { to: 'clairiere-amis', text: 'Grâce à votre instinct sauvage, vous vous mettez à quatre pattes et sifflez comme une bouilloire. Les brumelins s’arrêtent net… puis éclatent de rire : vous parlez leur langue !' },
 		},
 	},
 	{
@@ -356,7 +356,7 @@ export const CH2_CH3: Scene[] = [
 		],
 		uses: { 'plume-heron': { to: 'clairiere-vent', consume: true } },
 		talents: {
-			danseur: { to: 'clairiere-amis', text: 'Instinct sauvage : vous vous mettez à quatre pattes et sifflez comme une bouilloire. Les brumelins s’arrêtent net… puis éclatent de rire : vous parlez leur langue !' },
+			danseur: { to: 'clairiere-amis', text: 'Grâce à votre instinct sauvage, vous vous mettez à quatre pattes et sifflez comme une bouilloire. Les brumelins s’arrêtent net… puis éclatent de rire : vous parlez leur langue !' },
 		},
 	},
 	{
@@ -645,7 +645,7 @@ export const CH2_CH3: Scene[] = [
 		],
 		uses: { 'herbes-veille': { to: 'autel', text: 'Vous froissez les herbes de Corvine sous votre nez. Menthe et ortie : vous voilà parfaitement réveillés !' } },
 		talents: {
-			barde: { to: 'autel', text: 'Oreille fine : au milieu de la berceuse, vous entendez une note qui tremble, une note triste. Vous chantez la note juste par-dessus. Le charme se brise, et tout le monde se réveille d’un coup.' },
+			barde: { to: 'autel', text: 'Grâce à votre oreille fine, au milieu de la berceuse, vous entendez une note qui tremble, une note triste. Vous chantez la note juste par-dessus. Le charme se brise, et tout le monde se réveille d’un coup.' },
 		},
 	},
 	{
