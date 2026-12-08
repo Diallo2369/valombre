@@ -36,6 +36,7 @@ export const CH1_AUBERGE: Scene[] = [
 			{ label: 'Courir jusqu’à l’auberge sans se retourner', to: 'auberge-porte' },
 			{
 				label: 'Avancer prudemment en observant la brume',
+				if: [{ notFlag: 'yeux-route' }],
 				check: {
 					stat: 'esprit',
 					difficulty: 'facile',
@@ -53,7 +54,6 @@ export const CH1_AUBERGE: Scene[] = [
 		],
 		talents: {
 			rodeur: {
-				to: 'auberge-porte',
 				text: 'Œil de lynx : là, au ras du sol, deux petits yeux bleus et ronds ! Ils clignent… et disparaissent avec un minuscule ricanement.',
 				effects: [{ setFlag: 'vu-brumelin' }, { setFlag: 'yeux-route' }],
 			},
@@ -105,25 +105,24 @@ export const CH1_AUBERGE: Scene[] = [
 		choices: [
 			{
 				label: 'Faire un petit signe de la main aux yeux bleus',
-				to: 'salle-arrivee',
-				text: 'Les yeux clignent… et un minuscule « pff ! » répond, comme un rire étouffé. Puis plus rien. Vous entrez, un sourire aux lèvres.',
+				if: [{ notFlag: 'brumelin-salue' }],
+				to: 'dernier-regard',
+				text: 'Les yeux clignent… et un minuscule « pff ! » répond, comme un rire étouffé.',
 				effects: [{ setFlag: 'brumelin-salue' }],
 			},
-			{ label: 'Entrer vite, sans se retourner cette fois', to: 'salle-arrivee' },
+			{ label: 'Entrer dans l’auberge', to: 'salle-arrivee' },
 		],
 		// Rien n'est proposé : il faut penser au bout de pain du sac, ou au talent du Cœur-sauvage.
 		uses: {
 			pain: {
-				to: 'salle-arrivee',
 				consume: true,
-				text: 'Vous lancez le bout de pain vers la brume. On entend croquer, puis un tout petit « merci ! » avec une voix de bouilloire. Berthe vous tire à l’intérieur par la manche.',
+				text: 'Vous lancez le bout de pain vers la brume. On entend croquer, puis un tout petit « merci ! » avec une voix de bouilloire. Les yeux bleus clignent, tout contents.',
 				effects: [{ setFlag: 'pain-brumelin' }],
 			},
 		},
 		talents: {
 			danseur: {
-				to: 'salle-arrivee',
-				text: 'Instinct sauvage : vous poussez un petit sifflement doux, comme pour appeler un animal. Les yeux bleus clignent, et un minuscule « pff ! » vous répond, tout content. Berthe vous tire à l’intérieur par la manche.',
+				text: 'Instinct sauvage : vous poussez un petit sifflement doux, comme pour appeler un animal. Les yeux bleus clignent, et un minuscule « pff ! » vous répond, tout content.',
 				effects: [{ setFlag: 'brumelin-salue' }],
 			},
 		},

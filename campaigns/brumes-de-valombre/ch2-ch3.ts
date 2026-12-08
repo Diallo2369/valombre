@@ -136,9 +136,9 @@ export const CH2_CH3: Scene[] = [
 			},
 			{ label: 'Remonter et prendre un autre chemin', to: 'oree' },
 		],
-		uses: { corde: { to: 'gue', text: 'Vous attachez la corde à un tronc et descendez tranquillement, l’un après l’autre. Bien joué : avec une corde, le ravin est un jeu d’enfant.' } },
+		uses: { corde: { to: 'gue', travel: true, text: 'Vous attachez la corde à un tronc et descendez tranquillement, l’un après l’autre. Bien joué : avec une corde, le ravin est un jeu d’enfant.' } },
 		talents: {
-			danseur: { to: 'gue', text: 'Instinct sauvage : vous repérez le chemin des chamois, de racine en racine, et montrez aux autres où poser les pieds. Personne ne glisse.' },
+			danseur: { to: 'gue', travel: true, text: 'Instinct sauvage : vous repérez le chemin des chamois, de racine en racine, et montrez aux autres où poser les pieds. Personne ne glisse.' },
 		},
 	},
 	{

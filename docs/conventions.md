@@ -97,6 +97,10 @@ Détail et tableau des mécaniques : `docs/mecaniques-aventure.md`.
 - **Chaque classe a un talent hors combat** (`scene.talents[classe]`, bouton « ✋ Utiliser un talent ») : Guerrière la force,
   Cœur-sauvage l'instinct (grimper, flairer, les bêtes), Rôdeur l'œil de lynx, Mage la magie (allumer, éclairer),
   Barde l'oreille fine (un `puzzle.slowIf` ralentit les sons et fait briller les pièces). Chaque héros doit avoir son moment.
+- **Un objet ou un talent ne déplace jamais le groupe** : il montre son effet sur place (la créature croque le pain),
+  puis ce sont les joueurs qui décident où aller. Seule exception, quand le geste EST le trajet (descendre dans le puits
+  avec la corde) : `travel: true`. Le validateur le vérifie. Idem pour un choix « faire un geste » : il ne fait pas
+  entrer quelque part dans la foulée.
 - **Un talent n'est jamais indispensable** : on joue à 1, 2 ou 3 héros, donc tout ce qu'ouvre un talent s'ouvre aussi
   autrement (un objet du sac, un jet de dé, un indice, un détour, un mini-jeu qu'on peut abandonner). Le talent rend
   juste les choses plus faciles, plus riches, ou donne une réplique en plus. L'indice de secours s'adapte au groupe

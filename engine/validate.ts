@@ -81,6 +81,9 @@ export function validateCampaign(campaign: Campaign, common: MediaAsset[]): stri
 			checkEffects(aw, act.effects);
 			checkTo(aw, act.to);
 			if (act.to) reached.add(act.to);
+			const there = act.to ? campaign.scenes[act.to] : undefined;
+			if (there && !act.travel && placeOf(there) !== placeOf(s))
+				errors.push(`${aw} : un objet ou un talent ne déplace pas le groupe (il montre son effet sur place) ; si le geste est un trajet, ajouter travel: true`);
 			if (act.who) need(Boolean(campaign.npcs[act.who]), `${aw} : personnage inconnu « ${act.who} »`);
 			if (act.effects?.some((e) => 'message' in e)) errors.push(`${aw} : le résultat se raconte (text, lu à voix haute), pas dans une bulle (message)`);
 		}

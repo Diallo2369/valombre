@@ -159,6 +159,11 @@ export interface Act {
 	again?: boolean;
 	/** L'objet est perdu (consommé). */
 	consume?: boolean;
+	/**
+	 * Le geste EST un déplacement (descendre dans le puits avec la corde) : seul cas où `to` peut changer de lieu.
+	 * Sinon un objet ou un talent montre son effet sur place, et le groupe décide lui-même de la suite.
+	 */
+	travel?: boolean;
 }
 
 /** Une fouille : une illustration, des endroits à cliquer. */

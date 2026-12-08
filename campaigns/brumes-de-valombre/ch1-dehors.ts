@@ -17,6 +17,7 @@ const DESCENDRE_DANS_LE_PUITS: Pick<Scene, 'uses' | 'talents'> = {
 	uses: {
 		corde: {
 			to: 'fond-puits',
+			travel: true,
 			again: true,
 			text: 'Vous nouez la corde à la poulie et descendez, main après main, dans le noir. Plouf ! Vos pieds touchent l’eau.',
 		},
@@ -24,6 +25,7 @@ const DESCENDRE_DANS_LE_PUITS: Pick<Scene, 'uses' | 'talents'> = {
 	talents: {
 		danseur: {
 			to: 'fond-puits',
+			travel: true,
 			again: true,
 			text: 'Instinct sauvage : vous descendez de pierre en pierre comme un lézard, puis vous guidez les autres, prise après prise. Plouf ! Tout le monde est en bas.',
 		},
