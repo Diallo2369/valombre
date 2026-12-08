@@ -4364,9 +4364,12 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
  * les actions en arc de cercle en bas à droite (la grosse dans le coin), la consigne en bas au milieu.
  */
 .game__layout--fight {
+	/* La hauteur sous la barre : le plateau s'y dimensionne (.fight--hud .board-wrap). */
+	--layout-h: calc(100dvh - var(--game-bar, 64px));
+
 	@media (min-width: $bp-l) {
 		grid-template-columns: minmax(0, 1fr);
-		height: calc(100dvh - var(--game-bar, 64px));
+		height: var(--layout-h);
 		padding: 0;
 		gap: 0;
 		overflow: hidden;
