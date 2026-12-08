@@ -188,9 +188,15 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 					.join(' ')}
 				style={npc && !isNarr ? ({ '--npc': npc.color } as React.CSSProperties) : undefined}
 			>
-				{/* Pas encore de portrait dessiné : pas de rond vide, le nom et le liseré suffisent. */}
-				{!isNarr && npc?.portrait && media[npc.portrait] ? (
-					<MediaView className="story__portrait" media={media} image={npc.portrait} alt="" />
+				{/* La place du visage est toujours réservée ; tant que le portrait n'est pas dessiné, son initiale. */}
+				{!isNarr && npc ? (
+					npc.portrait && media[npc.portrait] ? (
+						<MediaView className="story__portrait" media={media} image={npc.portrait} alt="" />
+					) : (
+						<span className="story__portrait story__portrait--initial" aria-hidden="true">
+							{npc.name.replace(/^(le |la |l’|l')/i, '').charAt(0).toUpperCase()}
+						</span>
+					)
 				) : null}
 				<div className="story__body">
 					{!isNarr && npc ? <span className="story__who">{npc.name}</span> : null}
