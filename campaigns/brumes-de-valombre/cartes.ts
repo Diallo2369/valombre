@@ -7,20 +7,20 @@ import type { ZoneMap } from '@/engine/types';
  * Elles suivent la composition demandée dans media.ts : à recaler une fois l'illustration reçue.
  */
 export const ZONE_MAPS: Record<string, ZoneMap> = {
-	/* L'intérieur du Chaudron Fêlé, en coupe : l'étage, la grande salle, la cuisine, la cave. */
+	/* L'intérieur du Chaudron Fêlé, vu du dessus : la grande salle et la cuisine ; l'escalier (les chambres) et la trappe (la cave). */
 	auberge: {
 		image: 'carte-auberge',
 		title: 'Le Chaudron Fêlé',
 		pins: [
-			{ id: 'salle', kind: 'lieu', label: 'La grande salle', to: 'salle-commune', x: 27, y: 70 },
-			{ id: 'aubin', kind: 'perso', npc: 'aubin', label: 'Aubin', to: 'aubin', x: 11, y: 60 },
-			{ id: 'brac', kind: 'perso', npc: 'brac', label: 'Le sergent Brac', to: 'brac', x: 20, y: 50 },
-			{ id: 'gaspard', kind: 'perso', npc: 'gaspard', label: 'Gaspard', to: 'gaspard', if: [{ notFlag: 'gaspard-parti' }], x: 32, y: 50 },
-			{ id: 'berthe', kind: 'perso', npc: 'berthe', label: 'Berthe', to: 'berthe', x: 45, y: 56 },
-			{ id: 'tableau', kind: 'objet', label: 'Le tableau des missions', to: 'tableau', x: 45, y: 38 },
-			{ id: 'ossian', kind: 'perso', npc: 'ossian', label: 'Ossian', to: 'ossian', x: 58, y: 54 },
-			{ id: 'chambres', kind: 'lieu', label: 'Les chambres', to: 'repos', x: 50, y: 22 },
-			{ id: 'cuisine', kind: 'lieu', label: 'La cuisine', to: 'cuisine', x: 84, y: 62 },
+			{ id: 'salle', kind: 'lieu', label: 'La grande salle', to: 'salle-commune', x: 40, y: 84 },
+			{ id: 'aubin', kind: 'perso', npc: 'aubin', label: 'Aubin', to: 'aubin', x: 26, y: 80 },
+			{ id: 'brac', kind: 'perso', npc: 'brac', label: 'Le sergent Brac', to: 'brac', x: 12, y: 40 },
+			{ id: 'gaspard', kind: 'perso', npc: 'gaspard', label: 'Gaspard', to: 'gaspard', if: [{ notFlag: 'gaspard-parti' }], x: 33, y: 52 },
+			{ id: 'berthe', kind: 'perso', npc: 'berthe', label: 'Berthe', to: 'berthe', x: 52, y: 52 },
+			{ id: 'tableau', kind: 'objet', label: 'Le tableau des missions', to: 'tableau', x: 46, y: 14 },
+			{ id: 'ossian', kind: 'perso', npc: 'ossian', label: 'Ossian', to: 'ossian', x: 28, y: 30 },
+			{ id: 'chambres', kind: 'lieu', label: 'Les chambres', to: 'repos', x: 58, y: 74 },
+			{ id: 'cuisine', kind: 'lieu', label: 'La cuisine', to: 'cuisine', x: 82, y: 62 },
 			{
 				id: 'four',
 				kind: 'objet',
@@ -29,13 +29,13 @@ export const ZONE_MAPS: Record<string, ZoneMap> = {
 				once: true,
 				text: 'Une bonne odeur sort du four. Vous chipez un morceau de pain encore tiède. Miam.',
 				effects: [{ heal: 1 }],
-				x: 76,
-				y: 46,
+				x: 82,
+				y: 24,
 			},
-			{ id: 'cave', kind: 'lieu', label: 'La cave', to: 'cave', if: [{ quest: 'q-cave', status: 'active' }], x: 82, y: 86 },
-			{ id: 'village', kind: 'sortie', label: 'Le village', to: 'place', x: 4, y: 40 },
-			{ id: 'cour', kind: 'sortie', label: 'La cour', to: 'cour', x: 96, y: 52 },
-			{ id: 'depart', kind: 'sortie', label: '⭐ Partir pour le Bois-Noir', to: 'depart', if: [{ flag: 'pret-a-partir' }], x: 12, y: 24 },
+			{ id: 'cave', kind: 'lieu', label: 'La cave', to: 'cave', if: [{ quest: 'q-cave', status: 'active' }], x: 80, y: 82 },
+			{ id: 'village', kind: 'sortie', label: 'Le village', to: 'place', x: 16, y: 92 },
+			{ id: 'cour', kind: 'sortie', label: 'La cour', to: 'cour', x: 96, y: 50 },
+			{ id: 'depart', kind: 'sortie', label: '⭐ Partir pour le Bois-Noir', to: 'depart', if: [{ flag: 'pret-a-partir' }], x: 6, y: 80 },
 		],
 	},
 
