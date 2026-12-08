@@ -644,15 +644,18 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 							className={`questpop questpop--${questPop.tone}`}
 							role="status"
 							onAnimationEnd={(e) => {
-								if (e.target !== e.currentTarget) return;
-								// La bulle s'est repliée sur sa droite : de là part l'orbe, qui volette jusqu'au journal.
+								// Seulement la fin de la bulle elle-même (pas celle de son texte ni de sa lumière, qui finissent en même temps).
+								if (e.target !== e.currentTarget || !['questpop-life', 'questpop-still'].includes(e.animationName)) return;
+								// La bulle s'est refermée sur le rond de sa droite (48 px) : de son centre part l'orbe, qui volette jusqu'au journal.
 								const from = e.currentTarget.getBoundingClientRect();
 								const to = journalBtn.current?.getBoundingClientRect();
 								if (screenFx.current && to?.width) {
 									setFairyFlying(true);
-									screenFx.current.fairy({ x: from.right, y: from.top + from.height / 2 }, { x: to.left + to.width / 2, y: to.top + to.height / 2 }, () =>
-										setFairyFlying(false),
-									);
+									screenFx.current.fairy({ x: from.right - 24, y: from.top + from.height / 2 }, { x: to.left + to.width / 2, y: to.top + to.height / 2 }, () => {
+										// Le petit son du soin : l'orbe s'est posée sur le journal.
+										playSfx('sfx-soin');
+										setFairyFlying(false);
+									});
 								}
 								setQuestPops((q) => q.slice(1));
 							}}

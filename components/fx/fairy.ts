@@ -64,9 +64,10 @@ export class ScreenFx {
 			return { x: x + nx * wave, y: y + ny * wave + Math.sin(t * Math.PI * 11) * 3 };
 		};
 
-		// La naissance de l'orbe : quelques reflets là où la bulle s'est refermée.
-		eng.burst(from, 8, { speed: 90, life: 500, size: 4, sizeEnd: 1, color: GOLD, drag: 2, neon: true });
-		eng.add({ x: from.x, y: from.y, life: 360, size: 6, sizeEnd: 34, color: '#ffe28a', shape: 'ring', alpha: 0.7, neon: true });
+		// La naissance de l'orbe : elle prend le relais de la lumière de la bulle, qui s'ouvre en halo et lâche quelques reflets.
+		eng.add({ x: from.x, y: from.y, life: 420, size: 16, sizeEnd: 46, color: '#f6c27f', alpha: 0.55, neon: true, core: false });
+		eng.add({ x: from.x, y: from.y, life: 380, size: 8, sizeEnd: 30, color: '#ffe28a', shape: 'ring', alpha: 0.5, neon: true });
+		eng.burst(from, 6, { speed: 70, life: 520, size: 3.5, sizeEnd: 1, color: GOLD, drag: 2, neon: true });
 
 		eng.draw({
 			life: FLIGHT_MS,

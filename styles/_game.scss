@@ -2559,7 +2559,10 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 	gap: 12px;
 	width: max-content;
 	max-width: min(680px, 92vw);
-	padding: 8px 8px 8px 16px;
+	/* Hauteur fixe : en se repliant, la bulle finit en un rond de cette taille, sur sa droite. */
+	box-sizing: border-box;
+	height: 48px;
+	padding: 0 7px 0 16px;
 	border-radius: 999px;
 	border: 1px solid var(--ember-400);
 	@include glass;
@@ -2571,19 +2574,50 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 	font-weight: 700;
 	text-align: left;
 	/*
-	 * Elle arrive, reste le temps d'être lue, puis se replie de gauche à droite en une petite lumière (sur son bord
-	 * droit) : de là, l'orbe de fée prend le relais et vole jusqu'au journal. La fin de l'animation la retire.
+	 * Elle arrive, reste le temps d'être lue, puis se referme de gauche à droite : son texte s'éteint, il ne reste
+	 * qu'un rond sur sa droite, qui s'allume et se resserre en petite lumière. L'orbe de fée (PixiJS) naît là, à la
+	 * fin de l'animation (qui retire la bulle), et vole jusqu'au journal. Les trois animations vont du même pas.
 	 */
-	transform-origin: 100% 50%;
 	animation: questpop-life 7.5s ease-in-out both;
+
+	> * {
+		animation: questpop-content 7.5s linear both;
+	}
+
+	/* La lumière qui monte dans le rond, juste avant que l'orbe ne prenne le relais. */
+	&::after {
+		content: '';
+		position: absolute;
+		top: -1px;
+		right: -1px;
+		bottom: -1px;
+		aspect-ratio: 1;
+		border-radius: 50%;
+		background: radial-gradient(circle, #fffbea 0 20%, #ffe28a 32%, #f6c27f 50%, rgb(246 194 127 / 0%) 72%);
+		pointer-events: none;
+		animation: questpop-orb 7.5s ease-in both;
+	}
 
 	&:hover,
 	&:focus-within {
-		animation-play-state: paused;
+		&,
+		> *,
+		&::after {
+			animation-play-state: paused;
+		}
 	}
 
 	@media (prefers-reduced-motion: reduce) {
 		animation-name: questpop-still;
+
+		> *,
+		&::after {
+			animation: none;
+		}
+
+		&::after {
+			opacity: 0;
+		}
 	}
 
 	&--bad {
@@ -2636,27 +2670,54 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 		opacity: 0;
 		translate: -50% -12px;
 		filter: blur(6px);
+		clip-path: inset(-40px round 64px);
 	}
 
-	6%,
-	91% {
+	6% {
 		opacity: 1;
 		translate: -50% 0;
-		scale: 1;
 		filter: none;
 	}
 
-	/* Le repli : la bulle se resserre vers la droite, son texte s'efface, il reste un point de lumière. */
-	97% {
-		opacity: 1;
-		scale: 0.06 0.5;
-		filter: brightness(2.2);
+	/* Toute la bulle, et sa lueur autour. */
+	84% {
+		clip-path: inset(-40px round 64px);
 	}
 
+	/* Refermée de gauche à droite : il ne reste que le rond de droite… */
+	92% {
+		clip-path: inset(0 0 0 calc(100% - 48px) round 24px);
+	}
+
+	/* … qui se resserre sur son cœur de lumière, là où naît l'orbe. */
+	98%,
+	100% {
+		clip-path: inset(16px 16px 16px calc(100% - 32px) round 8px);
+	}
+}
+
+/* Le texte et le bouton s'éteignent pendant que la bulle se referme. */
+@keyframes questpop-content {
+	0%,
+	84% {
+		opacity: 1;
+	}
+
+	90%,
 	100% {
 		opacity: 0;
-		scale: 0 0.3;
-		filter: brightness(2.5);
+	}
+}
+
+@keyframes questpop-orb {
+	0%,
+	87% {
+		opacity: 0;
+	}
+
+	95%,
+	100% {
+		opacity: 1;
 	}
 }
 
