@@ -188,7 +188,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 		return [...result(narration.before), ...visibleLines(game, scene).map((l) => ({ ...l, result: false })), ...result(narration.after)];
 	}, [narration, game, scene]);
 	/**
-	 * Chaque choix annonce ce qu'il donnera (✨ nouveau, 💬 du neuf, ✓ déjà vu) ; ceux qui ne mènent à rien de neuf
+	 * Un choix déjà ouvert annonce ce qu'il donnera encore (💬 du neuf, ✓ déjà vu) ; ceux qui ne mènent à rien de neuf
 	 * passent en bas de leur groupe. La liste triée sert aussi aux touches 1, 2, 3…
 	 */
 	const hints = useMemo(
