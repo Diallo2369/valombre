@@ -279,6 +279,8 @@ export const QUESTS: Record<string, Quest> = {
 		xp: 3,
 		giver: 'berthe',
 		reward: 4,
+		// Confiée en punition (le pain chipé au four) : Berthe ne paiera pas… sauf si l'on se fait ami de Pff.
+		rewardLost: { flag: 'cave-penitence', text: 'le pain chipé' },
 		steps: [{ text: 'Descendre à la cave, par la cuisine, et découvrir ce qui fait peur aux rats', done: [{ flag: 'cave-finie' }] }],
 	},
 	'q-minuit': {

@@ -904,9 +904,14 @@ export const CH1_AUBERGE: Scene[] = [
 		media: { image: 'img-cave', music: 'mus-auberge', ambience: 'amb-cave' },
 		lines: [
 			{ who: 'narrateur', text: 'La petite créature file par le soupirail en laissant derrière elle un filet de brume. Les rats, eux, reviennent tranquillement grignoter leurs miettes à leur place.' },
-			{ who: 'berthe', text: 'Plus un couinement ! Vous êtes des champions ! Tenez, une potion de ma grand-mère, et les quatre pièces promises sur le tableau.' },
+			{ who: 'berthe', text: 'Plus un couinement ! Vous êtes des champions ! Tenez, une potion de ma grand-mère, et les quatre pièces promises sur le tableau.', if: [{ notFlag: 'cave-penitence' }] },
+			{
+				who: 'berthe',
+				text: 'Plus un couinement ! Tenez, une potion de ma grand-mère. Mais pas de pièces cette fois, mes poussins : ça, c’était pour le pain. Merci quand même, hein.',
+				if: [{ flag: 'cave-penitence' }],
+			},
 		],
-		onEnter: [{ addItem: 'potion' }, { setFlag: 'pff-chasse' }, { setFlag: 'cave-finie' }, { gold: 4 }],
+		onEnter: [{ addItem: 'potion' }, { setFlag: 'pff-chasse' }, { setFlag: 'cave-finie' }, { gold: 4, if: [{ notFlag: 'cave-penitence' }] }],
 	},
 	{
 		id: 'pff-fuit',
@@ -917,9 +922,14 @@ export const CH1_AUBERGE: Scene[] = [
 		media: { image: 'img-cave', music: 'mus-auberge', ambience: 'amb-cave' },
 		lines: [
 			{ who: 'narrateur', text: 'Pff bondit hors du tonneau et disparaît par le soupirail en couinant. Les rats reviennent à leur place, rassurés.' },
-			{ who: 'narrateur', text: 'Dommage : il avait l’air de vouloir dire quelque chose… Berthe, elle, est ravie : une potion et quatre pièces pour la peine.' },
+			{ who: 'narrateur', text: 'Dommage : il avait l’air de vouloir dire quelque chose… Berthe, elle, est ravie : une potion et quatre pièces pour la peine.', if: [{ notFlag: 'cave-penitence' }] },
+			{
+				who: 'narrateur',
+				text: 'Dommage : il avait l’air de vouloir dire quelque chose… Berthe, elle, est ravie : une potion pour la peine. Mais pas une pièce : « Ça, c’était pour le pain ! »',
+				if: [{ flag: 'cave-penitence' }],
+			},
 		],
-		onEnter: [{ quest: 'q-cave', status: 'done' }, { addItem: 'potion' }, { setFlag: 'cave-finie' }, { gold: 4 }],
+		onEnter: [{ quest: 'q-cave', status: 'done' }, { addItem: 'potion' }, { setFlag: 'cave-finie' }, { gold: 4, if: [{ notFlag: 'cave-penitence' }] }],
 	},
 	{
 		id: 'pff-ami',
@@ -934,7 +944,18 @@ export const CH1_AUBERGE: Scene[] = [
 			{ who: 'pff', text: 'Grande Dame Grise triste. Très triste. Quelqu’un a volé sa pierre qui brille. Alors elle dort, et la Grise déborde partout, et Pff tombe dans tonneau.' },
 			{ who: 'pff', text: 'Pff connaît chemin secret sous les racines ! Pff vient avec vous ? Oui ? Oui !' },
 			{ who: 'pff', text: 'Sur la route, c’était Pff ! Pff vous a suivis jusqu’ici. Pff a eu peur de la grosse dame à la porte, alors Pff est passé par le soupirail.', if: [{ flag: 'vu-brumelin' }] },
-			{ who: 'narrateur', text: 'Sans attendre la réponse, Pff saute dans votre sac et ne laisse dépasser que ses deux oreilles. Là-haut, Berthe n’en revient pas : plus un rat ne bouge. Elle vous glisse les quatre pièces promises.' },
+			{
+				who: 'narrateur',
+				text: 'Sans attendre la réponse, Pff saute dans votre sac et ne laisse dépasser que ses deux oreilles. Là-haut, Berthe n’en revient pas : plus un rat ne bouge. Elle vous glisse les quatre pièces promises.',
+				if: [{ notFlag: 'cave-penitence' }],
+			},
+			// Le rachat : avoir été doux avec la petite bête efface le pain chipé.
+			{
+				who: 'narrateur',
+				text: 'Sans attendre la réponse, Pff saute dans votre sac et ne laisse dépasser que ses deux oreilles. Là-haut, Berthe n’en revient pas : plus un rat ne bouge, et vous avez été si doux avec la petite bête…',
+				if: [{ flag: 'cave-penitence' }],
+			},
+			{ who: 'berthe', text: 'Bon. Pour le pain, on est quittes. Tenez, vos quatre pièces : vous les avez bien gagnées.', if: [{ flag: 'cave-penitence' }] },
 		],
 		onEnter: [{ setFlag: 'pff-ami' }, { clue: 'pff' }, { quest: 'q-cave', status: 'done' }, { setFlag: 'cave-finie' }, { gold: 4 }],
 	},

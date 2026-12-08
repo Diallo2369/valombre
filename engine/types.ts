@@ -469,6 +469,11 @@ export interface Quest {
 	/** Qui la confie (un PNJ) et ce qu'elle rapporte : une mission du tableau. */
 	giver?: string;
 	reward?: number;
+	/**
+	 * La récompense est perdue après une bêtise (le drapeau `flag` posé) : le journal dit pourquoi (`text`) à la place
+	 * des pièces. Ce sont les scènes de fin de mission qui ne paient pas (ou paient quand même, si on s'est racheté).
+	 */
+	rewardLost?: { flag: string; text: string };
 	/** Une mission qu'on peut refaire (le tableau en redemande toujours). */
 	repeatable?: boolean;
 }

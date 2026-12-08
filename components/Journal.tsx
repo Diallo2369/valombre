@@ -150,6 +150,7 @@ function QuestDetail({ campaign, game, quest, status, goalStep }: { campaign: Ca
 	const steps = questSteps(game, quest);
 	const giver = quest.giver ? campaign.npcs[quest.giver]?.name : undefined;
 	const again = quest.repeatable && status === 'done';
+	const lost = quest.rewardLost && game.state.flags.includes(quest.rewardLost.flag) ? quest.rewardLost.text : undefined;
 	return (
 		<article className="journal__detail" aria-labelledby="journal-quest-title">
 			<h3 id="journal-quest-title" className="journal__detail-title">
@@ -158,7 +159,7 @@ function QuestDetail({ campaign, game, quest, status, goalStep }: { campaign: Ca
 			{giver || quest.reward || again ? (
 				<p className="journal__meta">
 					{giver ? <span>Pour {giver}</span> : null}
-					{quest.reward ? <span>🪙 {quest.reward} pièces</span> : null}
+					{quest.reward ? <span>{lost ? `🪙 Sans récompense : ${lost}` : `🪙 ${quest.reward} pièces`}</span> : null}
 					{again ? <span>Faite : à refaire quand vous voulez</span> : null}
 				</p>
 			) : null}
