@@ -478,7 +478,11 @@ function bumpTries(state: GameState, sceneId: string) {
 /** Une action libre réussie : on la raconte, on applique ses effets, puis on change de scène ou on relit celle-ci. */
 function performAct(campaign: Campaign, work: Game, scene: Scene, act: Act, doneKey: string, events: GameEvent[]): StepResult {
 	if (!act.again) addFlag(work.state, doneKey);
-	if (act.text) events.push({ kind: 'narration', text: act.text, who: act.who });
+	if (act.text) {
+		events.push({ kind: 'narration', text: act.text, who: act.who });
+		// Dans la chronique aussi : on doit pouvoir retrouver ce que le geste a donné.
+		log(work.state, 'effect', act.text);
+	}
 	applyEffects(campaign, work, act.effects, events);
 	nextSpokes(work);
 	return enterScene(campaign, work, act.to ?? scene.id, events);

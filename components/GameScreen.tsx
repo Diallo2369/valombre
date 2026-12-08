@@ -77,10 +77,12 @@ type PendingRoll =
 	| { kind: 'flee'; request: RollRequest };
 
 /** Le volet ouvert : journal, sac, réglages, ou la fiche d'un héros. */
-type Panel = null | 'journal' | 'sac' | 'talents' | 'reglages' | { sheet: string };
+/** « sac » / « talents » : pour agir dans la scène (sous les choix) ; « -voir » : juste regarder (en haut à gauche). */
+type Panel = null | 'journal' | 'sac' | 'sac-voir' | 'talents' | 'talents-voir' | 'reglages' | { sheet: string };
 
 
 let toastSeq = 0;
+type StoryLine = { who: string; text: string };
 /** Respiration entre l'arrivée dans une scène et la première réplique. */
 const SETTLE_MS = 1200;
 /** Temps de lecture d'une réplique sans enregistrement (pour la dévoiler à son tour). */
@@ -90,7 +92,11 @@ const NO_LIGHTS: never[] = [];
 
 export function GameScreen({ adventureId, adventureName, campaign, initial, media, voices, sandbox = false, tutorial: tutorialTodo = false }: Props) {
 	const [game, setGame] = useState<Game>(initial);
-	const [narration, setNarration] = useState<{ who: string; text: string }[]>([]);
+	/**
+	 * Phrases de résultat. `before` : le trajet, avant la scène où l'on arrive. `after` : ce qu'on fait sur place
+	 * (un talent, un objet, un jet de dé), ajouté à la suite à chaque geste, comme un fil qu'on continue.
+	 */
+	const [narration, setNarration] = useState<{ before: StoryLine[]; after: StoryLine[] }>({ before: [], after: [] });
 	const [toasts, setToasts] = useState<Toast[]>([]);
 	/** Les objets-trophées gagnés, affichés en grand l'un après l'autre. */
 	const [trophies, setTrophies] = useState<string[]>([]);
@@ -144,8 +150,8 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 	const actor = combat ? party[combat.actor] : undefined;
 
 	const lines = useMemo(() => {
-		const narr = narration.map((n) => ({ ...n, result: true }));
-		return [...narr, ...visibleLines(game, scene).map((l) => ({ ...l, result: false }))];
+		const result = (list: StoryLine[]) => list.map((n) => ({ ...n, result: true }));
+		return [...result(narration.before), ...visibleLines(game, scene).map((l) => ({ ...l, result: false })), ...result(narration.after)];
 	}, [narration, game, scene]);
 	/**
 	 * Chaque choix annonce ce qu'il donnera (✨ nouveau, 💬 du neuf, ✓ déjà vu) ; ceux qui ne mènent à rien de neuf
@@ -183,7 +189,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 		const isNarr = l.who === 'narrateur';
 		return (
 			<div
-				key={`${state.turn}-${i}`}
+				key={`${scene.id}-${i}`}
 				className={['story__line', isNarr ? 'story__line--narr' : 'story__line--npc', l.result ? 'story__line--result' : '', speaking === i ? 'is-speaking' : '', isFresh(i) ? '' : 'is-heard']
 					.filter(Boolean)
 					.join(' ')}
@@ -318,6 +324,8 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 
 	// Le récit défile au-dessus des choix : on suit la réplique lue (ou la dernière arrivée) ; les anciennes remontent et s'effacent.
 	const storyRef = useRef<HTMLElement>(null);
+	/** Le haut du récit ne s'efface que quand des répliques sont passées au-dessus (sinon la première arriverait déjà pâle). */
+	const [storyFade, setStoryFade] = useState(false);
 	const barRef = useRef<HTMLElement>(null);
 	useEffect(() => {
 		const box = storyRef.current;
@@ -383,9 +391,8 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 		if (changedScene) {
 			// Les répliques de la nouvelle scène arrivent une à une (avec la voix) : rien ne s'affiche avant.
 			setRevealed(0);
-			setNarration(
-				result.events.flatMap((e) => (e.kind === 'narration' ? [{ who: e.who ?? 'narrateur', text: e.text }] : [])),
-			);
+			const said = result.events.flatMap((e) => (e.kind === 'narration' ? [{ who: e.who ?? 'narrateur', text: e.text }] : []));
+			setNarration((n) => (result.state.sceneId === game.state.sceneId ? { ...n, after: [...n.after, ...said] } : { before: said, after: [] }));
 			setFresh(new Set(result.fresh ?? []));
 		}
 		pushToasts(result.events);
@@ -508,6 +515,17 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 					</Link>
 					{sandbox ? <span className="game__sandbox">🧪 Mode test : rien n’est sauvegardé</span> : null}
 				</div>
+				{fighting ? null : (
+					// En haut à gauche, toujours là : regarder le sac et les talents. Pour s'en servir, c'est sous les choix.
+					<div className="game__quick">
+						<button type="button" className="game__icon-btn" onClick={() => setPanel('sac-voir')} aria-label="Voir le sac" title="Voir le sac">
+							<GameIcon name="bag" />
+						</button>
+						<button type="button" className="game__icon-btn" onClick={() => setPanel('talents-voir')} aria-label="Voir les talents" title="Voir les talents">
+							<GameIcon name="talent" />
+						</button>
+					</div>
+				)}
 				<div className="game__titles">
 					<h1 id="scene-title" className="game__scene-title">
 						{scene.title}
@@ -640,7 +658,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 									</>
 								)}
 							</div>
-							<section className="story" aria-live="polite" aria-label="Le récit (faire défiler pour relire)" tabIndex={0} ref={storyRef}>
+							<section className={`story${storyFade ? ' story--fade' : ''}`} onScroll={(e) => setStoryFade(e.currentTarget.scrollTop > 4)} aria-live="polite" aria-label="Le récit (faire défiler pour relire)" tabIndex={0} ref={storyRef}>
 								{lines.map((l, i) => (i < revealed ? renderLine(l, i) : null))}
 								{lines.length && !lines.some((_, i) => isFresh(i)) ? (
 									<div className="story__line story__line--narr story__line--return">
@@ -776,14 +794,14 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 			{panel === 'talents' ? (
 				<TalentPopin party={party} media={media} onClose={closePanel} onTalent={(id) => apply(tryTalent(campaign, game, id))} />
 			) : null}
-			{panel === 'sac' ? (
+			{panel === 'talents-voir' ? <TalentPopin party={party} media={media} onClose={closePanel} /> : null}
+			{panel === 'sac' || panel === 'sac-voir' ? (
 				<BagPopin
 					campaign={campaign}
 					state={state}
 					party={party}
-					fight={fighting}
 					onClose={closePanel}
-					onTry={(id) => apply(tryItem(campaign, game, id))}
+					onTry={panel === 'sac' ? (id) => apply(tryItem(campaign, game, id)) : undefined}
 					onUse={(itemId, target) => apply(consumeItem(campaign, game, itemId, target))}
 				/>
 			) : null}

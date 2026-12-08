@@ -199,6 +199,13 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 		font-weight: 600;
 	}
 
+	/* En haut à gauche (hors combat) : regarder le sac et les talents, à tout moment. */
+	&__quick {
+		grid-column: 1;
+		display: flex;
+		gap: 8px;
+	}
+
 	/* Colonne du milieu, même quand la bulle « Accueil » sort de la grille (hors combat). */
 	&__titles {
 		grid-column: 2;
@@ -433,8 +440,10 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 	overflow-y: auto;
 	overscroll-behavior: contain;
 	scrollbar-width: none;
-	/* Plus une réplique est haut, plus elle s'efface. */
-	mask-image: linear-gradient(180deg, transparent 0%, rgb(0 0 0 / 35%) 22%, #000 50%);
+	/* Plus une réplique est haut, plus elle s'efface : seulement quand le texte a commencé à remonter. */
+	&--fade {
+		mask-image: linear-gradient(180deg, transparent 0%, rgb(0 0 0 / 35%) 22%, #000 50%);
+	}
 
 	&::-webkit-scrollbar {
 		display: none;
@@ -443,11 +452,6 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 	&:focus-visible {
 		outline: none;
 		box-shadow: var(--focus);
-	}
-
-	/* Les répliques se posent en bas, juste au-dessus des choix. */
-	> :first-child {
-		margin-top: auto;
 	}
 
 	&__line {
@@ -2022,6 +2026,18 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 
 		&:hover {
 			border-color: var(--ember-400);
+		}
+
+		/* Juste pour regarder : une fiche, pas un bouton (ni relief, ni lueur). */
+		&--view {
+			background-image: none;
+			box-shadow: none;
+			cursor: default;
+
+			&:hover {
+				border-color: rgb(205 184 139 / 30%);
+				box-shadow: none;
+			}
 		}
 	}
 

@@ -79,30 +79,44 @@ export function TalentPopin({
 	party: Character[];
 	media: MediaMap;
 	onClose: () => void;
-	onTalent: (heroId: string) => void;
+	/** Absent : la popin montre juste les talents, sans rien tenter. */
+	onTalent?: (heroId: string) => void;
 }) {
 	return (
-		<Popin title="Essayer un talent" onClose={onClose} className="talentpop">
-			<p className="talentpop__intro">Chaque héros a un don hors du commun. Lequel pourrait changer quelque chose ici ?</p>
+		<Popin title={onTalent ? 'Essayer un talent' : 'Les talents du groupe'} onClose={onClose} className="talentpop">
+			<p className="talentpop__intro">
+				{onTalent
+					? 'Chaque héros a un don hors du commun. Lequel pourrait changer quelque chose ici ?'
+					: 'Chaque héros a un don hors du commun. Pour en essayer un, choisis « Essayer un talent » sous les choix.'}
+			</p>
 			<ul className="talentpop__list">
 				{party.map((hero) => {
 					const talent = TALENTS[hero.classId];
+					const content = (
+						<>
+							<HeroPortrait className="talentpop__portrait" character={hero} media={media} />
+							<span className="talentpop__name">
+								{hero.name} · {talent.name}
+							</span>
+							<span className="talentpop__text">{talent.text}</span>
+						</>
+					);
 					return (
 						<li key={hero.id}>
-							<button
-								type="button"
-								className="talentpop__pick"
-								onClick={() => {
-									onClose();
-									onTalent(hero.id);
-								}}
-							>
-								<HeroPortrait className="talentpop__portrait" character={hero} media={media} />
-								<span className="talentpop__name">
-									{hero.name} · {talent.name}
-								</span>
-								<span className="talentpop__text">{talent.text}</span>
-							</button>
+							{onTalent ? (
+								<button
+									type="button"
+									className="talentpop__pick"
+									onClick={() => {
+										onClose();
+										onTalent(hero.id);
+									}}
+								>
+									{content}
+								</button>
+							) : (
+								<div className="talentpop__pick talentpop__pick--view">{content}</div>
+							)}
 						</li>
 					);
 				})}
@@ -119,7 +133,6 @@ export function BagPopin({
 	campaign,
 	state,
 	party,
-	fight,
 	onClose,
 	onTry,
 	onUse,
@@ -127,10 +140,9 @@ export function BagPopin({
 	campaign: Campaign;
 	state: GameState;
 	party: Character[];
-	fight?: boolean;
 	onClose: () => void;
-	/** Essayer l'objet ici, dans la scène (la corde au puits). */
-	onTry: (itemId: string) => void;
+	/** Essayer l'objet ici, dans la scène (la corde au puits). Absent : le sac s'ouvre juste pour voir ce qu'il contient. */
+	onTry?: (itemId: string) => void;
 	/** Boire, manger, soigner : l'effet propre de l'objet, sur un héros ou tout le groupe. */
 	onUse: (itemId: string, targetId?: string) => void;
 }) {
@@ -146,7 +158,7 @@ export function BagPopin({
 
 	return (
 		<Popin
-			title="Le sac du groupe"
+			title={onTry ? 'Utiliser un objet du sac' : 'Le sac du groupe'}
 			onClose={onClose}
 			className="bagpop"
 			aside={<span className="bagpop__purse">🪙 {state.gold} pièce{state.gold > 1 ? 's' : ''}</span>}
@@ -182,7 +194,7 @@ export function BagPopin({
 						</p>
 						<p className="bagpop__detail-text">{item.description}</p>
 						<div className="bagpop__actions">
-							{fight ? null : (
+							{onTry ? (
 								<button
 									type="button"
 									className="btn"
@@ -191,9 +203,9 @@ export function BagPopin({
 										onTry(selected);
 									}}
 								>
-									✋ Utiliser ici
+									Utiliser ici
 								</button>
-							)}
+							) : null}
 							{item.use ? (
 								targeting ? (
 									<>
