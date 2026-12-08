@@ -592,16 +592,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 				<main className="game__dialog" ref={mainRef} tabIndex={-1} aria-labelledby="scene-title">
 					{fighting ? null : (
 						<>
-							<section className="story" aria-live="polite" aria-label="Le récit (faire défiler pour relire)" tabIndex={0} ref={storyRef}>
-								{lines.map((l, i) => (i < revealed ? renderLine(l, i) : null))}
-								{lines.length && !lines.some((_, i) => isFresh(i)) ? (
-									<div className="story__line story__line--narr story__line--return">
-										<div className="story__body">
-											<p className="story__text">Vous revoilà : {campaign.places?.[placeOf(scene)]?.name ?? scene.title}.</p>
-										</div>
-									</div>
-								) : null}
-							</section>
+							{/* Les commandes de lecture, au-dessus du récit. */}
 							<div className="story__tools" role="group" aria-label="Lecture à voix haute">
 								{playerState === 'idle' ? (
 									canSpeak ? (
@@ -624,6 +615,16 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 									</>
 								)}
 							</div>
+							<section className="story" aria-live="polite" aria-label="Le récit (faire défiler pour relire)" tabIndex={0} ref={storyRef}>
+								{lines.map((l, i) => (i < revealed ? renderLine(l, i) : null))}
+								{lines.length && !lines.some((_, i) => isFresh(i)) ? (
+									<div className="story__line story__line--narr story__line--return">
+										<div className="story__body">
+											<p className="story__text">Vous revoilà : {campaign.places?.[placeOf(scene)]?.name ?? scene.title}.</p>
+										</div>
+									</div>
+								) : null}
+							</section>
 						</>
 					)}
 					{/* Les choix (ou le combat, ou la fin) n'arrivent qu'une fois le récit dévoilé. */}
