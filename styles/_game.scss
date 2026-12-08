@@ -2075,6 +2075,12 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 .game--cinema .game__dialog--map {
 	justify-content: center;
 
+	/* Pendant qu'elle se réduit : le titre et les boutons s'effacent. */
+	.decide--map.is-closing > :not(.zmap) {
+		opacity: 0;
+		transition: opacity 0.2s ease;
+	}
+
 	.decide--map {
 		/* La carte a sa propre arrivée (elle grandit depuis la petite) : pas de fondu décalé qui fausserait sa place. */
 		animation: none;
@@ -2093,6 +2099,12 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 
 	@media (prefers-reduced-motion: reduce) {
 		animation: none;
+	}
+
+	/* On la referme : les pastilles s'éteignent d'abord, puis elle rétrécit jusqu'à la petite carte (en JS). */
+	&.is-shrinking .zmap__pin {
+		opacity: 0;
+		transition: opacity 0.15s ease;
 	}
 
 	/* Ouverte depuis la petite carte : c'est elle qui grandit (animée en JS), puis les pastilles se posent. */
@@ -2382,6 +2394,11 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 	&:hover &__art {
 		border-color: var(--ember-400);
 		scale: 1.03;
+	}
+
+	/* La grande carte est ouverte : la petite attend, invisible, qu'elle vienne s'y ranger. */
+	&.is-hidden {
+		visibility: hidden;
 	}
 
 	&:hover &__expand {

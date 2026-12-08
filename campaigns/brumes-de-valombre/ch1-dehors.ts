@@ -626,12 +626,15 @@ export const CH1_DEHORS: Scene[] = [
 		chapter: 1,
 		zone: 'lisiere',
 		media: { image: 'img-lisiere', music: 'mus-mystere', ambience: 'amb-lisiere' },
+		// Un carrefour à deux directions évidentes (la lumière, la hutte) : ses choix suffisent, pas de carte.
+		map: false,
 		lines: [
 			{ who: 'narrateur', text: 'Le chemin s’arrête devant un mur de troncs noirs. La brume sort d’entre les arbres comme un grand souffle froid. Tout au fond, une minuscule lumière bleue danse.' },
 			{ who: 'narrateur', text: 'Sur la droite, une hutte au toit couvert d’herbes. Une lumière verte brille à la fenêtre.' },
 		],
 		choices: [
 			{ label: 'Entrer sous les arbres, vers la lumière bleue', to: 'sous-bois' },
+			{ label: 'Frapper à la hutte, là où brille la lumière verte', to: 'hutte' },
 		],
 	},
 	{

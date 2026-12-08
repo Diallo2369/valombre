@@ -139,6 +139,17 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 	// La petite carte (mesurée à l'ouverture : la grande en part en grandissant).
 	const miniRef = useRef<HTMLSpanElement>(null);
 	const [mapFrom, setMapFrom] = useState<DOMRect>();
+	// Refermer la carte : elle se réduit jusqu'à la petite (toujours là, cachée), puis on revient au récit.
+	const [mapShrink, setMapShrink] = useState<DOMRect>();
+	const closeMap = () => {
+		const to = miniRef.current?.getBoundingClientRect();
+		if (to?.width) setMapShrink(to);
+		else setMapOpen(false);
+	};
+	const mapShrunk = () => {
+		setMapShrink(undefined);
+		setMapOpen(false);
+	};
 	const [prefs, setPrefs] = useState<Prefs>(DEFAULT_PREFS);
 	/** Niveau d'effets de combat, calculé après le montage (il dépend de l'appareil). */
 	const [fx, setFx] = useState<'full' | 'simple'>('full');
@@ -425,6 +436,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 	useEffect(() => {
 		const open = canMap && fresh !== 'all' && fresh.size === 0 && visible.length === 0;
 		if (open) setMapFrom(miniRef.current?.getBoundingClientRect());
+		setMapShrink(undefined);
 		setMapOpen(open);
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [state.turn]);
@@ -829,16 +841,16 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 						</section>
 					) : fighting ? null : mapOpen && canMap && zmap ? (
 						// La carte prend la place du récit : on y choisit où aller et à qui parler.
-						<section className="decide decide--map" aria-labelledby="decide-title">
+						<section className={`decide decide--map${mapShrink ? ' is-closing' : ''}`} aria-labelledby="decide-title">
 							<div className="decide__head">
 								<h2 id="decide-title" className="decide__title">
 									{zmap.title}
 								</h2>
-								<button type="button" className="decide__fold" onClick={() => setMapOpen(false)} aria-label="Revenir au récit" title="Revenir au récit">
-									<GameIcon name="journal" />
+								<button type="button" className="decide__fold" onClick={closeMap} disabled={Boolean(mapShrink)} aria-label="Réduire la carte" title="Réduire la carte">
+									<GameIcon name="shrink" />
 								</button>
 							</div>
-							<MapView campaign={campaign} map={zmap} media={media} pins={pins} hints={pinHints} here={here} onPin={choose} from={mapFrom} />
+							<MapView campaign={campaign} map={zmap} media={media} pins={pins} hints={pinHints} here={here} onPin={choose} from={mapFrom} shrinkTo={mapShrink} onShrunk={mapShrunk} />
 							<TryActions onTalents={() => setPanel('talents')} onBag={() => setPanel('sac')} />
 						</section>
 					) : (
@@ -938,8 +950,8 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 				</main>
 
 				{/* À droite : la petite carte de la zone, quand vient « Que faites-vous ? ». */}
-				{zmap && allRevealed && !combat && !scene.ending && !mapOpen ? (
-					<MiniMap map={zmap} media={media} here={here} dots={pins} onOpen={canMap ? openMap : undefined} artRef={miniRef} />
+				{zmap && allRevealed && !combat && !scene.ending ? (
+					<MiniMap map={zmap} media={media} here={here} dots={pins} onOpen={canMap ? openMap : undefined} artRef={miniRef} hidden={mapOpen} />
 				) : null}
 				{fighting ? null : dock}
 			</div>

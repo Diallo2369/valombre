@@ -106,6 +106,12 @@ const PATHS = {
 		</>
 	),
 	// Tout afficher : des lignes de texte, et une flèche qui descend jusqu'en bas.
+	shrink: (
+		<>
+			<path d="M20 4l-6 6M4 20l6-6" />
+			<path d="M14 5v5h5M10 19v-5H5" />
+		</>
+	),
 	expand: (
 		<>
 			<path d="M14 4h6v6M10 20H4v-6" />
