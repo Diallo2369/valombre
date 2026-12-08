@@ -17,6 +17,12 @@ C’est une règle tacite : les joueurs ne doivent jamais avoir l’impression d
 
 - Une digression **rapporte toujours quelque chose** : un indice, un objet, un allié, un souvenir qui resservira, ou au moins un peu de PV ou d’XP.
 - Elle **revient vers l’intrigue principale** d’elle-même, sans « retour à la case départ ».
+- **Un objet du décor n'est jamais un bouton à effet** (« cliquer sur le four = +1 PV ») : c'est une **petite scène à
+  choix**, avec une tentation et ses conséquences, et une issue qui dépend de ce qu'on fait et de qui est dans le groupe.
+  Exemple, le four à pain (`four`, ch1-auberge.ts) : « Il y a un bout de pain, vous le prenez ? » Chiper → Berthe vous
+  surprend et, pour vous faire pardonner, vous confie ses rats. Ne pas y toucher → Berthe arrive, « qu'est-ce que vous
+  faites là ? », « votre pain a l'air bon… » → le Barde chante ou le Mage fait un tour (à coup sûr), ou un jet de Charme,
+  sinon rien. Les mauvais choix ne sont pas punis par un mur : ils ouvrent autre chose (une mission, une scène drôle).
 
 ### Les mystères ne tombent jamais à plat
 

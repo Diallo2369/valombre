@@ -664,6 +664,137 @@ export const CH1_AUBERGE: Scene[] = [
 			{ label: 'Soulever la trappe et descendre à la cave', to: 'cave', if: [{ quest: 'q-cave', status: 'active' }] },
 		],
 	},
+	/*
+	 * Le four à pain (une pastille de la carte) : une petite tentation, et ce qu'elle coûte.
+	 * Chiper le pain : Berthe vous prend la main dans le pétrin, et pour vous faire pardonner, ce sont ses rats.
+	 * Ne pas y toucher : Berthe arrive ; il faut alors la convaincre (le Barde chante, le Mage fait un tour, ou un jet de
+	 * Charme), sinon rien. Dans tous les cas, l'histoire du four se termine là (la pastille disparaît).
+	 */
+	{
+		id: 'four',
+		place: 'cuisine',
+		title: 'Le four à pain',
+		chapter: 1,
+		zone: 'auberge',
+		media: { image: 'img-cuisine', music: 'mus-auberge', ambience: 'amb-cuisine' },
+		lines: [
+			{ who: 'narrateur', text: 'Sur la pierre du four, une grosse miche toute dorée refroidit. Ça sent le pain chaud à vous faire gargouiller le ventre.' },
+			{ who: 'narrateur', text: 'Juste à côté, un bout de pain encore tiède. Berthe est à l’autre bout de la cuisine, le nez dans sa soupe. Personne ne regarde…' },
+		],
+		choices: [
+			{
+				label: 'Chiper le bout de pain, vite !',
+				to: 'four-pris',
+				text: 'Vous tendez la main… vos doigts touchent la croûte toute chaude…',
+				// Berthe donnera sa mission des rats en pénitence, si elle ne l'a pas déjà confiée.
+				effects: [{ setFlag: 'cave-penitence', if: [{ quest: 'q-cave', status: 'none' }] }],
+			},
+			{ label: 'Ne pas y toucher', to: 'four-berthe' },
+		],
+	},
+	{
+		id: 'four-pris',
+		place: 'cuisine',
+		title: 'La main dans le pétrin',
+		chapter: 1,
+		zone: 'auberge',
+		media: { image: 'img-cuisine', music: 'mus-auberge', ambience: 'amb-cuisine' },
+		lines: [
+			{ who: 'berthe', text: 'HOP-HOP-HOP ! Je vous vois, petits chapardeurs ! Ce pain-là, c’est pour les réfugiés !' },
+			{ who: 'narrateur', text: 'Berthe vous reprend le pain des mains et vous fait les gros yeux, sa grande cuillère en bois pointée sur votre nez.' },
+			{
+				who: 'berthe',
+				text: 'Pour vous faire pardonner, vous allez me rendre un service. Ma cave est pleine de rats, et ils ont peur de quelque chose, en bas. Allez donc voir ce que c’est !',
+				if: [{ flag: 'cave-penitence' }],
+			},
+			{
+				who: 'berthe',
+				text: 'Et pour vous faire pardonner, vous allez enfin vous occuper de mes rats. La trappe est là. Allez, ouste !',
+				if: [{ quest: 'q-cave', status: 'active' }, { notFlag: 'cave-penitence' }],
+			},
+			{
+				who: 'berthe',
+				text: 'Bon… vous m’avez débarrassée des rats, alors je passe l’éponge. Mais pas touche à mon pain !',
+				if: [{ quest: 'q-cave', status: 'done' }],
+			},
+		],
+		onEnter: [{ setFlag: 'four-fini' }, { quest: 'q-cave', status: 'active' }],
+		choices: [{ label: 'Soulever la trappe et descendre à la cave', to: 'cave', if: [{ quest: 'q-cave', status: 'active' }] }],
+	},
+	{
+		id: 'four-berthe',
+		place: 'cuisine',
+		title: 'Berthe vous surprend',
+		chapter: 1,
+		zone: 'auberge',
+		media: { image: 'img-cuisine', music: 'mus-auberge', ambience: 'amb-cuisine' },
+		lines: [
+			{ who: 'narrateur', text: 'Vous gardez les mains dans les poches. Trop tard pour filer : Berthe s’est retournée.' },
+			{ who: 'berthe', text: 'Tiens, tiens… Qu’est-ce que vous faites dans ma cuisine, vous ?' },
+		],
+		choices: [{ label: '« Rien, rien… C’est que votre pain a l’air tellement bon ! »', to: 'four-envie' }],
+	},
+	{
+		id: 'four-envie',
+		place: 'cuisine',
+		title: 'Le pain de Berthe',
+		chapter: 1,
+		zone: 'auberge',
+		media: { image: 'img-cuisine', music: 'mus-auberge', ambience: 'amb-cuisine' },
+		lines: [
+			{ who: 'berthe', text: 'Bon ? Il est DÉLICIEUX, mon pain. Mais il est pour les réfugiés, pas pour les gourmands.' },
+			{ who: 'narrateur', text: 'Elle croise les bras. Pourtant, au coin de sa bouche, il y a comme un petit sourire…' },
+		],
+		// Rien ne le dit : c'est aux joueurs de penser à la musique du Barde ou au tour du Mage. Ça marche à coup sûr.
+		talents: {
+			barde: {
+				to: 'four-donne',
+				text: 'Grâce à votre oreille fine, vous savez exactement quoi faire : vous fredonnez une vieille chanson de cuisine, en tapant le rythme sur une marmite. Berthe éclate de rire et se met à chanter avec vous !',
+			},
+			mage: {
+				to: 'four-donne',
+				text: 'Grâce à votre magie, vous claquez des doigts : la miche se soulève toute seule, fait trois petits tours dans les airs et se pose sur la table en saluant. Berthe en reste bouche bée… puis elle applaudit !',
+			},
+		},
+		choices: [
+			{
+				label: 'Faire les yeux doux à Berthe',
+				check: {
+					stat: 'charme',
+					difficulty: 'moyen',
+					success: { to: 'four-donne', text: 'Vous lui faites vos plus beaux yeux de chaton. Berthe tient bon… deux secondes. Puis elle fond.' },
+					failure: {
+						to: 'four-refus',
+						text: 'Vous lui faites vos plus beaux yeux de chaton. Berthe hausse un sourcil : « Ça marche peut-être avec votre mère, ça. Pas avec moi ! »',
+					},
+				},
+			},
+			{ label: 'Tant pis, laisser Berthe à sa soupe', to: 'cuisine', text: 'Vous reculez sur la pointe des pieds. Berthe retourne à ses marmites en chantonnant.' },
+		],
+	},
+	{
+		id: 'four-donne',
+		place: 'cuisine',
+		title: 'Un bout de pain tout chaud',
+		chapter: 1,
+		zone: 'auberge',
+		media: { image: 'img-cuisine', music: 'mus-auberge', ambience: 'amb-cuisine' },
+		lines: [
+			{ who: 'berthe', text: 'Allez, ça va pour cette fois. Tenez, mes poussins : il est encore tiède.' },
+			{ who: 'narrateur', text: 'Elle vous tend un gros bout de pain. Vous le glissez dans le sac… ça peut toujours faire plaisir à quelqu’un.' },
+		],
+		onEnter: [{ setFlag: 'four-fini' }, { addItem: 'pain' }],
+	},
+	{
+		id: 'four-refus',
+		place: 'cuisine',
+		title: 'Pas de pain pour les gourmands',
+		chapter: 1,
+		zone: 'auberge',
+		media: { image: 'img-cuisine', music: 'mus-auberge', ambience: 'amb-cuisine' },
+		lines: [{ who: 'berthe', text: 'Bien essayé ! Allez, hors de ma cuisine, j’ai trois chaudrons sur le feu.' }],
+		onEnter: [{ setFlag: 'four-fini' }],
+	},
 	{
 		id: 'cave',
 		place: 'cave',
