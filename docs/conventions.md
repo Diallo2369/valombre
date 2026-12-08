@@ -101,6 +101,14 @@ Détail et tableau des mécaniques : `docs/mecaniques-aventure.md`.
   puis ce sont les joueurs qui décident où aller. Seule exception, quand le geste EST le trajet (descendre dans le puits
   avec la corde) : `travel: true`. Le validateur le vérifie. Idem pour un choix « faire un geste » : il ne fait pas
   entrer quelque part dans la foulée.
+- **Le résultat s'affiche là où on a agi.** Un test d'observation ou une tentative (« observer la brume », « appeler le
+  chat », « forcer le cadenas ») reste dans la scène (`to` = la scène elle-même, `once: true` si un échec ne doit pas se
+  retenter à l'infini) : on lit ce qu'on a vu sur la bonne image, puis on choisit où aller. Seul un geste qui est un
+  trajet (sauter de rocher en rocher, courir à l'auberge) emmène ailleurs. Un choix « se reposer » qui fait partir le
+  dit dans son libellé (« …, puis repartir »).
+- **Un talent marche partout où sa description colle à la situation.** Si une bête est là, le Cœur-sauvage peut lui
+  parler ; s'il y a quelque chose à voir, le Rôdeur le voit ; à entendre, le Barde l'entend. Sinon les joueurs se
+  sentent trahis par le jeu (« pourquoi mon talent ne marche pas ici ? »). Relire chaque scène avec la liste des talents.
 - **Un talent n'est jamais indispensable** : on joue à 1, 2 ou 3 héros, donc tout ce qu'ouvre un talent s'ouvre aussi
   autrement (un objet du sac, un jet de dé, un indice, un détour, un mini-jeu qu'on peut abandonner). Le talent rend
   juste les choses plus faciles, plus riches, ou donne une réplique en plus. L'indice de secours s'adapte au groupe

@@ -200,11 +200,12 @@ export const CH1_DEHORS: Scene[] = [
 			},
 			{
 				label: 'L’appeler doucement : « Petit, petit… »',
+				once: true,
 				check: {
 					stat: 'charme',
 					difficulty: 'moyen',
 					success: { to: 'grenier-chat', text: 'Le chat descend de sa poutre avec une grâce de roi et vient se frotter contre vos jambes.' },
-					failure: { to: 'ecurie', text: 'Le chat vous regarde comme si vous étiez un navet. Il ne bouge pas.' },
+					failure: { to: 'grenier', text: 'Le chat vous regarde comme si vous étiez un navet. Il ne bouge pas.' },
 				},
 			},
 			{ label: 'Redescendre', to: 'ecurie' },
@@ -270,13 +271,14 @@ export const CH1_DEHORS: Scene[] = [
 		choices: [
 			{
 				label: 'Forcer le cadenas',
+				once: true,
 				check: {
 					stat: 'force',
 					difficulty: 'difficile',
 					success: {
 						to: 'roulotte-coeur',
 					},
-					failure: { to: 'cour', text: 'Le cadenas résiste. Il faudra plutôt faire parler Gaspard…' },
+					failure: { to: 'roulotte-dedans', text: 'Le cadenas résiste. Il faudra plutôt faire parler Gaspard…' },
 				},
 			},
 			{ label: 'Tout remettre en place et aller interroger Gaspard', to: 'gaspard' },

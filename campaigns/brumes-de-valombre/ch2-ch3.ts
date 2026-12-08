@@ -79,13 +79,14 @@ export const CH2_CH3: Scene[] = [
 			{
 				label: 'Essayer de déchiffrer les gravures',
 				if: [{ notFlag: 'secret-loup' }],
+				once: true,
 				check: {
 					stat: 'esprit',
 					difficulty: 'facile',
 					success: {
 						to: 'pierres-secret',
 					},
-					failure: { to: 'gue', text: 'Les signes s’emmêlent devant vos yeux. Tant pis, vous continuez votre chemin.' },
+					failure: { to: 'pierres', text: 'Les signes s’emmêlent devant vos yeux. Impossible d’y voir clair… pour l’instant.' },
 				},
 			},
 			{ label: 'Continuer le chemin', to: 'gue' },
@@ -174,7 +175,7 @@ export const CH2_CH3: Scene[] = [
 		onEnter: [{ heal: 2 }, { setFlag: 'secret-loup', if: [{ flag: 'piece-reconnue' }] }],
 		choices: [
 			{ label: 'Continuer jusqu’à la rivière', to: 'gue' },
-			{ label: 'Faire une pause au soleil, sur le sentier', to: 'gue', text: 'Quelques minutes au soleil : ça fait un bien fou.', effects: [{ heal: 2 }] },
+			{ label: 'Faire une pause au soleil, puis repartir vers le gué', to: 'gue', text: 'Quelques minutes au soleil : ça fait un bien fou.', effects: [{ heal: 2 }] },
 		],
 	},
 
@@ -423,7 +424,7 @@ export const CH2_CH3: Scene[] = [
 			{ label: 'Leur demander de libérer Gaspard', to: 'gaspard-sauve', if: [{ flag: 'gaspard-fui' }] },
 			{ label: 'Les remercier et libérer Gaspard soi-même', to: 'gaspard-sauve', if: [{ flag: 'gaspard-fui' }], effects: [{ xp: 1 }] },
 			{ label: 'Continuer vers le sanctuaire', to: 'approche', if: [{ notFlag: 'gaspard-fui' }] },
-			{ label: 'Jouer un moment avec les brumelins', to: 'approche', if: [{ notFlag: 'gaspard-fui' }], text: 'Ils rient comme des bouilloires. Impossible de rester fatigué !', effects: [{ heal: 2 }] },
+			{ label: 'Jouer un moment avec les brumelins, puis repartir', to: 'approche', if: [{ notFlag: 'gaspard-fui' }], text: 'Ils rient comme des bouilloires. Impossible de rester fatigué !', effects: [{ heal: 2 }] },
 		],
 	},
 	{
@@ -437,7 +438,7 @@ export const CH2_CH3: Scene[] = [
 		lines: [{ who: 'narrateur', text: 'Les brumelins se sont enfuis en sifflant. La clairière est silencieuse. Le chemin du sanctuaire monte vers une colline.' }],
 		choices: [
 			{ label: 'Continuer vers le sanctuaire', to: 'approche' },
-			{ label: 'Se reposer un moment dans la clairière', to: 'approche', text: 'L’herbe est douce, la brume s’est levée. Vous repartez reposés.', effects: [{ heal: 2 }] },
+			{ label: 'Se reposer un moment dans la clairière, puis repartir', to: 'approche', text: 'L’herbe est douce, la brume s’est levée. Vous repartez reposés.', effects: [{ heal: 2 }] },
 		],
 	},
 	{

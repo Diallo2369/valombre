@@ -33,29 +33,46 @@ export const CH1_AUBERGE: Scene[] = [
 			},
 		],
 		choices: [
-			{ label: 'Courir jusqu’à l’auberge sans se retourner', to: 'auberge-porte' },
+			{ label: 'Monter jusqu’à l’auberge', to: 'auberge-porte' },
 			{
-				label: 'Avancer prudemment en observant la brume',
+				label: 'S’arrêter et observer la brume',
 				if: [{ notFlag: 'yeux-route' }],
+				once: true,
 				check: {
 					stat: 'esprit',
 					difficulty: 'facile',
 					success: {
-						to: 'auberge-porte',
+						to: 'intro',
 						text: 'Vous apercevez deux petits yeux bleus et ronds, au ras du sol. Ils clignent… et disparaissent avec un minuscule ricanement.',
 						effects: [{ setFlag: 'vu-brumelin' }, { setFlag: 'yeux-route' }],
 					},
 					failure: {
-						to: 'auberge-porte',
+						to: 'intro',
 						text: 'Vous plissez les yeux… et vous mettez le pied en plein dans une flaque glacée ! Rien à voir à part de la brume.',
 					},
 				},
 			},
 		],
+		// Ce qui guette dans la brume : on le voit (Rôdeur), on le flaire (Cœur-sauvage), on l'entend (Barde). Tout reste ici.
 		talents: {
 			rodeur: {
 				text: 'Œil de lynx : là, au ras du sol, deux petits yeux bleus et ronds ! Ils clignent… et disparaissent avec un minuscule ricanement.',
 				effects: [{ setFlag: 'vu-brumelin' }, { setFlag: 'yeux-route' }],
+			},
+			danseur: {
+				text: 'Instinct sauvage : vous reniflez l’air. Une petite bête, pas méchante du tout… curieuse, et qui a très faim. Deux yeux bleus s’allument au ras du sol, puis s’éteignent.',
+				effects: [{ setFlag: 'vu-brumelin' }, { setFlag: 'yeux-route' }],
+			},
+			barde: {
+				text: 'Oreille fine : sous la pluie, un tout petit ricanement, comme une bouilloire qui rit. Puis un gargouillis de ventre vide. Deux yeux bleus clignent au ras du sol.',
+				effects: [{ setFlag: 'vu-brumelin' }, { setFlag: 'yeux-route' }],
+			},
+		},
+		uses: {
+			pain: {
+				consume: true,
+				text: 'Vous lancez le bout de pain dans la brume, à tout hasard. On entend croquer, puis un tout petit « merci ! » avec une voix de bouilloire. Deux yeux bleus clignent au ras du sol.',
+				effects: [{ setFlag: 'pain-brumelin' }, { setFlag: 'vu-brumelin' }, { setFlag: 'yeux-route' }],
 			},
 		},
 	},
@@ -99,6 +116,7 @@ export const CH1_AUBERGE: Scene[] = [
 			{ who: 'narrateur', text: 'Vous vous retournez. La brume a avalé la route, les arbres, la colline. Tout est gris.' },
 			{ who: 'narrateur', text: 'Et puis, tout près du sol, deux petits yeux bleus et ronds s’allument. Ils vous regardent sans cligner. Ce n’est pas un chat : c’est bien trop bleu pour un chat.' },
 			{ who: 'narrateur', text: 'Encore eux ! Les yeux de tout à l’heure, sur le chemin.', if: [{ flag: 'yeux-route' }] },
+			{ who: 'narrateur', text: 'C’est le petit gourmand du pain : il se lèche encore les babines.', if: [{ flag: 'pain-brumelin' }] },
 			{ who: 'berthe', text: 'Qu’est-ce que vous fabriquez ? Vous voulez que la Grise vous mange ? Entrez, j’ai dit !' },
 		],
 		onEnter: [{ setFlag: 'vu-brumelin' }],
