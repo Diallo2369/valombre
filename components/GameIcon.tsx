@@ -57,18 +57,24 @@ const PATHS = {
 		</>
 	),
 	back: <path d="M14.5 6l-6 6 6 6" />,
-	play: <path d="M8 5.5v13l10-6.5z" />,
-	pause: <path d="M8.5 5.5v13M15.5 5.5v13" />,
+	// Les commandes de lecture : des formes pleines, centrées à l'œil (un triangle se cale un peu à droite).
+	play: <path d="M9 6.2v11.6a.8.8 0 0 0 1.2.7l9-5.8a.8.8 0 0 0 0-1.4l-9-5.8a.8.8 0 0 0-1.2.7z" fill="currentColor" />,
+	pause: (
+		<>
+			<rect x="7" y="5.5" width="3.5" height="13" rx="1" fill="currentColor" />
+			<rect x="13.5" y="5.5" width="3.5" height="13" rx="1" fill="currentColor" />
+		</>
+	),
 	next: (
 		<>
-			<path d="M6 6v12l8.5-6z" />
-			<path d="M17.5 6v12" />
+			<path d="M6.5 6.8v10.4a.8.8 0 0 0 1.2.7l7.6-5.2a.8.8 0 0 0 0-1.4L7.7 6.1a.8.8 0 0 0-1.2.7z" fill="currentColor" />
+			<rect x="16" y="6" width="2.5" height="12" rx="1" fill="currentColor" />
 		</>
 	),
 	skip: (
 		<>
-			<path d="M4.5 6v12l7-6z" />
-			<path d="M12.5 6v12l7-6z" />
+			<path d="M4 7.2v9.6a.8.8 0 0 0 1.2.7l6.3-4.8a.8.8 0 0 0 0-1.4L5.2 6.5a.8.8 0 0 0-1.2.7z" fill="currentColor" />
+			<path d="M12 7.2v9.6a.8.8 0 0 0 1.2.7l6.3-4.8a.8.8 0 0 0 0-1.4l-6.3-4.8a.8.8 0 0 0-1.2.7z" fill="currentColor" />
 		</>
 	),
 } as const;

@@ -98,6 +98,49 @@
 	}
 }
 
+/*
+ * Un bouton rond à icône (coin du haut, commandes de lecture) : un liseré doré sur fond transparent,
+ * qui s'éclaire au survol (léger voile, lueur dorée) et s'enfonce un peu au clic.
+ */
+@mixin round-btn($size: 44px, $icon: 20px) {
+	display: inline-grid;
+	place-items: center;
+	width: $size;
+	height: $size;
+	padding: 0;
+	border-radius: 50%;
+	border: 1px solid rgb(205 184 139 / 45%);
+	background: transparent;
+	color: var(--parchment-100);
+	line-height: 0;
+	text-decoration: none;
+	cursor: pointer;
+	transition: border-color 0.15s, color 0.15s, background 0.15s, box-shadow 0.2s, scale 0.1s;
+
+	.game-icon {
+		display: block;
+		width: $icon;
+		height: $icon;
+	}
+
+	&:hover,
+	&[aria-expanded='true'] {
+		border-color: var(--ember-400);
+		background: rgb(246 194 127 / 10%);
+		color: var(--ember-300);
+		box-shadow: 0 0 14px rgb(246 194 127 / 25%);
+	}
+
+	&:active {
+		scale: 0.92;
+	}
+
+	&:focus-visible {
+		outline: none;
+		box-shadow: var(--focus);
+	}
+}
+
 /* ============ Écran de jeu ============ */
 /*
  * Hors combat (.game--cinema) : l'image de la scène en plein écran, et par-dessus, en haut au centre le titre,
@@ -206,29 +249,7 @@
 
 	/* Petits boutons ronds du coin (son, imprimer, réglages) : une icône au trait, un simple liseré, fond transparent. */
 	&__icon-btn {
-		display: grid;
-		place-items: center;
-		width: 40px;
-		height: 40px;
-		padding: 0;
-		border-radius: 50%;
-		border: 1px solid rgb(205 184 139 / 45%);
-		background: transparent;
-		color: var(--parchment-200);
-		text-decoration: none;
-		cursor: pointer;
-		transition: border-color 0.15s, color 0.15s;
-
-		&:hover,
-		&[aria-expanded='true'] {
-			border-color: var(--ember-400);
-			color: var(--ember-300);
-		}
-
-		&:focus-visible {
-			outline: none;
-			box-shadow: var(--focus);
-		}
+		@include round-btn;
 	}
 
 	&__layout {
@@ -555,7 +576,7 @@
 		display: flex;
 		flex-wrap: wrap;
 		justify-content: center;
-		gap: 6px;
+		gap: 10px;
 		min-height: 0;
 
 		&:empty {
@@ -565,29 +586,9 @@
 
 	/* Icône seule, dans un rond au liseré (comme le coin du haut). */
 	&__tool {
-		display: grid;
-		place-items: center;
-		width: 34px;
-		height: 34px;
-		padding: 0;
-		border-radius: 50%;
-		border: 1px solid rgb(205 184 139 / 45%);
-		background: transparent;
-		color: var(--parchment-200);
-		cursor: pointer;
-		transition: border-color 0.15s;
-
-		&:hover {
-			border-color: var(--ember-400);
-		}
-
-		&:focus-visible {
-			outline: none;
-			box-shadow: var(--focus);
-		}
+		@include round-btn(40px, 16px);
 	}
 
-	&__tool .game-icon,
 	&__replay .game-icon {
 		width: 14px;
 		height: 14px;
