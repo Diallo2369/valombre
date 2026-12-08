@@ -78,8 +78,6 @@ export class VoicePlayer {
 	/** Le « souffle » entre deux répliques. */
 	private breath: number | null = null;
 	private settings: VoiceSettings = DEFAULT_VOICE;
-	/** Synthèse du navigateur : dernier caractère prononcé (elle ne donne pas de temps). */
-	private spokenChar = 0;
 
 	constructor(private hooks: Hooks) {}
 
@@ -126,15 +124,6 @@ export class VoicePlayer {
 		else this.playCurrent();
 	}
 
-	/** Où en est la réplique en cours, de 0 à 1 (pour écrire le texte au rythme de la voix). */
-	progress(): number {
-		const a = this.audio;
-		if (a) return a.duration > 0 && Number.isFinite(a.duration) ? Math.min(1, a.currentTime / a.duration) : 0;
-		const u = this.utterance;
-		if (u) return u.text.length ? Math.min(1, this.spokenChar / u.text.length) : 0;
-		return 1;
-	}
-
 	toggle() {
 		if (this.state === 'playing') this.pause();
 		else if (this.state === 'paused') this.resume();
@@ -175,7 +164,6 @@ export class VoicePlayer {
 		if (this.utterance) {
 			this.utterance.onend = null;
 			this.utterance.onerror = null;
-			this.utterance.onboundary = null;
 			this.utterance = null;
 		}
 		if (speechSupported()) window.speechSynthesis.cancel();
@@ -229,10 +217,6 @@ export class VoicePlayer {
 		u.rate = Math.max(0.5, Math.min(2, item.npc.voice.rate * this.settings.speed));
 		u.onend = () => this.advance(run);
 		u.onerror = () => this.advance(run);
-		this.spokenChar = 0;
-		u.onboundary = (e) => {
-			this.spokenChar = e.charIndex + (e.charLength || 0);
-		};
 		this.utterance = u;
 		window.speechSynthesis.speak(u);
 	}

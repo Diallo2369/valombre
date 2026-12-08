@@ -38,7 +38,6 @@ import { ActionDock, BagPopin, SearchView, ShopView, TalentPopin, TryActions } f
 import { CharacterSheet } from './CharacterSheet';
 import { Drawer, SettingsContent } from './Drawers';
 import { GoalBanner, JournalPopin } from './Journal';
-import { SpokenText } from './SpokenText';
 import { SoundMenu } from './SoundMenu';
 import { GameIcon } from './GameIcon';
 import { STORY_START_EVENT } from './SiteMusic';
@@ -208,9 +207,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 				) : null}
 				<div className="story__body">
 					{!isNarr && npc ? <span className="story__who">{npc.name}</span> : null}
-					<p className="story__text">
-						<SpokenText text={l.text} active={speaking === i} progress={voiceProgress} />
-					</p>
+					<p className="story__text">{l.text}</p>
 				</div>
 				{voiceItems[i]?.url || (prefs.voice.browserFallback && speechSupported()) ? (
 					<button
@@ -262,8 +259,6 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 	const playSfx = useCallback((id: string) => audio.current?.sfx(media[id] ?? null), [media]);
 
 	/* ---------------- Lecture de la scène ---------------- */
-	/** Où en est la voix dans la réplique en cours : le texte s'écrit à ce rythme. */
-	const voiceProgress = useCallback(() => player.current?.progress() ?? 1, []);
 	const speakScene = useCallback(
 		(from = 0, only?: Set<number>) => {
 			player.current?.configure(prefs.voice);
