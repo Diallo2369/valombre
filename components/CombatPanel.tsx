@@ -1137,7 +1137,7 @@ export function CombatPanel(props: Props) {
 			<div className={`hud-skills${myTurn ? '' : ' is-waiting'}`} data-tuto="actions" role="group" aria-label={`Les actions de ${actor.name}`}>
 				{/* Qui joue, au-dessus de ses boutons (et la jauge de Revanche de la guerrière). */}
 				<div className="hud-skills__who">
-					<p className="hud-turn">
+					<div className="hud-turn">
 						<HeroPortrait className="hud-turn__portrait" character={actor} media={media} />
 						<span className="hud-turn__text">
 							<span className="hud-turn__label">{phase === 'hero' ? 'À toi de jouer' : 'Prochain tour'}</span>
@@ -1147,7 +1147,7 @@ export function CombatPanel(props: Props) {
 								{className(actor)}
 							</span>
 						</span>
-					</p>
+					</div>
 					{CLASSES[actor.classId].abilities.some((id) => ABILITIES[id].revenge) ? <GrudgeGauge value={look.heroes[actor.id]?.grudge ?? 0} big /> : null}
 				</div>
 				{info || extra ? (
