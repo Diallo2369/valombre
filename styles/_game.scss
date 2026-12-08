@@ -2663,6 +2663,13 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 	}
 }
 
+@keyframes dock-call {
+	50% {
+		scale: 1.1;
+		box-shadow: $relief, 0 0 24px rgb(240 164 87 / 65%);
+	}
+}
+
 @keyframes news-pulse {
 	50% { transform: scale(1.35); }
 }
@@ -5822,6 +5829,17 @@ $dice-colors: (
 		&:hover,
 		&.is-open {
 			border-color: var(--ember-400);
+		}
+
+		/* Une nouvelle quête à lire : le bouton bat et s'allume, jusqu'à ce qu'on ouvre le journal. */
+		&.is-calling {
+			border-color: var(--ember-400);
+			animation: dock-call 1.4s ease-in-out infinite;
+
+			@media (prefers-reduced-motion: reduce) {
+				animation: none;
+				box-shadow: $relief, 0 0 18px rgb(240 164 87 / 55%);
+			}
 		}
 	}
 

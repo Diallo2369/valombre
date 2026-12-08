@@ -16,11 +16,14 @@ import { Popin } from './Popin';
 export function ActionDock({
 	fight,
 	journalFresh,
+	questUnread,
 	onBag,
 	onJournal,
 }: {
 	fight?: boolean;
 	journalFresh: boolean;
+	/** Une nouvelle quête pas encore lue : le bouton bat et luit jusqu'à ce qu'on ouvre le journal. */
+	questUnread?: boolean;
 	onBag: () => void;
 	onJournal: () => void;
 }) {
@@ -32,7 +35,12 @@ export function ActionDock({
 					<span className="dock__text">Sac</span>
 				</button>
 			) : null}
-			<button type="button" className="dock__btn" onClick={onJournal} aria-label={`Journal${journalFresh ? ' (du nouveau)' : ''}`}>
+			<button
+				type="button"
+				className={`dock__btn${questUnread ? ' is-calling' : ''}`}
+				onClick={onJournal}
+				aria-label={`Journal${questUnread ? ' (nouvelle quête)' : journalFresh ? ' (du nouveau)' : ''}`}
+			>
 				<GameIcon name="journal" className="dock__icon" />
 				<span className="dock__text">Journal</span>
 				{journalFresh ? <span className="dock__dot" aria-hidden="true" /> : null}

@@ -564,16 +564,20 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 	const mapAt = campaign.map?.zones[scene.zone ?? ''];
 	const mapFocus: [number, number] = mapAt ? [mapAt[0] / 100, mapAt[1] / 100] : [0.5, 0.5];
 
-	/** Du nouveau dans le journal (quête, étape, indice) depuis la dernière fois qu'on l'a ouvert : le bouton et le bandeau le signalent. */
+	/** Du nouveau dans le journal (quête, étape, indice) depuis la dernière fois qu'on l'a ouvert : un point doré sur le bouton. */
 	const journalNews = JSON.stringify([state.quests, state.clues, currentGoal(campaign, game)?.step?.step.text]);
 	const [journalSeen, setJournalSeen] = useState(journalNews);
 	const journalFresh = journalNews !== journalSeen;
+	// Une quête pas encore lue : le bouton Journal l'appelle (il bat et luit) tant qu'on ne l'a pas ouvert dessus.
+	const [questsRead, setQuestsRead] = useState(() => Object.keys(state.quests));
+	const unreadQuests = Object.keys(state.quests).filter((id) => !questsRead.includes(id));
 	const closePanel = useCallback(() => setPanel(null), []);
 	/** La quête sur laquelle ouvrir le journal (depuis son annonce) ; sinon, celle de l'objectif du moment. */
 	const [journalFocus, setJournalFocus] = useState<string>();
-	const openJournal = (quest?: string) => {
+	const openJournal = (quest = unreadQuests.at(-1)) => {
 		playSfx('sfx-page');
 		setJournalSeen(journalNews);
+		setQuestsRead(Object.keys(state.quests));
 		setJournalFocus(quest);
 		setPanel('journal');
 	};
@@ -582,6 +586,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 		<ActionDock
 			fight={fighting}
 			journalFresh={journalFresh}
+			questUnread={unreadQuests.length > 0}
 			onBag={() => setPanel('sac')}
 			onJournal={() => openJournal()}
 		/>
