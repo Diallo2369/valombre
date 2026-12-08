@@ -200,7 +200,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 						title="Relire à partir d’ici"
 						aria-label={`Relire à partir de la réplique ${i + 1}`}
 					>
-						▶
+						<GameIcon name="play" />
 					</button>
 				) : null}
 			</div>
@@ -605,19 +605,20 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 								{playerState === 'idle' ? (
 									canSpeak ? (
 										<button type="button" className="story__tool" onClick={() => speakScene()}>
-											🔊 Relire
+											<GameIcon name="sound" /> Relire
 										</button>
 									) : null
 								) : (
 									<>
 										<button type="button" className="story__tool" onClick={() => player.current?.toggle()} aria-keyshortcuts="Space">
-											{playerState === 'paused' ? '▶ Reprendre' : '⏸ Pause'}
+											<GameIcon name={playerState === 'paused' ? 'play' : 'pause'} />
+											{playerState === 'paused' ? 'Reprendre' : 'Pause'}
 										</button>
 										<button type="button" className="story__tool" onClick={() => player.current?.next()}>
-											⏭ Suivante
+											<GameIcon name="next" /> Suivante
 										</button>
 										<button type="button" className="story__tool" onClick={showAll}>
-											⏩ Tout afficher
+											<GameIcon name="skip" /> Tout afficher
 										</button>
 									</>
 								)}
