@@ -394,6 +394,11 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 		padding-bottom: 20px;
 	}
 
+	/* Pendant la conversation (pas encore de choix) : le récit et ses commandes au milieu de l'écran. */
+	.game__dialog--talk {
+		justify-content: center;
+	}
+
 	/* Une fenêtre de récit basse : les anciennes répliques s'effacent vite et on remonte en faisant défiler. */
 	.story {
 		flex: 0 1 auto;
@@ -2297,6 +2302,12 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 	display: grid;
 	gap: 6px;
 	width: clamp(150px, 16vw, 230px);
+	/* Elle arrive avec « Que faites-vous ? », en sortant du flou. */
+	animation: minimap-in 0.5s ease-out both;
+
+	@media (prefers-reduced-motion: reduce) {
+		animation: none;
+	}
 	padding: 0;
 	border: 0;
 	background: none;
@@ -2413,6 +2424,13 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 	/* Petit écran : pas la place à côté du récit ; « Voir la carte » suffit. */
 	@media (max-width: $bp-m - 1px) {
 		display: none;
+	}
+}
+
+@keyframes minimap-in {
+	from {
+		opacity: 0;
+		filter: blur(6px);
 	}
 }
 

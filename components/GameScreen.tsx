@@ -678,10 +678,20 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 				)}
 
 				{/* Au centre : le récit qui remonte en s'effaçant, puis « Que faites-vous ? » et les choix. */}
-				<main className={`game__dialog${mapOpen && canMap ? ' game__dialog--map' : ''}`} ref={mainRef} tabIndex={-1} aria-labelledby="scene-title">
+				<main className={`game__dialog${mapOpen && canMap ? ' game__dialog--map' : allRevealed ? '' : ' game__dialog--talk'}`} ref={mainRef} tabIndex={-1} aria-labelledby="scene-title">
 					{fighting || (mapOpen && canMap) ? null : (
 						<>
-							{/* Les commandes de lecture, au-dessus du récit. */}
+							<section className={`story${storyFade ? ' story--fade' : ''}`} onScroll={(e) => setStoryFade(e.currentTarget.scrollTop > 4)} aria-live="polite" aria-label="Le récit (faire défiler pour relire)" tabIndex={0} ref={storyRef}>
+								{lines.map((l, i) => (i < revealed ? renderLine(l, i) : null))}
+								{lines.length && !lines.some((_, i) => isFresh(i)) ? (
+									<div className="story__line story__line--narr story__line--return">
+										<div className="story__body">
+											<p className="story__text">Vous revoilà : {campaign.places?.[placeOf(scene)]?.name ?? scene.title}.</p>
+										</div>
+									</div>
+								) : null}
+							</section>
+							{/* Les commandes de lecture, sous le récit. */}
 							<div className="story__tools" role="group" aria-label="Lecture à voix haute">
 								{playerState === 'idle' && !allRevealed ? (
 									// Pas de voix : on peut quand même tout afficher d'un coup.
@@ -715,16 +725,6 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 									</>
 								)}
 							</div>
-							<section className={`story${storyFade ? ' story--fade' : ''}`} onScroll={(e) => setStoryFade(e.currentTarget.scrollTop > 4)} aria-live="polite" aria-label="Le récit (faire défiler pour relire)" tabIndex={0} ref={storyRef}>
-								{lines.map((l, i) => (i < revealed ? renderLine(l, i) : null))}
-								{lines.length && !lines.some((_, i) => isFresh(i)) ? (
-									<div className="story__line story__line--narr story__line--return">
-										<div className="story__body">
-											<p className="story__text">Vous revoilà : {campaign.places?.[placeOf(scene)]?.name ?? scene.title}.</p>
-										</div>
-									</div>
-								) : null}
-							</section>
 						</>
 					)}
 					{/* Les choix (ou le combat, ou la fin) n'arrivent qu'une fois le récit dévoilé. */}
@@ -845,8 +845,8 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 					)}
 				</main>
 
-				{/* En bas à droite, au-dessus du journal : la petite carte de la zone. */}
-				{zmap && !combat && !scene.ending && !mapOpen ? (
+				{/* À droite : la petite carte de la zone, quand vient « Que faites-vous ? ». */}
+				{zmap && allRevealed && !combat && !scene.ending && !mapOpen ? (
 					<MiniMap map={zmap} media={media} here={here} dots={pins} onOpen={canMap ? openMap : undefined} artRef={miniRef} />
 				) : null}
 				{fighting ? null : dock}
