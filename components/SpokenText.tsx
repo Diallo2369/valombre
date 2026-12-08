@@ -6,14 +6,14 @@ import { useLayoutEffect, useMemo, useRef } from 'react';
 const LEAD = 0.2;
 /** … et va plus vite qu'elle : la phrase est écrite en entier vers la moitié de la réplique. */
 const PACE = 2;
-/** Largeur du fondu, en caractères : une vague douce qui parcourt la phrase, pas un mot qui s'allume d'un coup. */
-const SOFTNESS = 40;
+/** Largeur de la vague, en caractères : chaque mot passe du flou au net sur cette distance, puis sa lueur s'éteint sur autant. */
+const SOFTNESS = 28;
 /** Lissage (par image) : le texte suit la voix en glissant, sans à-coups quand elle avance par saccades. */
 const EASE = 0.18;
 
 /**
  * Le texte d'une réplique, qui s'écrit au rythme de la voix pendant qu'on l'entend :
- * une vague de fondu léger parcourt la phrase, à peu près calée sur la voix, sans bouger la mise en page (la place de la phrase est déjà prise).
+ * une vague parcourt la phrase (chaque mot sort du flou en montant, avec une lueur dorée qui s'éteint), à peu près calée sur la voix, sans bouger la mise en page (la place de la phrase est déjà prise).
  * Hors lecture, le texte est simplement affiché en entier.
  */
 export function SpokenText({ text, active, progress }: { text: string; active: boolean; progress: () => number }) {
@@ -30,7 +30,7 @@ export function SpokenText({ text, active, progress }: { text: string; active: b
 	// Avant l'affichage : sinon la phrase entière apparaît une image, puis disparaît pour s'écrire.
 	useLayoutEffect(() => {
 		const spans = refs.current;
-		const reset = () => spans.forEach((s) => s && (s.style.opacity = ''));
+		const reset = () => spans.forEach((sp) => sp && (sp.style.removeProperty('--t'), sp.style.removeProperty('--g')));
 		if (!active || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
 			reset();
 			return;
@@ -39,11 +39,15 @@ export function SpokenText({ text, active, progress }: { text: string; active: b
 		// On part un peu avant le début : la première ligne arrive elle aussi en fondu.
 		let shown = -SOFTNESS / 2;
 		const tick = () => {
-			const target = Math.min(1, progress() * PACE + LEAD) * (text.length + SOFTNESS);
+			const target = Math.min(1, progress() * PACE + LEAD) * (text.length + 2 * SOFTNESS);
 			shown += (target - shown) * EASE;
 			words.forEach((w, i) => {
-				const s = spans[i];
-				if (s) s.style.opacity = String(Math.max(0, Math.min(1, (shown - w.start) / SOFTNESS)));
+				const sp = spans[i];
+				if (!sp) return;
+				// u : 0 → 1 le mot apparaît (flou → net, il monte), 1 → 2 sa lueur dorée s'éteint.
+				const u = Math.max(0, Math.min(2, (shown - w.start) / SOFTNESS));
+				sp.style.setProperty('--t', Math.min(1, u).toFixed(3));
+				sp.style.setProperty('--g', (u <= 1 ? u : 2 - u).toFixed(3));
 			});
 			frame = requestAnimationFrame(tick);
 		};
@@ -55,7 +59,8 @@ export function SpokenText({ text, active, progress }: { text: string; active: b
 	}, [active, progress, text, words]);
 
 	return (
-		<>
+		// Pendant la lecture, l'animation est menée image par image (pas de transition qui la ralentirait).
+		<span className={`spoken${active ? ' is-live' : ''}`}>
 			{words.map((w, i) =>
 				w.space ? (
 					w.part
@@ -71,6 +76,6 @@ export function SpokenText({ text, active, progress }: { text: string; active: b
 					</span>
 				),
 			)}
-		</>
+		</span>
 	);
 }
