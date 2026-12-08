@@ -462,6 +462,12 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 		border-radius: var(--radius-m);
 		text-shadow: 0 2px 10px rgb(0 0 0 / 90%);
 		transition: opacity 0.3s;
+		/* Chaque réplique se pose en douceur ; son texte s'écrit ensuite au rythme de la voix (SpokenText). */
+		animation: story-in 0.5s ease-out both;
+
+		@media (prefers-reduced-motion: reduce) {
+			animation: none;
+		}
 
 		/* Le conteur : du texte posé sur l'image. */
 		&--narr {
@@ -834,6 +840,13 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 	&__help {
 		margin: 0;
 		color: var(--parchment-300);
+	}
+}
+
+@keyframes story-in {
+	from {
+		opacity: 0;
+		translate: 0 10px;
 	}
 }
 
