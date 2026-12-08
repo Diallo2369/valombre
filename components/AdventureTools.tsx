@@ -143,7 +143,7 @@ export function BagPopin({
 				<header className="bagpop__head">
 					<h2 id="bagpop-title">Le sac du groupe</h2>
 					<span className="bagpop__purse">🪙 {state.gold} pièce{state.gold > 1 ? 's' : ''}</span>
-					<button type="button" className="wood-close wood-close--inline" onClick={onClose} aria-label="Fermer le sac" title="Fermer">
+					<button type="button" className="panel-close panel-close--inline" onClick={onClose} aria-label="Fermer le sac" title="Fermer">
 						✕
 					</button>
 				</header>

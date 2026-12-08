@@ -11,7 +11,7 @@ import { CombatIntro } from './fx/CombatIntro';
 import { FxEngine } from './fx/fx-engine';
 import { BIG_FX, celebrate, playAbility, playFoeAttack, playFoeSpell, playPoison, playEcho, playRally, playRiposte } from './fx/fx-library';
 import { DiceTray, DieFaces, diceMs, type TrayRow } from './DiceTray';
-import { WoodPanel } from './WoodPanel';
+import { GlassPanel } from './GlassPanel';
 import { HeroPortrait } from './HeroPortrait';
 import { STUN_ICON, STUN_LABEL, TokenStatus } from './TokenStatus';
 import { MediaView } from './MediaView';
@@ -991,7 +991,7 @@ export function CombatPanel(props: Props) {
 
 			{/* ---------- La piste de lancer, en bas au centre, hors du plateau ---------- */}
 			{dice ? (
-				<WoodPanel className={`dice-zone${rolling ? ' is-rolling' : ''}${diceOut === 'leaving' ? ' is-leaving' : ''}`} onClose={rolling ? undefined : () => closeDice.current?.()} closeLabel="Fermer les dés">
+				<GlassPanel className={`dice-zone${rolling ? ' is-rolling' : ''}${diceOut === 'leaving' ? ' is-leaving' : ''}`} onClose={rolling ? undefined : () => closeDice.current?.()} closeLabel="Fermer les dés">
 					<DiceTray key={`${seq}-${beatNo}`} rows={dice.rows} waiting={rolling} />
 					{rolling ? (
 						<button type="button" className={`roll-button${rolling === 'defense' ? ' roll-button--defense' : ''}`} autoFocus onClick={() => finish.current?.()}>
@@ -1002,7 +1002,7 @@ export function CombatPanel(props: Props) {
 							OK !
 						</button>
 					) : null}
-				</WoodPanel>
+				</GlassPanel>
 			) : null}
 
 			{log.length ? (

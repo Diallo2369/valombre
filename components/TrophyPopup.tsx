@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react';
 import type { Item } from '@/engine/types';
 import type { MediaMap } from '@/lib/media-types';
 import { MediaView } from './MediaView';
-import { WoodPanel } from './WoodPanel';
+import { GlassPanel } from './GlassPanel';
 
 /**
  * Un objet qui compte vraiment : il surgit en grand au milieu de l'écran, comme un trophée gagné
@@ -27,8 +27,8 @@ export function TrophyPopup({ item, media, onClose }: { item: Item; media: Media
 	}, []);
 	return (
 		<div className="trophy" role="dialog" aria-modal="true" aria-labelledby="trophy-title" aria-describedby="trophy-text">
-			<WoodPanel className="trophy__card">
-				{/* Les rayons tournent dans le cadre, sans déborder sur les rondins. */}
+			<GlassPanel className="trophy__card">
+				{/* Les rayons tournent dans le cadre, sans en déborder. */}
 				<span className="trophy__glow" aria-hidden="true">
 					<span className="trophy__rays" />
 				</span>
@@ -45,7 +45,7 @@ export function TrophyPopup({ item, media, onClose }: { item: Item; media: Media
 				<button ref={button} type="button" className="btn" onClick={onClose}>
 					🎒 Ranger dans le sac
 				</button>
-			</WoodPanel>
+			</GlassPanel>
 		</div>
 	);
 }

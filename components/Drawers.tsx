@@ -22,12 +22,10 @@ export function Drawer({ title, onClose, children }: { title: string; onClose: (
 	return (
 		<div className="overlay overlay--side" onClick={(e) => e.target === e.currentTarget && onClose()} role="presentation">
 			<div className="drawer-wrap" role="dialog" aria-modal="true" aria-labelledby="drawer-title" ref={ref}>
-				{/* Un rondin de bois cloué sur le bord du tiroir. */}
-				<span className="wood-log wood-log--left drawer__log" aria-hidden="true" />
 				<div className="drawer">
 					<header className="drawer__head">
 						<h2 id="drawer-title">{title}</h2>
-						<button type="button" className="wood-close wood-close--inline" onClick={onClose} aria-label="Fermer" title="Fermer">
+						<button type="button" className="panel-close panel-close--inline" onClick={onClose} aria-label="Fermer" title="Fermer">
 							✕
 						</button>
 					</header>
