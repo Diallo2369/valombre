@@ -307,7 +307,11 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 		while (firstNew < lines.length && !isFresh(firstNew)) firstNew += 1;
 		setRevealed(firstNew);
 		mainRef.current?.focus();
-		if (!news.size) return;
+		if (!news.size) {
+			// Rien de neuf à lire : tout s'affiche, les choix arrivent.
+			setSettling(false);
+			return;
+		}
 		// Un temps de respiration : l'image et l'ambiance s'installent avant la première phrase.
 		setSettling(true);
 		const t = window.setTimeout(() => {
@@ -420,6 +424,8 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 		if (changedScene) {
 			// Les répliques de la nouvelle scène arrivent une à une (avec la voix) : rien ne s'affiche avant.
 			setRevealed(0);
+			// Dès maintenant (pas à l'effet suivant) : sinon, le conteur encore « au repos » ferait tout dévoiler d'un coup.
+			setSettling(true);
 			const said = result.events.flatMap((e) => (e.kind === 'narration' ? [{ who: e.who ?? 'narrateur', text: e.text }] : []));
 			setNarration((n) => (result.state.sceneId === game.state.sceneId ? { ...n, after: [...n.after, ...said] } : { before: said, after: [] }));
 			setFresh(new Set(result.fresh ?? []));
