@@ -5565,3 +5565,8 @@ $dice-colors: (
 		animation-duration: 1ms;
 	}
 }
+
+/* Le texte qui s'écrit au rythme de la voix (SpokenText) : quand la réplique se termine, la fin de phrase finit de se poser en douceur. */
+.spoken__word {
+	transition: opacity 0.5s ease-out;
+}

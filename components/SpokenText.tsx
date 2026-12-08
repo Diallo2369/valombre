@@ -3,13 +3,15 @@
 import { useEffect, useMemo, useRef } from 'react';
 
 /** Un peu d'avance sur la voix : l'œil lit avant que l'oreille n'entende. */
-const LEAD = 0.04;
-/** Nombre de caractères sur lesquels un mot passe de transparent à net : plus c'est grand, plus c'est fondu. */
-const SOFTNESS = 10;
+const LEAD = 0.08;
+/** Largeur du fondu, en caractères : une vague douce qui parcourt la phrase, pas un mot qui s'allume d'un coup. */
+const SOFTNESS = 40;
+/** Lissage (par image) : le texte suit la voix en glissant, sans à-coups quand elle avance par saccades. */
+const EASE = 0.06;
 
 /**
  * Le texte d'une réplique, qui s'écrit au rythme de la voix pendant qu'on l'entend :
- * chaque mot apparaît en fondu, sans bouger la mise en page (la place de la phrase est déjà prise).
+ * une vague de fondu léger parcourt la phrase, à peu près calée sur la voix, sans bouger la mise en page (la place de la phrase est déjà prise).
  * Hors lecture, le texte est simplement affiché en entier.
  */
 export function SpokenText({ text, active, progress }: { text: string; active: boolean; progress: () => number }) {
@@ -31,8 +33,11 @@ export function SpokenText({ text, active, progress }: { text: string; active: b
 			return;
 		}
 		let frame = 0;
+		// On part un peu avant le début : la première ligne arrive elle aussi en fondu.
+		let shown = -SOFTNESS / 2;
 		const tick = () => {
-			const shown = Math.min(1, progress() + LEAD) * text.length;
+			const target = Math.min(1, progress() + LEAD) * (text.length + SOFTNESS);
+			shown += (target - shown) * EASE;
 			words.forEach((w, i) => {
 				const s = spans[i];
 				if (s) s.style.opacity = String(Math.max(0, Math.min(1, (shown - w.start) / SOFTNESS)));
