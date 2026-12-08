@@ -98,7 +98,8 @@ const READ_MIN_MS = 500;
 const READ_CHAR_MS = 25;
 const READ_MAX_MS = 3000;
 /** Temps de lecture d'une réplique sans enregistrement (pour la dévoiler à son tour). */
-const HINT_LABEL = { new: '✨ Nouveau', news: '💬 Du neuf', seen: '✓ Déjà vu' } as const;
+/** Ce qu'un choix déjà ouvert donnera encore (un choix jamais pris n'a pas d'étiquette : c'est le cas normal). */
+const HINT_LABEL = { news: '💬 Du neuf', seen: '✓ Déjà vu' } as const;
 const readMs = (text: string) => Math.max(2200, text.length * 55);
 const NO_LIGHTS: never[] = [];
 
@@ -882,6 +883,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 												{group.map(({ choice, index }) => {
 													const n = choices.findIndex((c) => c.index === index);
 													const hint = hints.get(index);
+													const tag = hint && hint !== 'new' ? hint : undefined;
 													return (
 														<button
 															key={index}
@@ -894,7 +896,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 															</span>
 															<span className="choice__body">
 																<span className="choice__label">{choice.label}</span>
-																{choice.check || hint || choice.reward ? (
+																{choice.check || tag || choice.reward ? (
 																	<span className="choice__sub">
 																		{choice.check ? (
 																			<span className="choice__tag">
@@ -903,7 +905,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 																				{DIFFICULTY[choice.check.difficulty].target} ou plus
 																			</span>
 																		) : null}
-																		{hint ? <span className={`choice__hint choice__hint--${hint}`}>{HINT_LABEL[hint]}</span> : null}
+																		{tag ? <span className={`choice__hint choice__hint--${tag}`}>{HINT_LABEL[tag]}</span> : null}
 																		{choice.reward ? <span className="choice__reward">🪙 {choice.reward} pièces</span> : null}
 																	</span>
 																) : null}

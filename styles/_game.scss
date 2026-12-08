@@ -823,12 +823,8 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 		font-size: 1rem;
 	}
 
-	/* Ce que ça donnera : ✨ nouveau, 💬 du neuf, ✓ déjà vu. */
+	/* Ce que ça donnera encore : 💬 du neuf, ✓ déjà vu. */
 	&__hint {
-		&--new {
-			color: var(--ember-300);
-		}
-
 		&--news {
 			color: var(--wisp-400);
 		}

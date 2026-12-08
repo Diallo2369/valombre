@@ -178,10 +178,19 @@ export const CH1_AUBERGE: Scene[] = [
 			{ who: 'narrateur', text: 'Un silence tombe sur la salle. Puis tous les regards se tournent… vers vous.' },
 			{ who: 'berthe', text: 'Vous êtes les seuls qui puissent sortir. Je vous en supplie… ramenez-la.' },
 		],
-		onEnter: [{ quest: 'q-lisette', status: 'active' }, { setFlag: 'regle-des-noms' }, { setFlag: 'mathis-endormi' }],
+		onEnter: [{ setFlag: 'regle-des-noms' }, { setFlag: 'mathis-endormi' }],
+		// La quête s'annonce quand le groupe l'accepte (sa réponse à Berthe), pas pendant qu'on la lui demande.
 		choices: [
-			{ label: '« On va la retrouver. On vous le promet. »', to: 'salle-commune', effects: [{ setFlag: 'promesse-berthe' }] },
-			{ label: 'Avaler la soupe en vitesse, puis se mettre en route', to: 'salle-commune', effects: [{ heal: 'full' }] },
+			{
+				label: '« On va la retrouver. On vous le promet. »',
+				to: 'salle-commune',
+				effects: [{ quest: 'q-lisette', status: 'active' }, { setFlag: 'promesse-berthe' }],
+			},
+			{
+				label: 'Avaler la soupe en vitesse, puis se mettre en route',
+				to: 'salle-commune',
+				effects: [{ quest: 'q-lisette', status: 'active' }, { heal: 'full' }],
+			},
 		],
 	},
 
