@@ -1,0 +1,60 @@
+import type { ZoneMap } from '@/engine/types';
+
+/**
+ * Les cartes de zone du chapitre 1 (voir docs/conventions.md, « La carte de la zone »).
+ * Le décor est vide ; chaque pastille est un choix posé sur l'image : un personnage à qui parler,
+ * un lieu où aller, un objet à examiner, une sortie. Positions en % de l'image (centre du rond).
+ * Elles suivent la composition demandée dans media.ts : à recaler une fois l'illustration reçue.
+ */
+export const ZONE_MAPS: Record<string, ZoneMap> = {
+	/* L'intérieur du Chaudron Fêlé, en coupe : l'étage, la grande salle, la cuisine, la cave. */
+	auberge: {
+		image: 'carte-auberge',
+		title: 'Le Chaudron Fêlé',
+		pins: [
+			{ id: 'salle', kind: 'lieu', label: 'La grande salle', to: 'salle-commune', x: 27, y: 70 },
+			{ id: 'aubin', kind: 'perso', npc: 'aubin', label: 'Aubin', to: 'aubin', x: 11, y: 60 },
+			{ id: 'brac', kind: 'perso', npc: 'brac', label: 'Le sergent Brac', to: 'brac', x: 20, y: 50 },
+			{ id: 'gaspard', kind: 'perso', npc: 'gaspard', label: 'Gaspard', to: 'gaspard', if: [{ notFlag: 'gaspard-parti' }], x: 32, y: 50 },
+			{ id: 'berthe', kind: 'perso', npc: 'berthe', label: 'Berthe', to: 'berthe', x: 45, y: 56 },
+			{ id: 'tableau', kind: 'objet', label: 'Le tableau des missions', to: 'tableau', x: 45, y: 38 },
+			{ id: 'ossian', kind: 'perso', npc: 'ossian', label: 'Ossian', to: 'ossian', x: 58, y: 54 },
+			{ id: 'chambres', kind: 'lieu', label: 'Les chambres', to: 'repos', x: 50, y: 22 },
+			{ id: 'cuisine', kind: 'lieu', label: 'La cuisine', to: 'cuisine', x: 84, y: 62 },
+			{
+				id: 'four',
+				kind: 'objet',
+				label: 'Le four à pain',
+				to: 'cuisine',
+				once: true,
+				text: 'Une bonne odeur sort du four. Vous chipez un morceau de pain encore tiède. Miam.',
+				effects: [{ heal: 1 }],
+				x: 76,
+				y: 46,
+			},
+			{ id: 'cave', kind: 'lieu', label: 'La cave', to: 'cave', if: [{ quest: 'q-cave', status: 'active' }], x: 82, y: 86 },
+			{ id: 'village', kind: 'sortie', label: 'Le village', to: 'place', x: 4, y: 40 },
+			{ id: 'cour', kind: 'sortie', label: 'La cour', to: 'cour', x: 96, y: 52 },
+			{ id: 'depart', kind: 'sortie', label: '⭐ Partir pour le Bois-Noir', to: 'depart', if: [{ flag: 'pret-a-partir' }], x: 12, y: 24 },
+		],
+	},
+
+	/* Dehors : la cour de l'auberge, le village, la lisière du Bois-Noir. */
+	combeloup: {
+		image: 'carte-combeloup',
+		title: 'Le village de Combeloup',
+		pins: [
+			{ id: 'auberge', kind: 'lieu', label: 'L’auberge', to: 'salle-commune', x: 16, y: 21 },
+			{ id: 'cour', kind: 'lieu', label: 'La cour', to: 'cour', x: 25, y: 28 },
+			{ id: 'ecurie', kind: 'perso', npc: 'tilo', label: 'Tilo, à l’écurie', to: 'ecurie', x: 36, y: 17 },
+			{ id: 'roulotte', kind: 'lieu', label: 'La roulotte', to: 'roulotte', if: [{ notItem: 'coeur-aube' }], x: 31, y: 35 },
+			{ id: 'poulailler', kind: 'lieu', label: 'Le poulailler', to: 'poulailler', if: [{ quest: 'q-poulailler', status: 'active' }], x: 18, y: 40 },
+			{ id: 'place', kind: 'lieu', label: 'La place', to: 'place', x: 47, y: 64 },
+			{ id: 'puits', kind: 'objet', label: 'Le vieux puits', to: 'puits', if: [{ notFlag: 'puits-fini' }], x: 54, y: 56 },
+			{ id: 'moulin', kind: 'lieu', label: 'Le moulin de Lisette', to: 'moulin', x: 24, y: 78 },
+			{ id: 'lisiere', kind: 'lieu', label: 'La lisière', to: 'lisiere', x: 79, y: 54 },
+			{ id: 'corvine', kind: 'perso', npc: 'corvine', label: 'Dame Corvine', to: 'hutte', x: 86, y: 76 },
+			{ id: 'depart', kind: 'sortie', label: '⭐ Partir pour le Bois-Noir', to: 'depart', if: [{ flag: 'pret-a-partir' }], x: 88, y: 32 },
+		],
+	},
+};

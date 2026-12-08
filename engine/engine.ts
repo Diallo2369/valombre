@@ -19,6 +19,7 @@ import type {
 	GameEvent,
 	GameState,
 	Line,
+	MapPin,
 	Outcome,
 	Quest,
 	QuestStep,
@@ -26,6 +27,7 @@ import type {
 	StatKey,
 	StepResult,
 	StunKind,
+	ZoneMap,
 } from './types';
 
 /* ------------------------------------------------------------------ */
@@ -178,14 +180,14 @@ export function visibleChoices(campaign: Campaign, game: Game, scene: Scene): Vi
  * Les phrases de retour (`firstVisit: false`) ne comptent pas comme du neuf.
  */
 export type ChoiceHint = 'new' | 'news' | 'seen' | null;
-export function choiceHint(campaign: Campaign, game: Game, choiceIndex: number): ChoiceHint {
+export function choiceHint(campaign: Campaign, game: Game, ref: ChoiceRef): ChoiceHint {
 	const scene = getScene(campaign, game.state.sceneId);
-	const choice = choiceAt(campaign, scene, choiceIndex)?.choice;
+	const choice = choiceAt(campaign, scene, ref)?.choice;
 	// Revenir au lieu « autour » (scene.next) : ses chemins sont déjà proposés ici, pas d'étiquette.
 	if (!choice || choice.check || !choice.to || choice.to === scene.id || choice.to === scene.next) return null;
 	let result: StepResult;
 	try {
-		result = takeChoice(campaign, game, choiceIndex);
+		result = takeChoice(campaign, game, ref);
 	} catch {
 		return null;
 	}
@@ -201,8 +203,35 @@ export function choiceHint(campaign: Campaign, game: Game, choiceIndex: number):
 	return unexplored ? 'news' : 'seen';
 }
 
-function choiceAt(campaign: Campaign, scene: Scene, index: number) {
-	return sceneChoices(campaign, scene)[index];
+/** Un choix de la scène (son index) ou une pastille de la carte de la zone (son identifiant). */
+export type ChoiceRef = number | string;
+
+/** La carte de la zone où se trouve la scène (plusieurs zones voisines peuvent la partager). */
+export function zoneMapOf(campaign: Campaign, scene: Scene): { id: string; map: ZoneMap } | undefined {
+	const id = campaign.zones[scene.zone]?.map;
+	const map = id ? campaign.zoneMaps?.[id] : undefined;
+	return id && map ? { id, map } : undefined;
+}
+
+/** La carte est-elle proposée ici ? Jamais en plein combat, à la fin, devant un mini-jeu ou un choix imposé. */
+export function mapAvailable(campaign: Campaign, scene: Scene) {
+	return Boolean(zoneMapOf(campaign, scene)) && scene.map !== false && !scene.combat && !scene.ending && !scene.puzzle;
+}
+
+const pinKey = (mapId: string, pinId: string) => `pastille:${mapId}:${pinId}`;
+
+/** Les pastilles visibles maintenant (conditions remplies, « une seule fois » pas encore prises). */
+export function visiblePins(campaign: Campaign, game: Game, scene: Scene): MapPin[] {
+	const found = zoneMapOf(campaign, scene);
+	if (!found || !mapAvailable(campaign, scene)) return [];
+	return found.map.pins.filter((p) => !(p.once && hasFlag(game.state, pinKey(found.id, p.id))) && evalAll(game, p.if));
+}
+
+function choiceAt(campaign: Campaign, scene: Scene, ref: ChoiceRef) {
+	if (typeof ref === 'number') return sceneChoices(campaign, scene)[ref];
+	const found = zoneMapOf(campaign, scene);
+	const pin = found?.map.pins.find((p) => p.id === ref);
+	return found && pin ? { choice: pin as Choice, around: false, key: pinKey(found.id, pin.id) } : undefined;
 }
 
 /* ------------------------------------------------------------------ */
@@ -453,9 +482,9 @@ function nextSpokes(game: Game) {
 }
 
 /** Choix simple (sans dé). */
-export function takeChoice(campaign: Campaign, game: Game, choiceIndex: number): StepResult {
+export function takeChoice(campaign: Campaign, game: Game, ref: ChoiceRef): StepResult {
 	const scene = getScene(campaign, game.state.sceneId);
-	const entry = choiceAt(campaign, scene, choiceIndex);
+	const entry = choiceAt(campaign, scene, ref);
 	if (!entry) throw new Error('Choix invalide');
 	const { choice } = entry;
 	const events: GameEvent[] = [];
@@ -626,13 +655,13 @@ export function rollFor(character: Character, stat: StatKey, difficulty: CheckDe
 export function resolveCheck(
 	campaign: Campaign,
 	game: Game,
-	choiceIndex: number,
+	ref: ChoiceRef,
 	characterId: string,
 	roll: RollResult,
 	usedRerollBy?: string,
 ): StepResult {
 	const scene = getScene(campaign, game.state.sceneId);
-	const entry = choiceAt(campaign, scene, choiceIndex);
+	const entry = choiceAt(campaign, scene, ref);
 	const choice = entry?.choice;
 	if (!entry || !choice?.check) throw new Error('Ce choix ne demande pas de test');
 	const events: GameEvent[] = [];

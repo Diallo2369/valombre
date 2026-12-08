@@ -545,9 +545,10 @@ export const PLACES: Record<string, Place> = {
 
 export const ZONES: Record<string, Zone> = {
 	route: { id: 'route', name: 'La route de Combeloup' },
-	auberge: { id: 'auberge', name: 'Le Chaudron Fêlé' },
+	auberge: { id: 'auberge', name: 'Le Chaudron Fêlé', map: 'auberge' },
 	abords: {
 		id: 'abords',
+		map: 'combeloup',
 		name: 'La cour de l’auberge',
 		leash: 4,
 		leashUntil: 'ch2',
@@ -555,6 +556,7 @@ export const ZONES: Record<string, Zone> = {
 	},
 	village: {
 		id: 'village',
+		map: 'combeloup',
 		name: 'Le village de Combeloup',
 		// 5 pas : la chambre de Lisette à fouiller et le puits qui chante demandent un peu de temps.
 		leash: 5,
@@ -563,6 +565,7 @@ export const ZONES: Record<string, Zone> = {
 	},
 	lisiere: {
 		id: 'lisiere',
+		map: 'combeloup',
 		name: 'La lisière du Bois-Noir',
 		leash: 3,
 		leashUntil: 'ch2',

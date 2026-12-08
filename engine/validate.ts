@@ -1,6 +1,6 @@
-import { moveNarration, placeOf, sceneChoices } from './engine';
+import { mapAvailable, moveNarration, placeOf, sceneChoices } from './engine';
 import { CLASSES } from './rules';
-import type { Act, Campaign, Cond, Effect, MediaAsset, Scene } from './types';
+import type { Act, Campaign, Choice, Cond, Effect, MediaAsset, Scene } from './types';
 
 /**
  * Vérifie la cohérence d'une campagne : scènes cibles, PNJ, objets, quêtes, médias.
@@ -37,6 +37,26 @@ export function validateCampaign(campaign: Campaign, common: MediaAsset[]): stri
 		}
 	};
 	const checkTo = (where: string, to?: string) => to && need(sceneIds.has(to), `${where} : mène à une scène inconnue « ${to} »`);
+	const reached = new Set<string>([campaign.startScene]);
+	/** Un choix de scène ou une pastille de carte (`stay` : sans destination, on reste sur place). */
+	const checkChoice = (cw: string, c: Choice, stay = false) => {
+		checkConds(cw, c.if);
+		checkEffects(cw, c.effects);
+		checkTo(cw, c.to);
+		if (c.to) reached.add(c.to);
+		if (c.check) {
+			for (const o of [c.check.success, c.check.failure]) {
+				checkTo(cw, o.to);
+				checkEffects(cw, o.effects);
+				reached.add(o.to);
+			}
+		}
+		if (!c.to && !c.check && !stay) errors.push(`${cw} : ni destination, ni test`);
+		if (c.who) need(Boolean(campaign.npcs[c.who]), `${cw} : personnage inconnu « ${c.who} »`);
+		if (c.effects?.some((e) => 'message' in e))
+			errors.push(`${cw} : le résultat d’un choix se raconte (text, lu à voix haute), pas dans une bulle (message)`);
+		if (c.check && c.text) errors.push(`${cw} : un choix à dé raconte son résultat dans success/failure, pas dans text`);
+	};
 
 	need(sceneIds.has(campaign.startScene), `Scène de départ inconnue « ${campaign.startScene} »`);
 	for (const id of Object.keys(campaign.startItems ?? {})) need(Boolean(campaign.items[id]), `Sac de départ : objet inconnu « ${id} »`);
@@ -53,8 +73,20 @@ export function validateCampaign(campaign: Campaign, common: MediaAsset[]): stri
 	for (const zone of Object.values(campaign.zones))
 		for (const r of zone.recalls ?? []) need(sceneIds.has(r), `Zone ${zone.id} : rappel inconnu « ${r} »`);
 
-	const reached = new Set<string>([campaign.startScene]);
 	for (const zone of Object.values(campaign.zones)) for (const r of zone.recalls ?? []) reached.add(r);
+	for (const zone of Object.values(campaign.zones))
+		if (zone.map) need(Boolean(campaign.zoneMaps?.[zone.map]), `Zone ${zone.id} : carte inconnue « ${zone.map} »`);
+	for (const [id, m] of Object.entries(campaign.zoneMaps ?? {})) {
+		const mw = `Carte « ${id} »`;
+		need(media.has(m.image), `${mw} : image inconnue « ${m.image} »`);
+		need(new Set(m.pins.map((p) => p.id)).size === m.pins.length, `${mw} : deux pastilles ont le même identifiant`);
+		for (const p of m.pins) {
+			const pw = `${mw}, pastille « ${p.id} »`;
+			need(p.x >= 0 && p.x <= 100 && p.y >= 0 && p.y <= 100, `${pw} : hors de l’image`);
+			if (p.kind === 'perso') need(Boolean(p.npc && campaign.npcs[p.npc]), `${pw} : personnage inconnu « ${p.npc ?? ''} »`);
+			checkChoice(pw, p, true);
+		}
+	}
 
 	for (const s of Object.values(campaign.scenes)) {
 		const w = `Scène « ${s.id} »`;
@@ -119,30 +151,14 @@ export function validateCampaign(campaign: Campaign, common: MediaAsset[]): stri
 				reached.add(o.to);
 			}
 		}
-		if (!s.combat && !s.ending && !s.puzzle && !s.search) {
+		// La carte compte comme une sortie : une scène de zone cartographiée peut n'avoir aucun choix, ou un seul.
+		if (!s.combat && !s.ending && !s.puzzle && !s.search && !mapAvailable(campaign, s)) {
 			const total = sceneChoices(campaign, s).length;
-			need(total > 0, `${w} : aucune sortie (ni choix, ni combat, ni fin)`);
+			need(total > 0, `${w} : aucune sortie (ni choix, ni carte, ni combat, ni fin)`);
 			need(total === 0 || total >= 2, `${w} : un seul choix possible (il en faut toujours au moins deux)`);
 		}
-		choices.forEach((c, i) => {
-			const cw = `${w}, choix ${i + 1}`;
-			checkConds(cw, c.if);
-			checkEffects(cw, c.effects);
-			checkTo(cw, c.to);
-			if (c.to) reached.add(c.to);
-			if (c.check) {
-				for (const o of [c.check.success, c.check.failure]) {
-					checkTo(cw, o.to);
-					checkEffects(cw, o.effects);
-					reached.add(o.to);
-				}
-			}
-			if (!c.to && !c.check) errors.push(`${cw} : ni destination, ni test`);
-			if (c.who) need(Boolean(campaign.npcs[c.who]), `${cw} : personnage inconnu « ${c.who} »`);
-			if (c.effects?.some((e) => 'message' in e))
-				errors.push(`${cw} : le résultat d’un choix se raconte (text, lu à voix haute), pas dans une bulle (message)`);
-			if (c.check && c.text) errors.push(`${cw} : un choix à dé raconte son résultat dans success/failure, pas dans text`);
-		});
+		if (s.map === false) need(Boolean(campaign.zones[s.zone]?.map), `${w} : map: false dans une zone qui n’a pas de carte`);
+		choices.forEach((c, i) => checkChoice(`${w}, choix ${i + 1}`, c));
 		if (s.combat) {
 			need(!s.combat.enemy.image || media.has(s.combat.enemy.image), `${w} : image d’ennemi inconnue`);
 			for (const f of s.combat.foes ?? []) need(!f.image || media.has(f.image), `${w} : image inconnue pour ${f.name}`);
@@ -204,6 +220,13 @@ export function deadFlags(campaign: Campaign): string[] {
 			if ('setFlag' in e) set.add(e.setFlag);
 		}
 	};
+	const choice = (c: Choice) => {
+		conds(c.if);
+		effects(c.effects);
+		effects(c.check?.success.effects);
+		effects(c.check?.failure.effects);
+	};
+	for (const m of Object.values(campaign.zoneMaps ?? {})) m.pins.forEach(choice);
 	for (const z of Object.values(campaign.zones)) if (z.leashUntil) used.add(z.leashUntil);
 	// Le journal relit aussi des drapeaux (étapes des quêtes, pistes des indices), et l'échoppe en pose.
 	for (const q of Object.values(campaign.quests)) q.steps?.forEach((st) => (conds(st.done), conds(st.if)));
@@ -213,12 +236,7 @@ export function deadFlags(campaign: Campaign): string[] {
 		effects(s.onEnter);
 		s.redirects?.forEach((r) => conds(r.if));
 		s.shop?.items.forEach((o) => (conds(o.if), effects(o.effects)));
-		for (const c of s.choices ?? []) {
-			conds(c.if);
-			effects(c.effects);
-			effects(c.check?.success.effects);
-			effects(c.check?.failure.effects);
-		}
+		for (const c of s.choices ?? []) choice(c);
 		effects(s.puzzle?.success.effects);
 		effects(s.puzzle?.giveUp.outcome.effects);
 		if (s.puzzle?.slowIf) used.add(s.puzzle.slowIf);
@@ -257,6 +275,18 @@ export function untoldMoves(campaign: Campaign): string[] {
 			for (const o of [s.combat.victory, s.combat.defeat, s.combat.talk?.outcome, s.combat.flee?.outcome])
 				if (o) check(s.id, o.to, Boolean(o.text));
 		for (const [, act] of sceneActs(s)) if (act.to) check(s.id, act.to, Boolean(act.text));
+	}
+	// Les pastilles d'une carte : depuis chaque lieu de la carte (une fois par lieu de départ).
+	const fromPlace = new Map<string, string>();
+	for (const s of Object.values(campaign.scenes)) if (mapAvailable(campaign, s) && !fromPlace.has(placeOf(s))) fromPlace.set(placeOf(s), s.id);
+	for (const from of fromPlace.values()) {
+		const map = campaign.zoneMaps?.[campaign.zones[campaign.scenes[from].zone]?.map ?? ''];
+		for (const p of map?.pins ?? []) {
+			if (p.check) {
+				check(from, p.check.success.to, Boolean(p.check.success.text));
+				check(from, p.check.failure.to, Boolean(p.check.failure.text));
+			} else if (p.to) check(from, p.to, Boolean(p.text));
+		}
 	}
 	return [...out];
 }

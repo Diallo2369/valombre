@@ -62,10 +62,28 @@ déclaré dans `PLACES` (`bible.ts`). Quand on change de lieu, le Conteur encha�
 
 ### Les choix
 
-- **Toujours au moins deux choix.** **[vérifié]** Dans le scénario et dans 300 parties simulées.
-  Pour un moment linéaire, on propose une variante qui compte : se reposer (`heal`), saluer quelqu’un (`xp`), passer en sautant (un test).
-- **Pas de « Retourner à … ».** Après une conversation, on doit pouvoir parler à quelqu’un d’autre ou aller ailleurs :
-  `next: 'salle-commune'` (ou `'place'`, `'cour'`…). Les choix de ce lieu s’ajoutent sous « Ou bien, ailleurs : ».
+- **Toujours au moins deux choix**, sauf là où la carte de la zone est proposée (elle compte comme une sortie).
+  **[vérifié]** Pour un moment linéaire, on propose une variante qui compte : se reposer (`heal`), saluer quelqu’un (`xp`), passer en sautant (un test).
+- **Pas de « Retourner à … », « Ressortir », « Revenir sur la place ».** Dans une zone qui a une carte, on y va par la carte.
+  Les choix d’une scène ne gardent que ce qui se passe ici : les questions d’une conversation, un geste, un test, un raccourci du récit.
+  (Campagne 2, pas encore passée aux cartes : `next: 'lieu'` ajoute les choix d’un lieu sous « Ou bien, ailleurs : ».)
+
+### La carte de la zone
+
+- **Le descriptif d’un lieu ne se vit qu’une fois.** La première fois (ou quand le scénario amène une nouvelle scène),
+  le récit complet, avec ceux qui parlent ; la petite carte est en bas à droite, au-dessus du journal.
+  Une fois le récit fini, « Voir la carte » : la carte grandit et prend la place du récit. En revenant dans un lieu déjà
+  raconté, sans rien à décider, on arrive directement sur la carte.
+- **Tout ce qu’on peut faire dans la zone est une pastille sur la carte** (`campaign.zoneMaps`, `zone.map`) :
+  un personnage (`perso`, son visage), un lieu (`lieu`, une porte), un objet à examiner (`objet` : le tableau des missions,
+  le four à pain), une sortie (`sortie`). Une pastille est un choix (`to`, `if`, `once`, `check`, `text`, `effects`).
+  Plusieurs zones voisines peuvent partager une carte (la cour, le village et la lisière : Combeloup).
+- **Les nouveautés brillent, ce qui est déjà vu pâlit**, et le lieu où l’on est porte « Vous êtes ici ».
+- **Un choix imposé n’a pas de carte** (`map: false`) : un rappel (cloche, tempête, loups), le fond du puits, la ronde,
+  l’arrivée à l’auberge. Le combat, la fin et les mini-jeux n’en ont jamais.
+- **L’illustration est un décor vide** (ni personne, ni texte) : c’est le jeu qui pose les pastilles. Les positions
+  suivent la composition demandée dans `media.ts` ; on les recale sur l’image reçue.
+- Les passages linéaires (la route, le Bois-Noir, le sanctuaire) n’ont pas de carte : leurs choix suffisent.
 - **Un choix qui décrit une action raconte ce qui se passe.** « Se retourner vers la brume », « Saluer le héron » :
   le Conteur (ou un personnage, `who`) dit le résultat dans `text`, lu à voix haute. Une bulle (`message`) ne suffit pas.
   **[vérifié]** Et si l’action est une vraie curiosité, c’est **une scène** (une digression), pas une phrase :

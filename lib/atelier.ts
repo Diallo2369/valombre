@@ -36,6 +36,8 @@ export function fullPrompt(asset: MediaAsset, style: StyleGuide) {
 	const parts = asset.type === 'image' ? [`Fichier : ${asset.id}.webp`, asset.prompt] : [asset.prompt];
 	if (asset.composition) parts.push(`Composition : ${asset.composition}`);
 	if (asset.id === 'img-couverture' || asset.id === 'img-portail' || asset.id === 'img-carte') parts.push('Format paysage 16:9. Aucun texte dans l’image.');
+	else if (asset.id.startsWith('carte-'))
+		parts.push('Format paysage 16:9. Aucune personne, aucune créature, aucun texte, aucune étiquette ni légende dans l’image : le jeu pose ses propres repères dessus.');
 	else if (asset.type === 'image' && asset.id.startsWith('img-'))
 		parts.push('Format paysage 16:9. Garder le bas de l’image (le cinquième inférieur) assez sombre et calme : le titre de la scène s’y affiche. Aucun texte dans l’image.');
 	parts.push(`Style : ${style[asset.type]}`);
@@ -52,6 +54,7 @@ export function atelierCollections(): AtelierCollection[] {
 	for (const c of CAMPAIGNS) {
 		use(c.cover, `${c.title} (couverture)`);
 		use(c.map?.image, `${c.title} (écran de chargement : carte du monde)`);
+		for (const m of Object.values(c.zoneMaps ?? {})) use(m.image, `${c.title} (carte de zone : ${m.title})`);
 		for (const s of Object.values(c.scenes)) {
 			const m = s.media ?? {};
 			[m.image, m.video, m.music, m.ambience, ...(m.sfx ?? []), s.combat?.enemy.image, ...(s.combat?.foes ?? []).map((f) => f.image)].forEach((id) => use(id, s.title));

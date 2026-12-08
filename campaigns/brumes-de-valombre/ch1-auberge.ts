@@ -6,9 +6,6 @@ import { LEADS } from './bible';
  * Pivot : `salle-commune`. Tout ramène ici.
  */
 
-/** Les scènes de l'auberge proposent aussi les choix de la salle commune : parler à quelqu'un d'autre, sortir… */
-const AUTOUR = 'salle-commune';
-
 export const CH1_AUBERGE: Scene[] = [
 	/* ---------------------------------------------------------------- */
 	{
@@ -154,6 +151,7 @@ export const CH1_AUBERGE: Scene[] = [
 		transition: false,
 		chapter: 1,
 		zone: 'auberge',
+		map: false,
 		media: { image: 'img-salle-commune', video: 'vid-aubin-entre', music: 'mus-auberge', ambience: 'amb-taverne', sfx: ['sfx-porte'] },
 		note: 'Scène d’exposition : présente tous les PNJ du pivot, lance la quête principale et pose la règle de la Grise (elle endort ceux dont elle connaît le nom ; les héros, venus d’ailleurs, sont les seuls à pouvoir sortir, mais pas indéfiniment).',
 		lines: [
@@ -212,19 +210,6 @@ export const CH1_AUBERGE: Scene[] = [
 			{ who: 'berthe', text: 'Vous en savez assez maintenant. Allez-y, vite… avant que la Grise n’apprenne vos noms.', if: [{ flag: 'pret-a-partir' }] },
 		],
 		onEnter: [{ setFlag: 'pret-a-partir', if: [{ cluesAmong: LEADS, atLeast: 2 }] }],
-		choices: [
-			{ label: 'Parler à Berthe, l’aubergiste', to: 'berthe' },
-			{ label: 'S’asseoir près du vieil homme aveugle', to: 'ossian' },
-			{ label: 'Regarder l’étal du colporteur', to: 'gaspard', if: [{ notFlag: 'gaspard-parti' }] },
-			{ label: 'Saluer le soldat grisonnant', to: 'brac' },
-			{ label: 'Aller voir Aubin, effondré près de la porte barricadée', to: 'aubin' },
-			{ label: 'Lire le tableau des missions, près du comptoir', to: 'tableau' },
-			{ label: 'Pousser la porte de la cuisine', to: 'cuisine' },
-			{ label: 'Sortir dans la cour de l’auberge', to: 'cour' },
-			{ label: 'Aller sur la place du village', to: 'place' },
-			{ label: 'Monter se reposer à l’étage', to: 'repos' },
-			{ label: '⭐ Partir à la recherche de Lisette dans le Bois-Noir', to: 'depart', if: [{ flag: 'pret-a-partir' }] },
-		],
 	},
 
 	/* ---------------------------------------------------------------- */
@@ -255,7 +240,6 @@ export const CH1_AUBERGE: Scene[] = [
 				text: 'Berthe vous fourre une énorme saucisse fumée dans le sac : « On ne part jamais le ventre vide ! »', effects: [{ addItem: 'saucisse' }],
 			},
 		],
-		next: AUTOUR,
 	},
 	{
 		id: 'berthe-lisette',
@@ -321,7 +305,6 @@ export const CH1_AUBERGE: Scene[] = [
 			'fragment-carte': { to: 'ossian-carte' },
 			'piece-ancienne': { to: 'ossian-piece' },
 		},
-		next: AUTOUR,
 	},
 	{
 		id: 'ossian-dessin',
@@ -338,7 +321,6 @@ export const CH1_AUBERGE: Scene[] = [
 		],
 		onEnter: [{ clue: 'legende' }, { xp: 1 }],
 		choices: [{ label: '« Racontez-nous la légende de la Grise. »', to: 'ossian-legende' }],
-		next: AUTOUR,
 	},
 	{
 		id: 'ossian-legende',
@@ -357,7 +339,6 @@ export const CH1_AUBERGE: Scene[] = [
 		choices: [
 			{ label: '« Comment trouver ce sanctuaire ? »', to: 'ossian-chemin' },
 		],
-		next: AUTOUR,
 	},
 	{
 		id: 'ossian-chemin',
@@ -379,7 +360,6 @@ export const CH1_AUBERGE: Scene[] = [
 				text: 'Vous saluez le vieil Ossian et quittez l’auberge. Dehors, il pleut toujours, et la nuit est profonde. Sur la place, on devine à peine la forme du vieux puits.',
 			},
 		],
-		next: AUTOUR,
 	},
 	{
 		id: 'ossian-carte',
@@ -399,7 +379,6 @@ export const CH1_AUBERGE: Scene[] = [
 		],
 		// La mission du tableau : Ossian paie qui lui rapporte sa carte.
 		onEnter: [{ removeItem: 'fragment-carte' }, { addItem: 'carte-ossian' }, { gold: 3 }, { quest: 'q-puits', status: 'done' }],
-		next: AUTOUR,
 	},
 	{
 		id: 'ossian-piece',
@@ -412,7 +391,6 @@ export const CH1_AUBERGE: Scene[] = [
 			{ who: 'ossian', text: 'Une lanterne et des rayons… C’est une pièce du temps du sanctuaire ! On la donnait aux pèlerins. Gardez-la précieusement : la gardienne reconnaîtra que vous venez en amis.' },
 		],
 		onEnter: [{ setFlag: 'piece-reconnue' }, { xp: 1 }],
-		next: AUTOUR,
 	},
 
 	/* ---------------------------------------------------------------- */
@@ -490,7 +468,6 @@ export const CH1_AUBERGE: Scene[] = [
 				},
 			},
 		],
-		next: AUTOUR,
 	},
 	{
 		id: 'gaspard-fausse',
@@ -506,7 +483,6 @@ export const CH1_AUBERGE: Scene[] = [
 		choices: [
 			{ label: '« Le sergent Brac va adorer cette histoire… »', to: 'brac' },
 		],
-		next: AUTOUR,
 	},
 	{
 		id: 'gaspard-gaffe',
@@ -521,7 +497,6 @@ export const CH1_AUBERGE: Scene[] = [
 			{ who: 'narrateur', text: 'Sept jours. Exactement le jour où la Grise a commencé à monter…' },
 		],
 		onEnter: [{ clue: 'pierre-gaspard' }],
-		next: AUTOUR,
 	},
 	{
 		id: 'gaspard-avoue',
@@ -543,7 +518,6 @@ export const CH1_AUBERGE: Scene[] = [
 			{ quest: 'q-coeur', status: 'active' },
 			{ quest: 'q-gaspard', status: 'done' },
 		],
-		next: AUTOUR,
 	},
 	{
 		id: 'gaspard-nie',
@@ -557,7 +531,6 @@ export const CH1_AUBERGE: Scene[] = [
 			{ who: 'narrateur', text: 'Il serre sa besace contre lui et jette des coups d’œil inquiets vers la porte. Il ne vous lâchera rien comme ça… mais vous savez où regarder.' },
 		],
 		onEnter: [{ setFlag: 'gaspard-mefiant' }],
-		next: AUTOUR,
 	},
 
 	/* ---------------------------------------------------------------- */
@@ -587,7 +560,6 @@ export const CH1_AUBERGE: Scene[] = [
 				if: [{ clue: 'pierre-gaspard' }, { notClue: 'coffret' }, { notFlag: 'brac-menace' }, { notFlag: 'gaspard-avoue' }],
 			},
 		],
-		next: AUTOUR,
 	},
 	{
 		id: 'brac-lisette',
@@ -600,7 +572,6 @@ export const CH1_AUBERGE: Scene[] = [
 			{ who: 'brac', text: 'Quand j’étais gamin, mon petit frère a suivi une lumière bleue dans la forêt. On l’a retrouvé le lendemain, endormi au pied d’un arbre, en pleine forme. Il disait qu’une dame triste lui avait chanté des chansons.' },
 			{ who: 'brac', text: 'Il dormait comme Mathis ce soir, avec le même sourire. Le lendemain, la brume est redescendue et il s’est réveillé. Mais cette fois… elle ne redescend pas. Trouvez où elle a emmené la petite.' },
 		],
-		next: AUTOUR,
 	},
 	{
 		id: 'brac-berceuse',
@@ -618,7 +589,6 @@ export const CH1_AUBERGE: Scene[] = [
 		],
 		onEnter: [{ setFlag: 'brac-allie' }, { xp: 1 }],
 		choices: [{ label: '« Merci, sergent. On fera attention. »', to: 'salle-commune' }],
-		next: AUTOUR,
 	},
 
 	{
@@ -635,7 +605,6 @@ export const CH1_AUBERGE: Scene[] = [
 		],
 		onEnter: [{ setFlag: 'brac-menace' }],
 		choices: [{ label: 'Retourner voir Gaspard', to: 'gaspard' }],
-		next: AUTOUR,
 	},
 	{
 		id: 'aubin',
@@ -666,7 +635,6 @@ export const CH1_AUBERGE: Scene[] = [
 				},
 			},
 		],
-		next: AUTOUR,
 	},
 
 	/* ---------------------------------------------------------------- */
@@ -685,9 +653,7 @@ export const CH1_AUBERGE: Scene[] = [
 		onEnter: [{ quest: 'q-cave', status: 'active' }],
 		choices: [
 			{ label: 'Soulever la trappe et descendre à la cave', to: 'cave', if: [{ quest: 'q-cave', status: 'active' }] },
-			{ label: 'Chiper un morceau de pain', to: 'cuisine', once: true, text: 'Le pain est encore tiède. Miam.', effects: [{ heal: 1 }] },
 		],
-		next: AUTOUR,
 	},
 	{
 		id: 'cave',
@@ -801,7 +767,6 @@ export const CH1_AUBERGE: Scene[] = [
 			{ who: 'berthe', text: 'Plus un couinement ! Vous êtes des champions ! Tenez, une potion de ma grand-mère, et les quatre pièces promises sur le tableau.' },
 		],
 		onEnter: [{ addItem: 'potion' }, { setFlag: 'pff-chasse' }, { setFlag: 'cave-finie' }, { gold: 4 }],
-		next: AUTOUR,
 	},
 	{
 		id: 'pff-fuit',
@@ -815,7 +780,6 @@ export const CH1_AUBERGE: Scene[] = [
 			{ who: 'narrateur', text: 'Dommage : il avait l’air de vouloir dire quelque chose… Berthe, elle, est ravie : une potion et quatre pièces pour la peine.' },
 		],
 		onEnter: [{ quest: 'q-cave', status: 'done' }, { addItem: 'potion' }, { setFlag: 'cave-finie' }, { gold: 4 }],
-		next: AUTOUR,
 	},
 	{
 		id: 'pff-ami',
@@ -833,7 +797,6 @@ export const CH1_AUBERGE: Scene[] = [
 			{ who: 'narrateur', text: 'Sans attendre la réponse, Pff saute dans votre sac et ne laisse dépasser que ses deux oreilles. Là-haut, Berthe n’en revient pas : plus un rat ne bouge. Elle vous glisse les quatre pièces promises.' },
 		],
 		onEnter: [{ setFlag: 'pff-ami' }, { clue: 'pff' }, { quest: 'q-cave', status: 'done' }, { setFlag: 'cave-finie' }, { gold: 4 }],
-		next: AUTOUR,
 	},
 
 	/* ---------------------------------------------------------------- */
@@ -887,7 +850,6 @@ export const CH1_AUBERGE: Scene[] = [
 				to: 'vaisselle',
 			},
 		],
-		next: AUTOUR,
 	},
 	{
 		id: 'vaisselle',
@@ -903,7 +865,6 @@ export const CH1_AUBERGE: Scene[] = [
 		],
 		onEnter: [{ gold: 2 }, { heal: 1 }],
 		choices: [{ label: 'Relire le tableau des missions', to: 'tableau' }],
-		next: AUTOUR,
 	},
 
 	/* ---------------------------------------------------------------- */
@@ -920,6 +881,5 @@ export const CH1_AUBERGE: Scene[] = [
 			{ who: 'narrateur', text: 'Par la fenêtre, le ciel commence à pâlir. Bientôt l’aube… le moment de partir ?', if: [{ flag: 'pret-a-partir' }] },
 		],
 		onEnter: [{ rest: true }],
-		next: AUTOUR,
 	},
 ];

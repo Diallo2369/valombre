@@ -7,8 +7,6 @@ import type { Choice, Scene } from '@/engine/types';
  * Les scènes de récompense sont marquées `noRecall` pour ne jamais couper un moment fort.
  */
 
-const AUBERGE = { label: 'Rentrer à l’auberge', to: 'salle-commune' };
-
 /**
  * Descendre dans le puits : rien n'est proposé, il faut penser à la corde du sac (ou au Cœur-sauvage, qui grimpe).
  * Valable au bord du puits comme après l'écho.
@@ -75,12 +73,6 @@ export const CH1_DEHORS: Scene[] = [
 			{ who: 'narrateur', text: 'La pluie tambourine sur les pavés. À gauche, l’écurie, où brille une petite lanterne. Au milieu, la roulotte bariolée du colporteur, couverte d’une grande bâche.' },
 			{ who: 'narrateur', text: 'Une lueur dorée passe par une fente de la bâche. Elle s’allume… s’éteint… s’allume… comme un cœur qui bat.', if: [{ notFlag: 'coffret-vu' }, { notItem: 'coeur-aube' }] },
 		],
-		choices: [
-			{ label: 'Entrer dans l’écurie', to: 'ecurie' },
-			{ label: 'Jeter un œil sous la bâche de la roulotte', to: 'roulotte', if: [{ notItem: 'coeur-aube' }] },
-			{ label: 'Rejoindre la place du village', to: 'place' },
-			AUBERGE,
-		],
 	},
 	{
 		id: 'ecurie',
@@ -118,7 +110,6 @@ export const CH1_DEHORS: Scene[] = [
 			},
 			{ label: 'Grimper au grenier voir ce qui miaule', to: 'grenier', if: [{ notItem: 'minuit' }, { notFlag: 'minuit-rendu' }] },
 		],
-		next: 'cour',
 	},
 	{
 		id: 'tilo-boude',
@@ -145,7 +136,6 @@ export const CH1_DEHORS: Scene[] = [
 					failure: { to: 'tilo-raconte', text: 'La botte de paille vous tombe sur la tête. Tilo éclate de rire… et ça le décoince.' },
 				},
 			},
-			{ label: 'Le laisser tranquille pour l’instant', to: 'cour' },
 		],
 		talents: {
 			barde: { to: 'tilo-raconte', text: 'Grâce à votre oreille fine, vous entendez qu’il ne boude pas, il a honte. Vous lui fredonnez doucement : « On a tous eu peur, un jour. » Tilo renifle… et se met à parler.' },
@@ -169,7 +159,6 @@ export const CH1_DEHORS: Scene[] = [
 			{ label: '« Promis, Tilo. »', to: 'cour' },
 			{ label: 'Grimper au grenier voir ce qui miaule', to: 'grenier', if: [{ notItem: 'minuit' }, { notFlag: 'minuit-rendu' }] },
 		],
-		next: 'cour',
 	},
 	{
 		id: 'grenier',
@@ -228,7 +217,6 @@ export const CH1_DEHORS: Scene[] = [
 		],
 		onEnter: [{ addItem: 'minuit' }, { quest: 'q-minuit', status: 'active' }],
 		choices: [{ label: 'Emmener Minuit chez Dame Corvine, à la lisière', to: 'hutte' }],
-		next: 'cour',
 	},
 	{
 		id: 'roulotte',
@@ -248,7 +236,6 @@ export const CH1_DEHORS: Scene[] = [
 					failure: { to: 'roulotte-surpris' },
 				},
 			},
-			{ label: 'Laisser tomber', to: 'cour' },
 		],
 	},
 	{
@@ -298,7 +285,6 @@ export const CH1_DEHORS: Scene[] = [
 		],
 		onEnter: [{ addItem: 'coeur-aube' }, { setFlag: 'coeur-force' }, { quest: 'q-coeur', status: 'active' }],
 		choices: [{ label: 'Montrer la pierre au vieil Ossian', to: 'ossian' }],
-		next: 'cour',
 	},
 	{
 		id: 'roulotte-surpris',
@@ -312,7 +298,6 @@ export const CH1_DEHORS: Scene[] = [
 			{ who: 'narrateur', text: 'Gaspard resserre les cordes de sa bâche et rentre en grommelant. Il faudra être plus malin.' },
 		],
 		onEnter: [{ setFlag: 'gaspard-mefiant' }],
-		next: 'cour',
 	},
 
 	{
@@ -363,7 +348,6 @@ export const CH1_DEHORS: Scene[] = [
 			{ who: 'berthe', text: 'Bravo, mes poussins ! Attrapez : cinq pièces, comme promis. Et revenez quand vous voulez, ils reviennent toujours, ces chapardeurs.' },
 		],
 		onEnter: [{ gold: 5 }, { quest: 'q-poulailler', status: 'done' }],
-		choices: [AUBERGE, { label: 'Retourner dans la cour', to: 'cour' }],
 	},
 
 	/* ======================== LE VILLAGE ======================== */
@@ -381,11 +365,6 @@ export const CH1_DEHORS: Scene[] = [
 		],
 		choices: [
 			{ label: 'S’approcher de l’homme assis contre le puits', to: 'dormeur', if: [{ notVisited: 'dormeur' }] },
-			{ label: 'Se pencher au-dessus du puits', to: 'puits', if: [{ notFlag: 'puits-fini' }] },
-			{ label: 'Aller voir la chambre de Lisette, au moulin', to: 'moulin' },
-			{ label: 'Prendre le chemin de la forêt', to: 'lisiere' },
-			{ label: 'Retourner dans la cour de l’auberge', to: 'cour' },
-			AUBERGE,
 		],
 	},
 	{
@@ -489,8 +468,6 @@ export const CH1_DEHORS: Scene[] = [
 			],
 		},
 		choices: [
-			{ label: 'Suivre le chemin de la forêt', to: 'lisiere' },
-			{ label: 'Revenir sur la place', to: 'place' },
 		],
 	},
 	{
@@ -522,7 +499,6 @@ export const CH1_DEHORS: Scene[] = [
 				},
 			},
 			{ label: '« Ohé ! Il y a quelqu’un ? »', to: 'puits-echo', if: [{ notVisited: 'puits-echo' }] },
-			{ label: 'Revenir sur la place', to: 'place' },
 		],
 	},
 	{
@@ -536,7 +512,6 @@ export const CH1_DEHORS: Scene[] = [
 			{ who: 'narrateur', text: '« …quelqu’un… quelqu’un… » répond l’écho. Puis la berceuse reprend, comme si de rien n’était.' },
 		],
 		...DESCENDRE_DANS_LE_PUITS,
-		next: 'place',
 	},
 	{
 		id: 'fond-puits',
@@ -544,6 +519,7 @@ export const CH1_DEHORS: Scene[] = [
 		title: 'La pierre qui chante',
 		chapter: 1,
 		zone: 'village',
+		map: false,
 		noRecall: true,
 		media: { image: 'img-fond-puits', music: 'mus-mystere', ambience: 'amb-puits', sfx: ['sfx-plouf'] },
 		redirects: [{ if: [{ flag: 'puits-fini' }], to: 'puits-niche' }],
@@ -606,6 +582,7 @@ export const CH1_DEHORS: Scene[] = [
 		title: 'La niche du puits',
 		chapter: 1,
 		zone: 'village',
+		map: false,
 		noRecall: true,
 		media: { image: 'img-fond-puits', music: 'mus-mystere', ambience: 'amb-puits', sfx: ['sfx-objet'] },
 		lines: [
@@ -626,6 +603,7 @@ export const CH1_DEHORS: Scene[] = [
 		title: 'La vision dans l’eau',
 		chapter: 1,
 		zone: 'village',
+		map: false,
 		noRecall: true,
 		media: { image: 'img-fond-puits', music: 'mus-mystere', musicNow: true, ambience: 'amb-puits' },
 		note: 'Fil de la berceuse : la vision prépare le sanctuaire (temple blanc, cocon, loup de cendre) et compte comme un indice.',
@@ -653,9 +631,7 @@ export const CH1_DEHORS: Scene[] = [
 			{ who: 'narrateur', text: 'Sur la droite, une hutte au toit couvert d’herbes. Une lumière verte brille à la fenêtre.' },
 		],
 		choices: [
-			{ label: 'Frapper à la porte de la hutte', to: 'hutte' },
 			{ label: 'Entrer sous les arbres, vers la lumière bleue', to: 'sous-bois' },
-			{ label: 'Revenir vers le village', to: 'place' },
 		],
 	},
 	{
@@ -676,10 +652,8 @@ export const CH1_DEHORS: Scene[] = [
 		choices: [
 			{ label: '« Qu’est-ce que vous savez de la Grise ? »', to: 'hutte-savoir' },
 			{ label: '« Où peut-il être, votre chat ? »', to: 'hutte', if: [{ notItem: 'minuit' }, { notFlag: 'minuit-rendu' }], once: true, who: 'corvine', text: 'Il adore les endroits chauds et hauts. Les greniers, les toits… Il déteste la pluie, cet idiot.' },
-			{ label: 'Ressortir', to: 'lisiere' },
 		],
 		uses: { minuit: { to: 'hutte-minuit' } },
-		next: 'lisiere',
 	},
 	{
 		id: 'hutte-minuit',
@@ -704,7 +678,6 @@ export const CH1_DEHORS: Scene[] = [
 		],
 		choices: [
 			{ label: '« Qu’est-ce que vous savez de la Grise ? »', to: 'hutte-savoir' },
-			{ label: 'Ressortir', to: 'lisiere' },
 		],
 	},
 	{
@@ -721,8 +694,6 @@ export const CH1_DEHORS: Scene[] = [
 			{ who: 'corvine', text: 'Un conseil : ne partez pas de nuit. Attendez l’aube, et partez avec tout ce que vous aurez appris.' },
 		],
 		onEnter: [{ setFlag: 'conseil-loup' }, { clue: 'loup-maison' }],
-		choices: [{ label: 'Rentrer au village, à la place', to: 'place' }],
-		next: 'hutte',
 	},
 	{
 		id: 'sous-bois',
@@ -753,7 +724,6 @@ export const CH1_DEHORS: Scene[] = [
 				},
 				if: [{ notItem: 'echarpe-rouge' }],
 			},
-			{ label: 'Faire demi-tour vers la lisière', to: 'lisiere' },
 		],
 		talents: {
 			rodeur: {
@@ -774,7 +744,6 @@ export const CH1_DEHORS: Scene[] = [
 			{ who: 'narrateur', text: 'Les arbres se resserrent. La brume vous arrive à la taille. La lumière bleue s’arrête… se retourne… et file comme une flèche vers le cœur de la forêt.' },
 			{ who: 'narrateur', text: 'Vous comprenez qu’il est impossible d’aller plus loin cette nuit. Il faudra revenir de jour, préparés.' },
 		],
-		next: 'lisiere',
 	},
 
 	/* ======================== RAPPELS ======================== */
@@ -784,6 +753,7 @@ export const CH1_DEHORS: Scene[] = [
 		title: 'La cloche de Berthe',
 		chapter: 1,
 		zone: 'village',
+		map: false,
 		noRecall: true,
 		media: { image: 'img-cour', music: 'mus-auberge', ambience: 'amb-cour', sfx: ['sfx-cloche'] },
 		lines: [
@@ -807,6 +777,7 @@ export const CH1_DEHORS: Scene[] = [
 		title: 'La tempête se lève',
 		chapter: 1,
 		zone: 'village',
+		map: false,
 		noRecall: true,
 		media: { image: 'img-tempete', video: 'vid-tempete', music: 'mus-tension', ambience: 'amb-tempete', sfx: ['sfx-tonnerre'] },
 		lines: [
@@ -845,6 +816,7 @@ export const CH1_DEHORS: Scene[] = [
 		title: 'Le sergent Brac',
 		chapter: 1,
 		zone: 'village',
+		map: false,
 		noRecall: true,
 		media: { image: 'img-place', music: 'mus-village-nuit', ambience: 'amb-village-nuit' },
 		lines: [
@@ -878,6 +850,7 @@ export const CH1_DEHORS: Scene[] = [
 		title: 'Dans la brume, vers la forêt',
 		chapter: 1,
 		zone: 'lisiere',
+		map: false,
 		noRecall: true,
 		media: { image: 'img-lisiere', music: 'mus-tension', ambience: 'amb-lisiere' },
 		note: 'Refus d’un rappel : la liberté a un prix (la nuit, la brume) mais ouvre la ronde des brumelins.',
@@ -897,6 +870,7 @@ export const CH1_DEHORS: Scene[] = [
 		title: 'Perdus dans la Grise',
 		chapter: 1,
 		zone: 'village',
+		map: false,
 		noRecall: true,
 		media: { image: 'img-place', music: 'mus-mystere', ambience: 'amb-village-nuit' },
 		note: 'Refus de la cloche : la brume endort ceux qui traînent (fil de la berceuse).',
@@ -937,7 +911,6 @@ export const CH1_DEHORS: Scene[] = [
 			{ label: 'Raconter ce rêve au vieil Ossian', to: 'ossian' },
 			{ label: '« Merci, sergent. » Et se réchauffer près du feu', to: 'salle-commune', effects: [{ heal: 1 }] },
 		],
-		next: 'salle-commune',
 	},
 	{
 		id: 'ronde-brumelins',
@@ -945,6 +918,7 @@ export const CH1_DEHORS: Scene[] = [
 		title: 'La ronde des brumelins',
 		chapter: 1,
 		zone: 'lisiere',
+		map: false,
 		noRecall: true,
 		media: { image: 'img-brumelins', music: 'mus-mystere', musicNow: true, ambience: 'amb-lisiere' },
 		note: 'Récompense des refus de rappel : l’écharpe de Lisette (indice), et la berceuse chantée par les brumelins.',
@@ -991,6 +965,7 @@ export const CH1_DEHORS: Scene[] = [
 		title: 'Des hurlements dans la nuit',
 		chapter: 1,
 		zone: 'lisiere',
+		map: false,
 		noRecall: true,
 		media: { image: 'img-brumelins', music: 'mus-tension', ambience: 'amb-lisiere', sfx: ['sfx-loups'] },
 		lines: [
@@ -1073,6 +1048,5 @@ export const CH1_DEHORS: Scene[] = [
 			{ who: 'berthe', text: 'Le sergent vous a ramenés sur son dos, un par un. Vous avez de la chance que ces bestioles soient plus farceuses que méchantes. Elles vous ont juste chipé quelques pièces.' },
 		],
 		onEnter: [{ rest: true }, { gold: -3 }],
-		next: 'salle-commune',
 	},
 ];

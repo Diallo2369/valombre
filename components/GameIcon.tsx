@@ -57,6 +57,32 @@ const PATHS = {
 		</>
 	),
 	back: <path d="M14.5 6l-6 6 6 6" />,
+	// La carte de la zone, et ce qu'on y pose : un lieu (une porte), un objet à examiner (un œil), une sortie (une flèche).
+	map: (
+		<>
+			<path d="M3.5 6.5l5-2 7 2.5 5-2v13l-5 2-7-2.5-5 2z" />
+			<path d="M8.5 4.5v13M15.5 7v13" />
+		</>
+	),
+	door: (
+		<>
+			<path d="M6.5 20.5V5a1.5 1.5 0 0 1 1.5-1.5h8A1.5 1.5 0 0 1 17.5 5v15.5" />
+			<path d="M4 20.5h16" />
+			<circle cx="14.5" cy="12.5" r=".9" fill="currentColor" />
+		</>
+	),
+	look: (
+		<>
+			<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" />
+			<circle cx="12" cy="12" r="3" />
+		</>
+	),
+	exit: (
+		<>
+			<path d="M4.5 12h13" />
+			<path d="M13 7l5 5-5 5" />
+		</>
+	),
 	// Les commandes de lecture : des formes pleines, centrées à l'œil (un triangle se cale un peu à droite).
 	play: <path d="M9 6.2v11.6a.8.8 0 0 0 1.2.7l9-5.8a.8.8 0 0 0 0-1.4l-9-5.8a.8.8 0 0 0-1.2.7z" fill="currentColor" />,
 	pause: (

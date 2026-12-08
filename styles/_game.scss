@@ -2034,6 +2034,273 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 	}
 }
 
+/* ---- La carte de la zone ---- */
+/* « Voir la carte », sous les choix : la porte vers la suite. */
+.choice--map {
+	border-color: rgb(205 184 139 / 55%);
+
+	.choice__key .game-icon {
+		width: 20px;
+		height: 20px;
+	}
+
+	.choice__sub {
+		color: var(--mist-300);
+	}
+}
+
+/* La carte prend la place du récit : elle grandit depuis la petite carte (en bas à droite) en sortant du flou. */
+.game--cinema .game__dialog--map .decide--map {
+	max-height: none;
+	overflow: visible;
+}
+
+.zmap {
+	position: relative;
+	aspect-ratio: 16 / 9;
+	border-radius: var(--radius-l, 18px);
+	border: 1px solid rgb(205 184 139 / 45%);
+	box-shadow: 0 12px 40px rgb(0 0 0 / 55%);
+	transform-origin: 100% 100%;
+	animation: zmap-in 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+
+	@media (prefers-reduced-motion: reduce) {
+		animation: none;
+	}
+
+	&__image {
+		position: absolute;
+		inset: 0;
+		border-radius: inherit;
+		overflow: hidden;
+
+		.media-view__el {
+			width: 100%;
+			height: 100%;
+			object-fit: cover;
+		}
+
+		/* Pas encore d'illustration : un fond de brume, le nom de la zone en filigrane. */
+		&--empty {
+			display: grid;
+			place-items: center;
+			background:
+				radial-gradient(ellipse at 30% 35%, rgb(246 194 127 / 10%), transparent 55%),
+				radial-gradient(ellipse at 75% 70%, rgb(120 150 200 / 14%), transparent 60%),
+				linear-gradient(160deg, #1b2436, #0c111b);
+			color: rgb(213 219 230 / 25%);
+			font-family: var(--font-title);
+			font-size: clamp(1.2rem, 3vw, 2rem);
+			font-variant: small-caps;
+		}
+	}
+
+	/* Une pastille : un rond en relief (visage, porte, œil, flèche) et son nom dessous. */
+	&__pin {
+		position: absolute;
+		translate: -50% -30px;
+		display: grid;
+		justify-items: center;
+		gap: 4px;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--parchment-100);
+		cursor: pointer;
+		z-index: 1;
+
+		&:hover,
+		&:focus-visible {
+			z-index: 2;
+			outline: none;
+
+			.zmap__dot {
+				border-color: var(--ember-300);
+				box-shadow: $relief, $relief-glow, 0 0 0 3px rgb(246 194 127 / 35%);
+				scale: 1.08;
+			}
+		}
+
+		&:active .zmap__dot {
+			scale: 0.95;
+		}
+
+		/* Du nouveau là-bas : la pastille respire doucement. */
+		&.is-new .zmap__dot {
+			animation: pin-pulse 2.2s ease-in-out infinite;
+		}
+
+		/* Rien de neuf : elle s'efface un peu (on peut toujours y aller). */
+		&.is-seen {
+			opacity: 0.7;
+		}
+
+		&.is-here .zmap__dot {
+			border-color: var(--ember-300);
+			box-shadow: $relief, 0 0 0 4px rgb(246 194 127 / 30%);
+		}
+	}
+
+	&__dot {
+		display: grid;
+		place-items: center;
+		width: 48px;
+		height: 48px;
+		border-radius: 50%;
+		border: 2px solid rgb(205 184 139 / 70%);
+		overflow: hidden;
+		@include glass;
+		@include relief;
+		transition: scale 0.15s, border-color 0.15s, box-shadow 0.2s;
+
+		.game-icon {
+			width: 22px;
+			height: 22px;
+			color: var(--ember-300);
+		}
+	}
+
+	&__pin--perso .zmap__dot {
+		width: 58px;
+		height: 58px;
+		border: 3px solid var(--npc, var(--ember-500));
+	}
+
+	&__pin--objet .zmap__dot {
+		width: 40px;
+		height: 40px;
+		border-style: dashed;
+	}
+
+	&__pin--sortie .zmap__dot {
+		border-color: var(--ember-500);
+	}
+
+	&__face {
+		width: 100%;
+		height: 100%;
+
+		.media-view__el {
+			width: 100%;
+			height: 100%;
+			object-fit: cover;
+		}
+	}
+
+	&__initial {
+		color: var(--npc, var(--ember-300));
+		font-family: var(--font-title);
+		font-size: 1.5rem;
+		line-height: 1;
+	}
+
+	&__label {
+		padding: 2px 10px;
+		border-radius: 999px;
+		background: rgb(0 0 0 / 55%);
+		backdrop-filter: blur(6px);
+		font-family: var(--font-ui);
+		font-size: 0.85rem;
+		font-weight: 700;
+		white-space: nowrap;
+		text-shadow: 0 1px 4px rgb(0 0 0 / 90%);
+	}
+
+	&__die {
+		color: var(--mist-300);
+	}
+
+	&__here {
+		position: absolute;
+		bottom: calc(100% + 4px);
+		padding: 1px 8px;
+		border-radius: 999px;
+		background: var(--ember-500);
+		color: #2a140a;
+		font-family: var(--font-ui);
+		font-size: 0.72rem;
+		font-weight: 800;
+		white-space: nowrap;
+	}
+}
+
+/* La petite carte, en bas à droite pendant le récit, au-dessus du journal : un clic l'ouvre en grand. */
+.minimap {
+	position: absolute;
+	right: var(--game-gutter);
+	bottom: 86px;
+	z-index: 3;
+	width: clamp(150px, 16vw, 230px);
+	aspect-ratio: 16 / 9;
+	padding: 0;
+	border-radius: 14px;
+	border: 1px solid rgb(205 184 139 / 45%);
+	overflow: hidden;
+	@include relief;
+	cursor: pointer;
+
+	&:hover {
+		border-color: var(--ember-400);
+		scale: 1.03;
+	}
+
+	/* Petit écran : pas la place à côté du récit ; « Voir la carte » suffit. */
+	@media (max-width: $bp-m - 1px) {
+		display: none;
+	}
+
+	.zmap__image {
+		border-radius: 0;
+	}
+
+	&__here {
+		position: absolute;
+		width: 12px;
+		height: 12px;
+		translate: -50% -50%;
+		border-radius: 50%;
+		background: var(--ember-300);
+		box-shadow: 0 0 0 3px rgb(246 194 127 / 35%), 0 0 10px var(--ember-300);
+		animation: pin-pulse 2.2s ease-in-out infinite;
+	}
+
+	&__label {
+		position: absolute;
+		left: 8px;
+		bottom: 6px;
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		padding: 2px 10px;
+		border-radius: 999px;
+		background: rgb(0 0 0 / 60%);
+		color: var(--parchment-100);
+		font-family: var(--font-ui);
+		font-size: 0.8rem;
+		font-weight: 700;
+
+		.game-icon {
+			width: 16px;
+			height: 16px;
+			color: var(--ember-300);
+		}
+	}
+}
+
+@keyframes zmap-in {
+	from {
+		opacity: 0;
+		scale: 0.3;
+		filter: blur(8px);
+	}
+}
+
+@keyframes pin-pulse {
+	50% {
+		box-shadow: $relief, 0 0 0 6px rgb(246 194 127 / 22%), 0 0 18px rgb(246 194 127 / 45%);
+	}
+}
+
 /* ---- Les talents : une popin, un héros par carte ---- */
 .talentpop {
 	width: min(560px, 100%);

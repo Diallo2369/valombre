@@ -210,6 +210,30 @@ export interface Choice {
 	who?: string;
 }
 
+/**
+ * Une pastille posée sur la carte d'une zone : un personnage à qui parler, un lieu où aller,
+ * un objet à examiner, une sortie. C'est un choix comme les autres, placé sur l'image.
+ * Sans `to`, on reste où l'on est (le geste se raconte sur place).
+ */
+export interface MapPin extends Choice {
+	/** Identifiant stable (sert à `once` : une pastille prise disparaît). */
+	id: string;
+	kind: 'perso' | 'lieu' | 'objet' | 'sortie';
+	/** Centre de la pastille, en % de la largeur et de la hauteur de l'image. */
+	x: number;
+	y: number;
+	/** Personnage dont la pastille montre le visage (kind « perso »). */
+	npc?: string;
+}
+
+/** La carte d'une zone (ou de plusieurs zones voisines) : un décor vide, et les pastilles posées dessus. */
+export interface ZoneMap {
+	/** Image du catalogue de médias (décor sans personnages). */
+	image: string;
+	title: string;
+	pins: MapPin[];
+}
+
 /** Un mal qui ronge un héros : il perd des PV au début de ses tours. */
 export interface Affliction {
 	/** « brûlure », « poison », « froid de brume »… */
@@ -331,6 +355,11 @@ export interface Scene {
 	zone: string;
 	/** Scène « pivot » : on y revient toujours, l'excursion repart à zéro. */
 	hub?: boolean;
+	/**
+	 * `false` : pas de carte ici, il faut choisir (un dilemme, un rappel, le fond du puits).
+	 * Sinon, dans une zone qui a une carte, « Voir la carte » arrive à la fin du récit.
+	 */
+	map?: false;
 	/** Une scène de rappel ne déclenche jamais un autre rappel. */
 	noRecall?: boolean;
 	media?: MediaRef;
@@ -381,6 +410,8 @@ export interface Zone {
 	leash?: number;
 	leashUntil?: string;
 	recalls?: string[];
+	/** Carte de la zone (clé de Campaign.zoneMaps) ; plusieurs zones voisines peuvent partager la même. */
+	map?: string;
 }
 
 /** Un lieu physique : ce qu'on dit en y arrivant et en le quittant. */
@@ -523,6 +554,8 @@ export interface Campaign {
 	transitions?: Record<string, string>;
 	/** Lieux physiques (arrivée, sortie). */
 	places?: Record<string, Place>;
+	/** Cartes de zone (voir Zone.map) : on y choisit où aller et à qui parler. */
+	zoneMaps?: Record<string, ZoneMap>;
 	npcs: Record<string, Npc>;
 	items: Record<string, Item>;
 	quests: Record<string, Quest>;

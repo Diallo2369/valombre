@@ -25,10 +25,14 @@ import {
 	tryTalent,
 	visibleChoices,
 	visibleLines,
+	mapAvailable,
+	visiblePins,
+	zoneMapOf,
+	type ChoiceRef,
 } from '@/engine/engine';
 import { DIFFICULTY, STAT_LABEL, evaluateRoll, rollD6, type AbilityId, type RollResult } from '@/engine/rules';
 import type { Hex } from '@/engine/board';
-import type { Campaign, Character, CombatDef, CombatState, Game, GameEvent, StepResult } from '@/engine/types';
+import type { Campaign, Character, CombatDef, CombatState, Game, GameEvent, MapPin, StepResult } from '@/engine/types';
 import { AudioDirector } from '@/lib/audio';
 import { mediaVariants, type MediaMap } from '@/lib/media-types';
 import { DEFAULT_PREFS, fxLevel, loadPrefs, savePrefs, type Prefs } from '@/lib/prefs';
@@ -46,6 +50,7 @@ import { LightLayer } from './LightLayer';
 import { DiveTransition } from './fx/DiveTransition';
 import { MediaView } from './MediaView';
 import { PartyPanel } from './PartyPanel';
+import { MapView, MiniMap } from './ZoneMapView';
 import { Popin } from './Popin';
 import { PuzzleBoard } from './PuzzleBoard';
 import { TrophyPopup } from './TrophyPopup';
@@ -72,7 +77,7 @@ interface Toast {
 }
 
 type PendingRoll =
-	| { kind: 'check'; choiceIndex: number; request: RollRequest }
+	| { kind: 'check'; ref: ChoiceRef; request: RollRequest }
 	| { kind: 'talk'; request: RollRequest }
 	| { kind: 'flee'; request: RollRequest };
 
@@ -119,6 +124,8 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 	/** « Que faites-vous ? » replié (pour profiter de l'image et du récit) ; rouvert à chaque nouvelle étape. */
 	const [folded, setFolded] = useState(false);
 	useEffect(() => setFolded(false), [game.state.turn]);
+	/** La carte de la zone a pris la place du récit (on y choisit où aller et à qui parler). */
+	const [mapOpen, setMapOpen] = useState(false);
 	const [prefs, setPrefs] = useState<Prefs>(DEFAULT_PREFS);
 	/** Niveau d'effets de combat, calculé après le montage (il dépend de l'appareil). */
 	const [fx, setFx] = useState<'full' | 'simple'>('full');
@@ -345,6 +352,28 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 		return () => ro.disconnect();
 	}, []);
 	const fighting = Boolean(allRevealed && !scene.ending && combat && combatDef && actor);
+
+	/* ---------------- La carte de la zone ---------------- */
+	const zmap = zoneMapOf(campaign, scene)?.map;
+	const canMap = Boolean(zmap) && !combat && mapAvailable(campaign, scene);
+	const pins = useMemo(() => (canMap ? visiblePins(campaign, game, scene) : []), [canMap, campaign, game, scene]);
+	const pinHints = useMemo(() => new Map(pins.map((p) => [p.id, choiceHint(campaign, game, p.id)])), [pins, campaign, game]);
+	/** Le lieu où se trouve le groupe, sur la carte. */
+	const here = useMemo(() => {
+		const at = (p: MapPin) => Boolean(p.to && campaign.scenes[p.to] && placeOf(campaign.scenes[p.to]) === placeOf(scene));
+		// Un lieu d'abord (la grande salle) ; sinon le personnage qui l'incarne (Tilo, à l'écurie).
+		return zmap?.pins.find((p) => p.kind === 'lieu' && at(p)) ?? zmap?.pins.find(at);
+	}, [zmap, campaign, scene]);
+	// En revenant dans un lieu déjà raconté (rien de neuf à entendre, rien à décider ici) : directement la carte.
+	useEffect(() => {
+		setMapOpen(canMap && fresh !== 'all' && fresh.size === 0 && visible.length === 0);
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [state.turn]);
+	/** Ouvrir la carte : le récit s'arrête et s'efface, la carte prend sa place. */
+	const openMap = () => {
+		showAll();
+		setMapOpen(true);
+	};
 	const showAll = () => {
 		player.current?.stop();
 		setSettling(false);
@@ -408,18 +437,19 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 	};
 
 	/* ---------------- Choix ---------------- */
-	const choose = (index: number) => {
-		const choice = sceneChoices(campaign, scene)[index]?.choice;
+	/** Un choix de la scène (son index) ou une pastille de la carte (son identifiant). */
+	const choose = (ref: ChoiceRef) => {
+		const choice = typeof ref === 'number' ? sceneChoices(campaign, scene)[ref]?.choice : pins.find((p) => p.id === ref);
 		if (!choice) return;
 		if (choice.check) {
 			setPending({
 				kind: 'check',
-				choiceIndex: index,
+				ref,
 				request: { title: choice.label, stat: choice.check.stat, difficulty: choice.check.difficulty, cancellable: true },
 			});
 			return;
 		}
-		apply(takeChoice(campaign, game, index));
+		apply(takeChoice(campaign, game, ref));
 	};
 
 	const onResolve = (heroId: string, roll: RollResult, rerollBy?: string) => {
@@ -442,7 +472,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 	};
 
 	const resolveWith = (p: PendingRoll, heroId: string, roll: RollResult, rerollBy?: string) => {
-		if (p.kind === 'check') apply(resolveCheck(campaign, game, p.choiceIndex, heroId, roll, rerollBy));
+		if (p.kind === 'check') apply(resolveCheck(campaign, game, p.ref, heroId, roll, rerollBy));
 		else if (p.kind === 'talk') apply(combatTurn(campaign, game, { kind: 'talk', roll, rerollBy }));
 		else if (p.kind === 'flee') apply(combatTurn(campaign, game, { kind: 'flee', roll, rerollBy }));
 	};
@@ -469,7 +499,8 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 				player.current?.toggle();
 				return;
 			}
-			if (combat || !allRevealed) return;
+			// Carte ouverte : les choix de la scène sont cachés derrière, les touches ne les déclenchent pas.
+			if (combat || !allRevealed || mapOpen) return;
 			const n = Number(e.key);
 			if (n >= 1 && n <= choices.length) choose(choices[n - 1].index);
 		};
@@ -626,8 +657,8 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 				)}
 
 				{/* Au centre : le récit qui remonte en s'effaçant, puis « Que faites-vous ? » et les choix. */}
-				<main className="game__dialog" ref={mainRef} tabIndex={-1} aria-labelledby="scene-title">
-					{fighting ? null : (
+				<main className={`game__dialog${mapOpen && canMap ? ' game__dialog--map' : ''}`} ref={mainRef} tabIndex={-1} aria-labelledby="scene-title">
+					{fighting || (mapOpen && canMap) ? null : (
 						<>
 							{/* Les commandes de lecture, au-dessus du récit. */}
 							<div className="story__tools" role="group" aria-label="Lecture à voix haute">
@@ -679,7 +710,21 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 								Retour au portail
 							</Link>
 						</section>
-					) : fighting ? null : (
+					) : fighting ? null : mapOpen && canMap && zmap ? (
+						// La carte prend la place du récit : on y choisit où aller et à qui parler.
+						<section className="decide decide--map" aria-labelledby="decide-title">
+							<div className="decide__head">
+								<h2 id="decide-title" className="decide__title">
+									{zmap.title}
+								</h2>
+								<button type="button" className="decide__fold" onClick={() => setMapOpen(false)} aria-label="Revenir au récit" title="Revenir au récit">
+									<GameIcon name="journal" />
+								</button>
+							</div>
+							<MapView campaign={campaign} map={zmap} media={media} pins={pins} hints={pinHints} here={here} onPin={choose} />
+							<TryActions onTalents={() => setPanel('talents')} onBag={() => setPanel('sac')} />
+						</section>
+					) : (
 						<section className={`decide${scene.board ? ' decide--board' : ''}${folded ? ' is-folded' : ''}`} aria-labelledby="decide-title">
 							<div className="decide__head">
 								<h2 id="decide-title" className="decide__title">
@@ -757,12 +802,25 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 										</div>
 									) : null,
 								)}
+								{canMap ? (
+									<button type="button" className="choice choice--map" onClick={openMap}>
+										<span className="choice__key" aria-hidden="true">
+											<GameIcon name="map" />
+										</span>
+										<span className="choice__body">
+											<span className="choice__label">Voir la carte</span>
+											<span className="choice__sub">Aller ailleurs, parler à quelqu’un d’autre</span>
+										</span>
+									</button>
+								) : null}
 								<TryActions onTalents={() => setPanel('talents')} onBag={() => setPanel('sac')} />
 							</div>
 						</section>
 					)}
 				</main>
 
+				{/* En bas à droite, au-dessus du journal : la petite carte de la zone. */}
+				{canMap && !mapOpen && !fighting && zmap ? <MiniMap map={zmap} media={media} here={here} onOpen={openMap} /> : null}
 				{fighting ? null : dock}
 			</div>
 

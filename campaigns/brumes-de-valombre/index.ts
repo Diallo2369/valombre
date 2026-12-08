@@ -3,6 +3,7 @@ import { CHAPTERS, ITEMS, JOURNAL_CLUES, NPCS, PLACES, QUESTS, START_ITEMS, TRAN
 import { CH1_AUBERGE } from './ch1-auberge';
 import { CH1_DEHORS } from './ch1-dehors';
 import { CH2_CH3 } from './ch2-ch3';
+import { ZONE_MAPS } from './cartes';
 import { LIGHTS, MEDIA } from './media';
 import { COMMON_STYLE } from '../commun/media';
 
@@ -31,6 +32,7 @@ export const BRUMES_DE_VALOMBRE: Campaign = {
 	zones: ZONES,
 	transitions: TRANSITIONS,
 	places: PLACES,
+	zoneMaps: ZONE_MAPS,
 	npcs: NPCS,
 	items: ITEMS,
 	quests: QUESTS,

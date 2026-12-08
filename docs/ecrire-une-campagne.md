@@ -11,7 +11,8 @@ Format technique des scènes. Les règles d’écriture sont dans `conventions.m
 	chapter: 1,
 	zone: 'auberge',               // voir ZONES dans bible.ts
 	hub: true,                     // (optionnel) scène pivot : remet l’excursion à zéro
-	next: 'salle-commune',         // (optionnel) ajoute les choix de ce lieu (« Ou bien, ailleurs : »)
+	map: false,                    // (optionnel) pas de carte ici : un choix imposé (rappel, dilemme)
+	next: 'salle-commune',         // (campagne 2, sans carte) ajoute les choix de ce lieu (« Ou bien, ailleurs : »)
 	noRecall: true,                // (optionnel) jamais interrompue par un rappel
 	media: { image, video, music, musicNow, ambience, sfx: [] },   // identifiants du catalogue media.ts
 	lines: [{ who: 'berthe', text: '…', if: [conditions] }],
@@ -27,6 +28,24 @@ Format technique des scènes. Les règles d’écriture sont dans `conventions.m
 	ending: { title, text, unlock: 'id-campagne-suivante' },
 }
 ```
+
+## Une carte de zone
+
+```ts
+// cartes.ts — et dans bible.ts : ZONES.auberge.map = 'auberge'
+auberge: {
+	image: 'carte-auberge',        // décor vide (media.ts, avec sa composition)
+	title: 'Le Chaudron Fêlé',
+	pins: [
+		{ id: 'berthe', kind: 'perso', npc: 'berthe', label: 'Berthe', to: 'berthe', x: 45, y: 56 },
+		{ id: 'cave', kind: 'lieu', label: 'La cave', to: 'cave', if: [...], x: 82, y: 86 },
+		{ id: 'four', kind: 'objet', label: 'Le four à pain', to: 'cuisine', once: true, text: '…', effects: [...], x: 76, y: 46 },
+		{ id: 'cour', kind: 'sortie', label: 'La cour', to: 'cour', x: 96, y: 52 },
+	],
+}
+```
+
+Une pastille est un choix (mêmes champs) posée en `x`, `y` (% de l’image).
 
 ## Conditions (`if`)
 
