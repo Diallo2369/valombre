@@ -162,31 +162,30 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 		gap: 8px;
 	}
 
-	/* La bulle « Accueil » (en bas à gauche, hors combat). */
+	/* La bulle « Accueil » (en bas à gauche, hors combat) : le même bouton que le dock, en miroir. */
 	&__home-link {
 		display: inline-flex;
 		align-items: center;
-		gap: 6px;
-		min-height: 40px;
-		padding: 6px 16px;
+		gap: 8px;
+		min-height: 50px;
+		padding: 10px 22px 10px 16px;
 		border-radius: 999px;
-		border: 1px solid rgb(205 184 139 / 35%);
+		border: 1px solid rgb(205 184 139 / 40%);
 		@include glass;
-		color: var(--parchment-200);
+		@include relief;
+		color: var(--parchment-100);
 		font-family: var(--font-title);
-		font-size: 0.85rem;
-		letter-spacing: 0.06em;
+		font-size: 0.95rem;
 		text-decoration: none;
-		transition: border-color 0.15s, color 0.15s;
+
+		.game-icon {
+			width: 20px;
+			height: 20px;
+			color: var(--ember-300);
+		}
 
 		&:hover {
 			border-color: var(--ember-400);
-			color: var(--parchment-100);
-		}
-
-		&:focus-visible {
-			outline: none;
-			box-shadow: var(--focus);
 		}
 	}
 
