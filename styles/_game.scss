@@ -293,7 +293,6 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 		mix-blend-mode: screen;
 	}
 
-	&__hint,
 	&__save {
 		margin: 0;
 		font-size: 0.85rem;
@@ -1453,7 +1452,49 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 	}
 }
 
-/* ---- Popin de l'écran de jeu (sac, journal) : centrée, en verre, un titre et un ✕ (components/Popin.tsx) ---- */
+/* Des onglets en pilule (journal, fiche de personnage) : l'onglet ouvert est en relief, doré. */
+@mixin pill-tabs {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	padding: 4px;
+	border-radius: 999px;
+	border: 1px solid rgb(205 184 139 / 25%);
+	background: rgb(0 0 0 / 25%);
+}
+
+@mixin pill-tab {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 38px;
+	padding: 6px 16px;
+	border: 0;
+	border-radius: 999px;
+	background: transparent;
+	color: var(--parchment-300);
+	font-family: var(--font-title);
+	font-size: 0.95rem;
+	cursor: pointer;
+	transition: color 0.15s, background 0.15s;
+
+	&:hover {
+		color: var(--parchment-100);
+	}
+
+	&.is-active {
+		@include relief;
+		background-color: rgb(246 194 127 / 14%);
+		color: var(--ember-300);
+	}
+
+	&:focus-visible {
+		outline: none;
+		box-shadow: var(--focus);
+	}
+}
+
+/* ---- Popin de l'écran de jeu (sac, journal, fiche) : centrée, en verre, un titre et un ✕ (components/Popin.tsx) ---- */
 .popin {
 	display: flex;
 	flex-direction: column;
@@ -1492,43 +1533,11 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 
 	/* Les onglets, dans l'en-tête, entre le titre et le ✕. */
 	&__tabs {
-		display: flex;
-		gap: 4px;
-		padding: 4px;
-		border-radius: 999px;
-		border: 1px solid rgb(205 184 139 / 25%);
-		background: rgb(0 0 0 / 25%);
+		@include pill-tabs;
 	}
 
 	&__tab {
-		display: inline-flex;
-		align-items: center;
-		gap: 8px;
-		min-height: 38px;
-		padding: 6px 16px;
-		border: 0;
-		border-radius: 999px;
-		background: transparent;
-		color: var(--parchment-300);
-		font-family: var(--font-title);
-		font-size: 0.95rem;
-		cursor: pointer;
-		transition: color 0.15s, background 0.15s;
-
-		&:hover {
-			color: var(--parchment-100);
-		}
-
-		&.is-active {
-			@include relief;
-			background-color: rgb(246 194 127 / 14%);
-			color: var(--ember-300);
-		}
-
-		&:focus-visible {
-			outline: none;
-			box-shadow: var(--focus);
-		}
+		@include pill-tab;
 	}
 
 	&__tab-count {
@@ -1796,6 +1805,113 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 
 	&__entry.is-quest {
 		color: var(--ember-300);
+	}
+}
+
+/* ---- La fiche de personnage, dans le jeu : la même charte (verre, texte clair, onglets en pilule) ---- */
+.sheetpop {
+	width: min(720px, 100%);
+	overflow-y: auto;
+
+	&__song {
+		justify-self: start;
+		align-self: flex-start;
+	}
+
+	&__hint {
+		margin: 0;
+		color: var(--blood-400);
+		font-family: var(--font-ui);
+		font-weight: 700;
+	}
+}
+
+.sheet--tabs {
+	padding: 0;
+	border-radius: 0;
+	background: none;
+	color: var(--parchment-100);
+
+	h3,
+	h4 {
+		color: var(--parchment-100);
+	}
+
+	h4 {
+		font-family: var(--font-title);
+		font-size: 0.95rem;
+		color: var(--ember-300);
+	}
+
+	.sheet__portrait {
+		border: 2px solid var(--ember-400);
+		box-shadow: 0 4px 14px rgb(0 0 0 / 50%);
+	}
+
+	.sheet__name {
+		font-family: var(--font-title);
+		font-variant: small-caps;
+	}
+
+	.sheet__meta {
+		color: var(--parchment-200);
+	}
+
+	.sheet__tagline,
+	.sheet__small {
+		color: var(--mist-300);
+	}
+
+	.sheet__tabs {
+		@include pill-tabs;
+		justify-self: start;
+		border-bottom: 1px solid rgb(205 184 139 / 25%);
+	}
+
+	.sheet__tab {
+		@include pill-tab;
+		margin: 0;
+	}
+
+	.sheet__panel:focus-visible {
+		outline: none;
+		box-shadow: var(--focus);
+	}
+
+	.sheet__stat,
+	.sheet__box {
+		border: 1px solid rgb(205 184 139 / 20%);
+		background: rgb(0 0 0 / 22%);
+	}
+
+	.sheet__stat--fav {
+		border-color: var(--ember-400);
+		background: rgb(246 194 127 / 12%);
+	}
+
+	.sheet__stat dd,
+	.sheet__big {
+		color: var(--parchment-100);
+	}
+
+	.badge {
+		background: rgb(255 255 255 / 10%);
+		color: var(--parchment-200);
+	}
+
+	.badge--moss {
+		background: rgb(127 179 138 / 25%);
+		color: #bfe3c7;
+	}
+
+	.sheet__notes .field__label {
+		color: var(--parchment-200);
+	}
+
+	.sheet__notes .field__input {
+		border: 1px solid rgb(205 184 139 / 30%);
+		background: rgb(0 0 0 / 25%);
+		color: var(--parchment-100);
 	}
 }
 

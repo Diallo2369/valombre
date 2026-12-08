@@ -46,6 +46,7 @@ import { LightLayer } from './LightLayer';
 import { DiveTransition } from './fx/DiveTransition';
 import { MediaView } from './MediaView';
 import { PartyPanel } from './PartyPanel';
+import { Popin } from './Popin';
 import { PuzzleBoard } from './PuzzleBoard';
 import { TrophyPopup } from './TrophyPopup';
 import { RollDialog, type RollRequest } from './RollDialog';
@@ -784,15 +785,15 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 				/>
 			) : null}
 			{sheetHero ? (
-				<Drawer title={`Fiche de ${sheetHero.name}`} onClose={closePanel}>
+				<Popin title="Fiche de personnage" onClose={closePanel} className="sheetpop">
+					{sheetHero.classId === 'barde' && sheetHero.powerReady && !fighting ? (
+						<button type="button" className="btn btn--small sheetpop__song" onClick={() => apply(bardSong(game, sheetHero.id))}>
+							Chanter pour soigner le groupe
+						</button>
+					) : null}
+					{sheetHero.pv === 0 ? <p className="sheetpop__hint">Épuisé : une potion, un chant ou un repos le remettra sur pied.</p> : null}
 					{/* En combat, on ouvre sur ses compétences. */}
 					<CharacterSheet key={sheetHero.id} character={sheetHero} media={media} tabs initialTab={fighting ? 'competences' : 'carac'}>
-						{sheetHero.classId === 'barde' && sheetHero.powerReady && !fighting ? (
-							<button type="button" className="btn btn--small" onClick={() => apply(bardSong(game, sheetHero.id))}>
-								🎵 Chanter pour soigner le groupe
-							</button>
-						) : null}
-						{sheetHero.pv === 0 ? <p className="game__hint">Épuisé : une potion, un chant ou un repos le remettra sur pied.</p> : null}
 						<NotesField
 							key={sheetHero.id}
 							initial={sheetHero.notes}
@@ -802,7 +803,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 							}}
 						/>
 					</CharacterSheet>
-				</Drawer>
+				</Popin>
 			) : null}
 			{panel === 'reglages' ? (
 				<Drawer title="Réglages" onClose={closePanel}>
