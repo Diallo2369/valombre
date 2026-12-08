@@ -341,7 +341,9 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 		const t = window.setTimeout(() => setRevealed((r) => r + 1), revealed > 0 ? Math.min(READ_MAX_MS, READ_MIN_MS + before * READ_CHAR_MS) : 0);
 		return () => window.clearTimeout(t);
 	}, [started, settling, playerState, revealed, lines]);
-	const allRevealed = revealed >= lines.length;
+	// Tout est dit quand la dernière réplique est affichée ET que le conteur l'a finie (sinon les choix arriveraient
+	// dès sa première syllabe) ; seul le texte de fin s'affiche pendant qu'on le lit.
+	const allRevealed = revealed >= lines.length && (playerState === 'idle' || (speaking ?? -1) >= lines.length);
 
 	// Le récit défile au-dessus des choix : on suit la réplique lue (ou la dernière arrivée) ; les anciennes remontent et s'effacent.
 	const storyRef = useRef<HTMLElement>(null);
