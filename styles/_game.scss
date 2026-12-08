@@ -484,6 +484,24 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 			border-left: 4px solid var(--npc, var(--ember-500));
 			box-shadow: 0 6px 18px rgb(0 0 0 / 35%);
 			text-shadow: none;
+			/*
+			 * Pas de fondu global ici : sur un encadré flouté, le navigateur ne pose le flou qu'à la fin (effet « pop »).
+			 * On fait monter le verre lui-même (flou, fond, liseré), puis le visage et le nom ; le texte suit la voix.
+			 */
+			animation: story-npc-in 0.9s ease-out both;
+
+			.story__portrait,
+			.story__who {
+				animation: story-in 0.9s ease-out both;
+			}
+
+			@media (prefers-reduced-motion: reduce) {
+				&,
+				.story__portrait,
+				.story__who {
+					animation: none;
+				}
+			}
 		}
 
 		/* Déjà entendue : reste lisible, mais passe au second plan. */
@@ -840,6 +858,17 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 	&__help {
 		margin: 0;
 		color: var(--parchment-300);
+	}
+}
+
+@keyframes story-npc-in {
+	from {
+		translate: 0 10px;
+		background-color: transparent;
+		-webkit-backdrop-filter: blur(0);
+		backdrop-filter: blur(0);
+		border-left-color: transparent;
+		box-shadow: none;
 	}
 }
 

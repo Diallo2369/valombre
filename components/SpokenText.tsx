@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef } from 'react';
+import { useLayoutEffect, useMemo, useRef } from 'react';
 
 /** Un peu d'avance sur la voix : l'œil lit avant que l'oreille n'entende. */
 const LEAD = 0.08;
@@ -25,7 +25,8 @@ export function SpokenText({ text, active, progress }: { text: string; active: b
 	}, [text]);
 	const refs = useRef<(HTMLSpanElement | null)[]>([]);
 
-	useEffect(() => {
+	// Avant l'affichage : sinon la phrase entière apparaît une image, puis disparaît pour s'écrire.
+	useLayoutEffect(() => {
 		const spans = refs.current;
 		const reset = () => spans.forEach((s) => s && (s.style.opacity = ''));
 		if (!active || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
