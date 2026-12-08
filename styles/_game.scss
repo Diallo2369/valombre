@@ -682,6 +682,19 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 .decide {
 	display: grid;
 	gap: 12px;
+	/* « Que faites-vous ? » et les choix arrivent en fondu, pendant que le récit remonte. */
+	animation: decide-in 0.5s 0.15s ease-out both;
+
+	@media (prefers-reduced-motion: reduce) {
+		animation: none;
+	}
+}
+
+@keyframes decide-in {
+	from {
+		opacity: 0;
+		translate: 0 16px;
+	}
 }
 
 /* « Que faites-vous ? » et, à côté, le rond qui replie les choix (pour profiter de l'image et du récit). */
@@ -2059,6 +2072,8 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 	justify-content: center;
 
 	.decide--map {
+		/* La carte a sa propre arrivée (elle grandit depuis la petite) : pas de fondu décalé qui fausserait sa place. */
+		animation: none;
 		gap: 24px;
 		max-height: none;
 		overflow: visible;

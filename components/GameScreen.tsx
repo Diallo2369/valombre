@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { saveGameAction, saveNotesAction, setTutorialDoneAction } from '@/app/actions/game';
 import {
 	combatTurn,
@@ -347,6 +347,27 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 
 	// Le récit défile au-dessus des choix : on suit la réplique lue (ou la dernière arrivée) ; les anciennes remontent et s'effacent.
 	const storyRef = useRef<HTMLElement>(null);
+	const toolsRef = useRef<HTMLDivElement>(null);
+	/*
+	 * Quand « Que faites-vous ? » arrive, le récit quitte le milieu de l'écran pour lui faire place : il y glisse
+	 * depuis sa place d'avant au lieu d'y sauter (on retient où il était pendant la conversation).
+	 */
+	const talkTops = useRef<number[]>();
+	useLayoutEffect(() => {
+		const els = [storyRef.current, toolsRef.current];
+		const tops = els.map((el) => el?.getBoundingClientRect().top ?? NaN);
+		if (!allRevealed) {
+			talkTops.current = tops;
+			return;
+		}
+		const before = talkTops.current;
+		talkTops.current = undefined;
+		if (!before || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		els.forEach((el, i) => {
+			const dy = before[i] - tops[i];
+			if (el && Math.abs(dy) > 2) el.animate([{ translate: `0 ${dy}px` }, { translate: '0 0' }], { duration: 550, easing: 'cubic-bezier(0.3, 0, 0.2, 1)' });
+		});
+	}, [allRevealed, mapOpen, scene.id]);
 	/** Le haut du récit ne s'efface que quand des répliques sont passées au-dessus (sinon la première arriverait déjà pâle). */
 	const [storyFade, setStoryFade] = useState(false);
 	const barRef = useRef<HTMLElement>(null);
@@ -692,7 +713,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 								) : null}
 							</section>
 							{/* Les commandes de lecture, sous le récit. */}
-							<div className="story__tools" role="group" aria-label="Lecture à voix haute">
+							<div className="story__tools" ref={toolsRef} role="group" aria-label="Lecture à voix haute">
 								{playerState === 'idle' && !allRevealed ? (
 									// Pas de voix : on peut quand même tout afficher d'un coup.
 									<button type="button" className="story__tool" onClick={showAll} aria-label="Tout afficher" title="Tout afficher">
