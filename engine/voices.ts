@@ -45,15 +45,17 @@ export function voiceLines(campaign: Campaign): VoiceLine[] {
 		const zone = (id: string) => campaign.zones[id]?.name ?? id;
 		out.push({ id: `transition-${a}-${b}`, who: 'narrateur', text, sceneId: '', sceneTitle: 'Transitions', context: `En passant de « ${zone(a)} » à « ${zone(b)} »` });
 	}
+	// Le nom sert de nom de fichier : « > » (vers/depuis une autre zone) est interdit sous Windows.
+	const suffix = (other: string) => (other === '*' ? '' : other === '>' ? '-autre-zone' : `-${other}`);
 	for (const [id, p] of Object.entries(campaign.places ?? {})) {
 		const lines: [string, string | undefined, string][] = [
 			...Object.entries(p.arrive ?? {}).map(([origin, text]): [string, string, string] => [
-				`lieu-${id}-arrivee${origin === '*' ? '' : `-${origin}`}`,
+				`lieu-${id}-arrivee${suffix(origin)}`,
 				text,
 				`En arrivant : ${p.name}${origin === '*' ? '' : ` (depuis ${campaign.places?.[origin]?.name ?? origin})`}`,
 			]),
 			...Object.entries(p.leave ?? {}).map(([dest, text]): [string, string, string] => [
-				`lieu-${id}-sortie${dest === '*' ? '' : `-${dest}`}`,
+				`lieu-${id}-sortie${suffix(dest)}`,
 				text,
 				`En quittant : ${p.name}${dest === '*' ? '' : ` (vers ${campaign.places?.[dest]?.name ?? dest})`}`,
 			]),
