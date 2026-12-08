@@ -1,23 +1,27 @@
-'use client';
+"use client";
 
-import type { ChoiceHint } from '@/engine/engine';
-import type { Campaign, MapPin, ZoneMap } from '@/engine/types';
-import type { MediaMap } from '@/lib/media-types';
-import { GameIcon, type IconName } from './GameIcon';
-import { MediaView } from './MediaView';
+import type { ChoiceHint } from "@/engine/engine";
+import type { Campaign, MapPin, ZoneMap } from "@/engine/types";
+import type { MediaMap } from "@/lib/media-types";
+import { GameIcon, type IconName } from "./GameIcon";
+import { MediaView } from "./MediaView";
 
-const PIN_ICON: Record<Exclude<MapPin['kind'], 'perso'>, IconName> = { lieu: 'door', objet: 'look', sortie: 'exit' };
+const PIN_ICON: Record<Exclude<MapPin["kind"], "perso">, IconName> = {
+  lieu: "door",
+  objet: "look",
+  sortie: "exit",
+};
 
 /** Le décor de la carte (ou, tant que l'illustration n'existe pas, un fond de brume avec le nom de la zone). */
 function MapBackdrop({ map, media }: { map: ZoneMap; media: MediaMap }) {
-	return media[map.image] ? (
-		<MediaView className="zmap__image" media={media} image={map.image} alt="" />
-	) : (
-		<div className="zmap__image zmap__image--empty" aria-hidden="true">
-			<span className="zmap__ph-title">{map.title}</span>
-			<span className="zmap__ph-note">Carte à venir</span>
-		</div>
-	);
+  return media[map.image] ? (
+    <MediaView className="zmap__image" media={media} image={map.image} alt="" />
+  ) : (
+    <div className="zmap__image zmap__image--empty" aria-hidden="true">
+      <span className="zmap__ph-title">{map.title}</span>
+      <span className="zmap__ph-note">Carte à venir</span>
+    </div>
+  );
 }
 
 /**
@@ -25,37 +29,58 @@ function MapBackdrop({ map, media }: { map: ZoneMap; media: MediaMap }) {
  * Un clic ouvre la grande carte ; pendant un choix imposé, elle reste visible mais fermée.
  */
 export function MiniMap({
-	map,
-	media,
-	here,
-	dots,
-	onOpen,
+  map,
+  media,
+  here,
+  dots,
+  onOpen,
 }: {
-	map: ZoneMap;
-	media: MediaMap;
-	here?: MapPin;
-	dots: MapPin[];
-	/** Absent : un choix imposé, la carte s'ouvrira après. */
-	onOpen?: () => void;
+  map: ZoneMap;
+  media: MediaMap;
+  here?: MapPin;
+  dots: MapPin[];
+  /** Absent : un choix imposé, la carte s'ouvrira après. */
+  onOpen?: () => void;
 }) {
-	return (
-		<button
-			type="button"
-			className={`minimap${onOpen ? '' : ' is-locked'}`}
-			onClick={onOpen}
-			aria-disabled={!onOpen}
-			aria-label={onOpen ? `Voir la carte : ${map.title}` : `${map.title} : la carte s’ouvrira après ce choix`}
-			title={onOpen ? 'Voir la carte' : 'La carte s’ouvrira après ce choix'}
-		>
-			<MapBackdrop map={map} media={media} />
-			{dots.map((p) => (p.id === here?.id ? null : <span key={p.id} className="minimap__dot" style={{ left: `${p.x}%`, top: `${p.y}%` }} aria-hidden="true" />))}
-			{here ? <span className="minimap__here" style={{ left: `${here.x}%`, top: `${here.y}%` }} aria-hidden="true" /> : null}
-			<span className="minimap__label">
-				<GameIcon name="map" />
-				Carte
-			</span>
-		</button>
-	);
+  return (
+    <button
+      type="button"
+      className={`minimap${onOpen ? "" : " is-locked"}`}
+      onClick={onOpen}
+      aria-disabled={!onOpen}
+      aria-label={
+        onOpen
+          ? `Voir la carte : ${map.title}`
+          : `${map.title} : la carte s’ouvrira après ce choix`
+      }
+      title={onOpen ? "Voir la carte" : "La carte s’ouvrira après ce choix"}
+    >
+      <span className="minimap__art">
+        <MapBackdrop map={map} media={media} />
+        {dots.map((p) =>
+          p.id === here?.id ? null : (
+            <span
+              key={p.id}
+              className="minimap__dot"
+              style={{ left: `${p.x}%`, top: `${p.y}%` }}
+              aria-hidden="true"
+            />
+          ),
+        )}
+        {here ? (
+          <span
+            className="minimap__here"
+            style={{ left: `${here.x}%`, top: `${here.y}%` }}
+            aria-hidden="true"
+          />
+        ) : null}
+      </span>
+      <span className="minimap__label">
+        <GameIcon name="map" />
+        Carte
+      </span>
+    </button>
+  );
 }
 
 /**
@@ -63,60 +88,104 @@ export function MiniMap({
  * un lieu où aller, un objet à examiner, une sortie. Les nouveautés brillent, ce qui est déjà vu pâlit.
  */
 export function MapView({
-	campaign,
-	map,
-	media,
-	pins,
-	hints,
-	here,
-	onPin,
+  campaign,
+  map,
+  media,
+  pins,
+  hints,
+  here,
+  onPin,
 }: {
-	campaign: Campaign;
-	map: ZoneMap;
-	media: MediaMap;
-	pins: MapPin[];
-	hints: Map<string, ChoiceHint>;
-	/** La pastille du lieu où se trouve le groupe (« Vous êtes ici »). */
-	here?: MapPin;
-	onPin: (id: string) => void;
+  campaign: Campaign;
+  map: ZoneMap;
+  media: MediaMap;
+  pins: MapPin[];
+  hints: Map<string, ChoiceHint>;
+  /** La pastille du lieu où se trouve le groupe (« Vous êtes ici »). */
+  here?: MapPin;
+  onPin: (id: string) => void;
 }) {
-	return (
-		<div className="zmap" role="group" aria-label={map.title}>
-			<MapBackdrop map={map} media={media} />
-			{pins.map((pin) => {
-				const npc = pin.npc ? campaign.npcs[pin.npc] : undefined;
-				const hint = hints.get(pin.id);
-				const isHere = pin.id === here?.id;
-				return (
-					<button
-						key={pin.id}
-						type="button"
-						className={['zmap__pin', `zmap__pin--${pin.kind}`, hint === 'new' ? 'is-new' : '', hint === 'seen' ? 'is-seen' : '', isHere ? 'is-here' : '']
-							.filter(Boolean)
-							.join(' ')}
-						style={{ left: `${pin.x}%`, top: `${pin.y}%`, ...(npc ? { '--npc': npc.color } : {}) } as React.CSSProperties}
-						onClick={() => onPin(pin.id)}
-						aria-label={`${pin.label}${isHere ? ' (vous êtes ici)' : ''}${hint === 'new' ? ' (nouveau)' : ''}`}
-					>
-						<span className="zmap__dot" aria-hidden="true">
-							{npc ? (
-								npc.portrait && media[npc.portrait] ? (
-									<MediaView className="zmap__face" media={media} image={npc.portrait} alt="" />
-								) : (
-									<span className="zmap__initial">{npc.name.replace(/^(le |la |l’|l')/i, '').charAt(0).toUpperCase()}</span>
-								)
-							) : (
-								<GameIcon name={PIN_ICON[pin.kind === 'perso' ? 'lieu' : pin.kind]} />
-							)}
-						</span>
-						<span className="zmap__label">
-							{pin.label}
-							{pin.check ? <span className="zmap__die"> · 🎲</span> : null}
-						</span>
-						{isHere ? <span className="zmap__here">Vous êtes ici</span> : null}
-					</button>
-				);
-			})}
-		</div>
-	);
+  return (
+    // Une feuille de parchemin : la peinture s'y estompe vers les bords, les pastilles sont posées sur le dessin.
+    <div className="zmap" role="group" aria-label={map.title}>
+      <div className="zmap__art">
+        <MapBackdrop map={map} media={media} />
+        {pins.map((pin) => {
+          const npc = pin.npc ? campaign.npcs[pin.npc] : undefined;
+          const hint = hints.get(pin.id);
+          const isHere = pin.id === here?.id;
+          // Un repère plus loin sur le chemin : on le voit, on ne le clique pas.
+          if (pin.marker)
+            return (
+              <span
+                key={pin.id}
+                className={`zmap__pin zmap__pin--marker${isHere ? " is-here" : ""}`}
+                style={{ left: `${pin.x}%`, top: `${pin.y}%` }}
+              >
+                <span className="zmap__dot" aria-hidden="true" />
+                <span className="zmap__label">{pin.label}</span>
+                {isHere ? (
+                  <span className="zmap__here">Vous êtes ici</span>
+                ) : null}
+              </span>
+            );
+          return (
+            <button
+              key={pin.id}
+              type="button"
+              className={[
+                "zmap__pin",
+                `zmap__pin--${pin.kind}`,
+                hint === "new" ? "is-new" : "",
+                hint === "seen" ? "is-seen" : "",
+                isHere ? "is-here" : "",
+              ]
+                .filter(Boolean)
+                .join(" ")}
+              style={
+                {
+                  left: `${pin.x}%`,
+                  top: `${pin.y}%`,
+                  ...(npc ? { "--npc": npc.color } : {}),
+                } as React.CSSProperties
+              }
+              onClick={() => onPin(pin.id)}
+              aria-label={`${pin.label}${isHere ? " (vous êtes ici)" : ""}${hint === "new" ? " (nouveau)" : ""}`}
+            >
+              <span className="zmap__dot" aria-hidden="true">
+                {npc ? (
+                  npc.portrait && media[npc.portrait] ? (
+                    <MediaView
+                      className="zmap__face"
+                      media={media}
+                      image={npc.portrait}
+                      alt=""
+                    />
+                  ) : (
+                    <span className="zmap__initial">
+                      {npc.name
+                        .replace(/^(le |la |l’|l')/i, "")
+                        .charAt(0)
+                        .toUpperCase()}
+                    </span>
+                  )
+                ) : (
+                  <GameIcon
+                    name={PIN_ICON[pin.kind === "perso" ? "lieu" : pin.kind]}
+                  />
+                )}
+              </span>
+              <span className="zmap__label">
+                {pin.label}
+                {pin.check ? <span className="zmap__die"> · 🎲</span> : null}
+              </span>
+              {isHere ? (
+                <span className="zmap__here">Vous êtes ici</span>
+              ) : null}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
 }

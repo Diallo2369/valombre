@@ -215,12 +215,14 @@ export function zoneMapOf(campaign: Campaign, scene: Scene): { id: string; map: 
 
 /** La carte est-elle proposée ici ? Jamais en plein combat, à la fin, devant un mini-jeu ou un choix imposé. */
 export function mapAvailable(campaign: Campaign, scene: Scene) {
-	return Boolean(zoneMapOf(campaign, scene)) && scene.map !== false && !scene.combat && !scene.ending && !scene.puzzle;
+	const found = zoneMapOf(campaign, scene);
+	if (!found || scene.map === false || scene.combat || scene.ending || scene.puzzle) return false;
+	return !found.map.openAt || found.map.openAt.includes(scene.id);
 }
 
 const pinKey = (mapId: string, pinId: string) => `pastille:${mapId}:${pinId}`;
 
-/** Les pastilles visibles maintenant (conditions remplies, « une seule fois » pas encore prises). */
+/** Les pastilles visibles maintenant (conditions remplies, « une seule fois » pas encore prises), repères compris. */
 export function visiblePins(campaign: Campaign, game: Game, scene: Scene): MapPin[] {
 	const found = zoneMapOf(campaign, scene);
 	if (!found || !mapAvailable(campaign, scene)) return [];
@@ -231,7 +233,7 @@ function choiceAt(campaign: Campaign, scene: Scene, ref: ChoiceRef) {
 	if (typeof ref === 'number') return sceneChoices(campaign, scene)[ref];
 	const found = zoneMapOf(campaign, scene);
 	const pin = found?.map.pins.find((p) => p.id === ref);
-	return found && pin ? { choice: pin as Choice, around: false, key: pinKey(found.id, pin.id) } : undefined;
+	return found && pin && !pin.marker ? { choice: pin as Choice, around: false, key: pinKey(found.id, pin.id) } : undefined;
 }
 
 /* ------------------------------------------------------------------ */

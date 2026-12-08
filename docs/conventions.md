@@ -83,7 +83,8 @@ déclaré dans `PLACES` (`bible.ts`). Quand on change de lieu, le Conteur encha�
   l’arrivée à l’auberge. Le combat, la fin et les mini-jeux n’en ont jamais.
 - **L’illustration est un décor vide** (ni personne, ni texte) : c’est le jeu qui pose les pastilles. Les positions
   suivent la composition demandée dans `media.ts` ; on les recale sur l’image reçue.
-- Les passages linéaires (la route, le Bois-Noir, le sanctuaire) n’ont pas de carte : leurs choix suffisent.
+- Les passages linéaires (la route, le sanctuaire) n’ont pas de carte : leurs choix suffisent. Un chemin qui se choisit puis se suit (le Bois-Noir) a une carte ouverte seulement au carrefour (`openAt`) ; les étapes de la suite y sont des **repères** (`marker: true`) : un point qui montre « Vous êtes ici », sans être cliquable.
+- L’effet parchemin (papier usé, peinture qui s’estompe vers les bords) est dans l’image elle-même, demandé par le prompt : le code ne dessine aucun cadre.
 - **Un choix qui décrit une action raconte ce qui se passe.** « Se retourner vers la brume », « Saluer le héron » :
   le Conteur (ou un personnage, `who`) dit le résultat dans `text`, lu à voix haute. Une bulle (`message`) ne suffit pas.
   **[vérifié]** Et si l’action est une vraie curiosité, c’est **une scène** (une digression), pas une phrase :

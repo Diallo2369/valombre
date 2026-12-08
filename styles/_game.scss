@@ -2057,10 +2057,8 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 
 .zmap {
 	position: relative;
-	aspect-ratio: 16 / 9;
 	border-radius: var(--radius-l, 18px);
-	border: 1px solid rgb(205 184 139 / 45%);
-	box-shadow: 0 12px 40px rgb(0 0 0 / 55%);
+	box-shadow: 0 14px 40px rgb(0 0 0 / 60%);
 	transform-origin: 100% 100%;
 	animation: zmap-in 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 
@@ -2068,6 +2066,14 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 		animation: none;
 	}
 
+	/* Le dessin, aux proportions de l'image : les pastilles s'y placent en %. */
+	&__art {
+		position: relative;
+		display: block;
+		aspect-ratio: 16 / 9;
+	}
+
+	/* L'illustration (un parchemin peint, bords compris) ; le jeu ne fait que poser les pastilles dessus. */
 	&__image {
 		position: absolute;
 		inset: 0;
@@ -2080,7 +2086,7 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 			object-fit: cover;
 		}
 
-		/* Pas encore d'illustration : un vieux parchemin de nuit, quadrillé, le nom de la zone en filigrane. */
+		/* Pas encore d'illustration : un fond de nuit quadrillé, le nom de la zone en filigrane. */
 		&--empty {
 			display: grid;
 			place-content: center;
@@ -2097,14 +2103,14 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 	}
 
 	&__ph-title {
-		color: rgb(232 220 196 / 35%);
+		color: rgb(232 220 196 / 40%);
 		font-family: var(--font-title);
 		font-size: clamp(1.2rem, 3vw, 2rem);
 		font-variant: small-caps;
 	}
 
 	&__ph-note {
-		color: rgb(213 219 230 / 30%);
+		color: rgb(213 219 230 / 35%);
 		font-family: var(--font-ui);
 		font-size: 0.85rem;
 		font-weight: 700;
@@ -2191,6 +2197,32 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 
 	&__pin--sortie .zmap__dot {
 		border-color: var(--ember-500);
+	}
+
+	/* Un repère plus loin sur le chemin : un petit rond d'encre, pas un bouton. */
+	&__pin--marker {
+		cursor: default;
+		translate: -50% -9px;
+
+		.zmap__dot {
+			width: 18px;
+			height: 18px;
+			border: 2px solid rgb(232 220 196 / 70%);
+			background: rgb(0 0 0 / 45%);
+			background-image: none;
+			box-shadow: 0 2px 6px rgb(0 0 0 / 50%);
+		}
+
+		.zmap__label {
+			opacity: 0.85;
+			font-style: italic;
+		}
+
+		&.is-here .zmap__dot {
+			border-color: var(--ember-300);
+			background: var(--ember-500);
+			box-shadow: 0 0 0 4px rgb(246 194 127 / 30%);
+		}
 	}
 
 	&__face {
@@ -2297,6 +2329,11 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 
 	.zmap__image {
 		border-radius: 0;
+	}
+
+	&__art {
+		position: absolute;
+		inset: 0;
 	}
 
 	&__here {

@@ -571,7 +571,7 @@ export const ZONES: Record<string, Zone> = {
 		leashUntil: 'ch2',
 		recalls: ['rappel-loups', 'rappel-tempete'],
 	},
-	foret: { id: 'foret', name: 'Le Bois-Noir' },
+	foret: { id: 'foret', name: 'Le Bois-Noir', map: 'bois-noir' },
 	sanctuaire: { id: 'sanctuaire', name: 'Le Sanctuaire de l’Aube' },
 };
 

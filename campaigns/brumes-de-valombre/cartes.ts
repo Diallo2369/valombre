@@ -39,6 +39,26 @@ export const ZONE_MAPS: Record<string, ZoneMap> = {
 		],
 	},
 
+	/*
+	 * Le Bois-Noir : un voyage, pas un lieu qu'on explore. À l'orée, on choisit son chemin sur la carte ;
+	 * le gué, la clairière et le sanctuaire sont des repères (on voit où l'on va, et où l'on est arrivé).
+	 */
+	'bois-noir': {
+		image: 'carte-bois-noir',
+		title: 'Le Bois-Noir',
+		openAt: ['oree'],
+		pins: [
+			{ id: 'oree', kind: 'lieu', label: 'L’orée', to: 'oree', x: 50, y: 88 },
+			{ id: 'pierres', kind: 'lieu', label: 'L’allée des pierres dressées', to: 'pierres', x: 24, y: 62 },
+			{ id: 'sentier', kind: 'lieu', label: 'Le sentier d’Ossian', to: 'sentier-cache', if: [{ item: 'carte-ossian' }], x: 8, y: 52 },
+			{ id: 'ravin', kind: 'lieu', label: 'Le ravin', to: 'ravin', x: 50, y: 64 },
+			{ id: 'terriers', kind: 'lieu', label: 'Le trou de Pff', to: 'terriers', if: [{ flag: 'pff-ami' }], x: 76, y: 66 },
+			{ id: 'gue', kind: 'lieu', marker: true, label: 'Le gué du Héron', to: 'gue', x: 50, y: 42 },
+			{ id: 'clairiere', kind: 'lieu', marker: true, label: 'La clairière', to: 'clairiere', x: 34, y: 22 },
+			{ id: 'sanctuaire', kind: 'lieu', marker: true, label: 'Le sanctuaire', to: 'approche', x: 80, y: 12 },
+		],
+	},
+
 	/* Dehors : la cour de l'auberge, le village, la lisière du Bois-Noir. */
 	combeloup: {
 		image: 'carte-combeloup',

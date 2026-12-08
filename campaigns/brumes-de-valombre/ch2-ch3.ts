@@ -56,12 +56,7 @@ export const CH2_CH3: Scene[] = [
 			{ who: 'pff', text: 'Le trou ! Le trou ! Pff connaît le trou ! C’est chez les cousins de Pff !', if: [{ flag: 'pff-ami' }] },
 			{ who: 'narrateur', text: 'Sur la carte d’Ossian, un quatrième chemin, presque invisible, part entre deux bouleaux.', if: [{ item: 'carte-ossian' }] },
 		],
-		choices: [
-			{ label: 'Prendre l’allée des pierres dressées', to: 'pierres' },
-			{ label: 'Descendre dans le ravin', to: 'ravin' },
-			{ label: 'Suivre Pff dans le trou entre les racines', to: 'terriers', if: [{ flag: 'pff-ami' }] },
-			{ label: 'Suivre le sentier caché de la carte d’Ossian', to: 'sentier-cache', if: [{ item: 'carte-ossian' }] },
-		],
+		// Les chemins se choisissent sur la carte du Bois-Noir (cartes.ts).
 	},
 	{
 		id: 'pierres',

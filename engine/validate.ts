@@ -79,12 +79,14 @@ export function validateCampaign(campaign: Campaign, common: MediaAsset[]): stri
 	for (const [id, m] of Object.entries(campaign.zoneMaps ?? {})) {
 		const mw = `Carte « ${id} »`;
 		need(media.has(m.image), `${mw} : image inconnue « ${m.image} »`);
+		for (const id of m.openAt ?? []) need(sceneIds.has(id), `${mw} : scène inconnue « ${id} » (openAt)`);
 		need(new Set(m.pins.map((p) => p.id)).size === m.pins.length, `${mw} : deux pastilles ont le même identifiant`);
 		for (const p of m.pins) {
 			const pw = `${mw}, pastille « ${p.id} »`;
 			need(p.x >= 0 && p.x <= 100 && p.y >= 0 && p.y <= 100, `${pw} : hors de l’image`);
 			if (p.kind === 'perso') need(Boolean(p.npc && campaign.npcs[p.npc]), `${pw} : personnage inconnu « ${p.npc ?? ''} »`);
-			checkChoice(pw, p, true);
+			if (p.marker) checkTo(pw, p.to);
+			else checkChoice(pw, p, true);
 		}
 	}
 
@@ -226,7 +228,7 @@ export function deadFlags(campaign: Campaign): string[] {
 		effects(c.check?.success.effects);
 		effects(c.check?.failure.effects);
 	};
-	for (const m of Object.values(campaign.zoneMaps ?? {})) m.pins.forEach(choice);
+	for (const m of Object.values(campaign.zoneMaps ?? {})) m.pins.filter((p) => !p.marker).forEach(choice);
 	for (const z of Object.values(campaign.zones)) if (z.leashUntil) used.add(z.leashUntil);
 	// Le journal relit aussi des drapeaux (étapes des quêtes, pistes des indices), et l'échoppe en pose.
 	for (const q of Object.values(campaign.quests)) q.steps?.forEach((st) => (conds(st.done), conds(st.if)));
@@ -282,6 +284,7 @@ export function untoldMoves(campaign: Campaign): string[] {
 	for (const from of fromPlace.values()) {
 		const map = campaign.zoneMaps?.[campaign.zones[campaign.scenes[from].zone]?.map ?? ''];
 		for (const p of map?.pins ?? []) {
+			if (p.marker) continue;
 			if (p.check) {
 				check(from, p.check.success.to, Boolean(p.check.success.text));
 				check(from, p.check.failure.to, Boolean(p.check.failure.text));

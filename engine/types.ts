@@ -224,6 +224,8 @@ export interface MapPin extends Choice {
 	y: number;
 	/** Personnage dont la pastille montre le visage (kind « perso »). */
 	npc?: string;
+	/** Un simple repère (plus loin sur le chemin) : il montre où l'on va, et où l'on est arrivé, mais ne se clique pas. */
+	marker?: true;
 }
 
 /** La carte d'une zone (ou de plusieurs zones voisines) : un décor vide, et les pastilles posées dessus. */
@@ -232,6 +234,11 @@ export interface ZoneMap {
 	image: string;
 	title: string;
 	pins: MapPin[];
+	/**
+	 * Scènes où l'on peut se servir de la carte (par défaut : toutes celles de la zone). Pour un voyage (le Bois-Noir),
+	 * on choisit son chemin à l'orée ; ensuite, la petite carte montre seulement où l'on en est.
+	 */
+	openAt?: string[];
 }
 
 /** Un mal qui ronge un héros : il perd des PV au début de ses tours. */
