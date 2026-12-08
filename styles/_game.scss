@@ -3844,7 +3844,7 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 
 		@media (min-width: $bp-l) {
 			/* Aussi grand que l'écran le permet (le plateau garde ses proportions). */
-			width: min(100%, calc((var(--layout-h) - 70px) * 1.36));
+			width: min(100%, calc((100dvh - var(--game-bar, 64px) - 70px) * 1.36));
 		}
 	}
 
