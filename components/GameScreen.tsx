@@ -41,7 +41,7 @@ import { voiceHash, voiceIndex, voiceKey } from '@/engine/voices';
 import { ActionDock, BagPopin, SearchView, ShopView, TalentPopin, TryActions } from './AdventureTools';
 import { CharacterSheet } from './CharacterSheet';
 import { Drawer, SettingsContent } from './Drawers';
-import { GoalBanner, JournalPopin } from './Journal';
+import { JournalPopin } from './Journal';
 import { SoundMenu } from './SoundMenu';
 import { GameIcon } from './GameIcon';
 import { STORY_START_EVENT } from './SiteMusic';
@@ -74,6 +74,8 @@ interface Toast {
 	id: number;
 	text: string;
 	tone: 'good' | 'bad' | 'info';
+	/** Une quête annoncée en grand sous le titre (« Voir le journal » l'ouvre sur elle). */
+	quest?: string;
 }
 
 type PendingRoll =
@@ -107,6 +109,8 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 	 */
 	const [narration, setNarration] = useState<{ before: StoryLine[]; after: StoryLine[] }>({ before: [], after: [] });
 	const [toasts, setToasts] = useState<Toast[]>([]);
+	// Les quêtes qui commencent ou finissent : annoncées une à une, sous le titre, puis elles s'effacent.
+	const [questPops, setQuestPops] = useState<Toast[]>([]);
 	/** Les objets-trophées gagnés, affichés en grand l'un après l'autre. */
 	const [trophies, setTrophies] = useState<string[]>([]);
 	const [pending, setPending] = useState<PendingRoll | null>(null);
@@ -423,7 +427,10 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 	/* ---------------- Application d'une étape ---------------- */
 	const pushToasts = (events: GameEvent[]) => {
 		const fresh: Toast[] = [];
-		for (const e of events) if (e.kind === 'toast') fresh.push({ id: ++toastSeq, text: e.text, tone: e.tone });
+		const quests: Toast[] = [];
+		for (const e of events)
+			if (e.kind === 'toast') (e.quest ? quests : fresh).push({ id: ++toastSeq, text: e.text, tone: e.tone, quest: e.quest });
+		if (quests.length) setQuestPops((q) => [...q, ...quests]);
 		const won = events.flatMap((e) => (e.kind === 'trophy' ? [e.itemId] : []));
 		if (won.length) setTrophies((t) => [...t, ...won]);
 		if (!fresh.length) return;
@@ -562,17 +569,21 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 	const [journalSeen, setJournalSeen] = useState(journalNews);
 	const journalFresh = journalNews !== journalSeen;
 	const closePanel = useCallback(() => setPanel(null), []);
-	const openJournal = () => {
+	/** La quête sur laquelle ouvrir le journal (depuis son annonce) ; sinon, celle de l'objectif du moment. */
+	const [journalFocus, setJournalFocus] = useState<string>();
+	const openJournal = (quest?: string) => {
 		playSfx('sfx-page');
 		setJournalSeen(journalNews);
+		setJournalFocus(quest);
 		setPanel('journal');
 	};
+	const questPop = questPops[0];
 	const dock = (
 		<ActionDock
 			fight={fighting}
 			journalFresh={journalFresh}
 			onBag={() => setPanel('sac')}
-			onJournal={openJournal}
+			onJournal={() => openJournal()}
 		/>
 	);
 
@@ -604,7 +615,29 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 						{scene.title}
 					</h1>
 					<p className="game__chapter">{chapter ? `Chapitre ${chapter.n} · ${chapter.title}` : adventureName}</p>
-					{fighting ? null : <GoalBanner campaign={campaign} game={game} onOpen={openJournal} fresh={journalFresh} />}
+					{questPop && !fighting ? (
+						// Elle s'efface d'elle-même (la fin de son animation) ; survolée, elle attend.
+						<div
+							key={questPop.id}
+							className={`questpop questpop--${questPop.tone}`}
+							role="status"
+							onAnimationEnd={(e) => e.target === e.currentTarget && setQuestPops((q) => q.slice(1))}
+						>
+							<GameIcon name="target" className="questpop__icon" />
+							<span className="questpop__text">{questPop.text}</span>
+							<button
+								type="button"
+								className="questpop__btn"
+								onClick={() => {
+									setQuestPops((q) => q.slice(1));
+									openJournal(questPop.quest);
+								}}
+							>
+								<GameIcon name="journal" />
+								Voir le journal
+							</button>
+						</div>
+					) : null}
 				</div>
 				<div className="game__corner">
 					{/* En combat, le sac et le journal restent à portée, dans le coin. */}
@@ -897,7 +930,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 				/>
 			) : null}
 
-			{panel === 'journal' ? <JournalPopin campaign={campaign} game={game} onClose={closePanel} /> : null}
+			{panel === 'journal' ? <JournalPopin campaign={campaign} game={game} focus={journalFocus} onClose={closePanel} /> : null}
 			{panel === 'talents' ? (
 				<TalentPopin party={party} media={media} onClose={closePanel} onTalent={(id) => apply(tryTalent(campaign, game, id))} />
 			) : null}

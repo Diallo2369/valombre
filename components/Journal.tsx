@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import { currentGoal, evalAll, questSteps, type StepView } from '@/engine/engine';
 import type { Campaign, Game, Quest, QuestStatus } from '@/engine/types';
-import { GameIcon } from './GameIcon';
 import { Popin } from './Popin';
 
 type Tab = 'quetes' | 'indices' | 'chronique';
@@ -14,7 +13,7 @@ type Tab = 'quetes' | 'indices' | 'chronique';
  * on ouvre sur la quête de l'objectif du moment. Indices : ce qu'on a appris, et ce que ça ouvre. Chronique : tout ce qui s'est passé.
  * Les étapes disent un but, jamais la solution : on sait quoi faire, on réfléchit au comment.
  */
-export function JournalPopin({ campaign, game, onClose }: { campaign: Campaign; game: Game; onClose: () => void }) {
+export function JournalPopin({ campaign, game, focus, onClose }: { campaign: Campaign; game: Game; focus?: string; onClose: () => void }) {
 	const { state } = game;
 	const goal = currentGoal(campaign, game);
 	const known = Object.entries(state.quests)
@@ -29,7 +28,8 @@ export function JournalPopin({ campaign, game, onClose }: { campaign: Campaign; 
 	const clues = (state.clues ?? []).flatMap((id) => (campaign.clues?.[id] ? [{ id, clue: campaign.clues[id] }] : []));
 
 	const [tab, setTab] = useState<Tab>('quetes');
-	const [selected, setSelected] = useState(goal?.quest.id ?? known[0]?.quest.id);
+	// Ouvert depuis l'annonce d'une quête : sur cette quête ; sinon, sur celle de l'objectif du moment.
+	const [selected, setSelected] = useState(focus ?? goal?.quest.id ?? known[0]?.quest.id);
 	const current = known.find((q) => q.quest.id === selected);
 
 	const tabs: { id: Tab; label: string; count?: number }[] = [
@@ -194,27 +194,5 @@ function Count({ view }: { view?: StepView }) {
 			{' '}
 			{view.have} / {view.step.count.need}
 		</span>
-	);
-}
-
-/** L'objectif du moment, en haut sous le titre de la scène. Un clic ouvre le journal. */
-export function GoalBanner({ campaign, game, onOpen, fresh }: { campaign: Campaign; game: Game; onOpen: () => void; fresh: boolean }) {
-	const goal = currentGoal(campaign, game);
-	if (!goal) return null;
-	return (
-		<button
-			type="button"
-			className={`goal${fresh ? ' is-fresh' : ''}`}
-			onClick={onOpen}
-			title={`${goal.quest.title} : ouvrir le journal`}
-			aria-label={`Objectif, ${goal.quest.title} : ${goal.step?.step.text ?? goal.quest.description}. Ouvrir le journal${fresh ? ' (du nouveau)' : ''}`}
-		>
-			<GameIcon name="target" className="goal__icon" />
-			<span className="goal__step">
-				{goal.step?.step.text ?? goal.quest.description}
-				<Count view={goal.step} />
-			</span>
-			{fresh ? <span className="goal__new">Nouveau</span> : null}
-		</button>
 	);
 }

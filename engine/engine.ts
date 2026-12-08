@@ -306,8 +306,8 @@ export function applyEffects(campaign: Campaign, game: Game, effects: Effect[] |
 			if (!quest) continue;
 			const label = quest.reward
 				? e.status === 'active' ? 'Mission acceptée' : e.status === 'done' ? 'Mission accomplie' : 'Mission ratée'
-				: e.status === 'active' ? 'Nouvelle quête' : e.status === 'done' ? 'Quête accomplie' : 'Quête échouée';
-			events.push({ kind: 'toast', text: `${label} : ${quest.title}`, tone: e.status === 'failed' ? 'bad' : 'good' });
+				: e.status === 'active' ? 'Nouvelle quête débloquée' : e.status === 'done' ? 'Quête accomplie' : 'Quête échouée';
+			events.push({ kind: 'toast', text: `${label} : ${quest.title}`, tone: e.status === 'failed' ? 'bad' : 'good', quest: e.quest });
 			events.push({ kind: 'sfx', id: 'sfx-quete' });
 			log(state, 'quest', `${label} : ${quest.title}`);
 			if (e.status === 'done' && quest.xp) {

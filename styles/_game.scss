@@ -208,6 +208,8 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 
 	/* Colonne du milieu, même quand la bulle « Accueil » sort de la grille (hors combat). */
 	&__titles {
+		/* L'annonce d'une quête se pose dessous, sans pousser le reste de l'écran. */
+		position: relative;
 		grid-column: 2;
 		display: grid;
 		justify-items: center;
@@ -2550,60 +2552,114 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 	}
 }
 
-/* ---- L'objectif 🎯, sous le titre de la scène : un clic ouvre le journal ---- */
-.goal {
-	display: inline-flex;
+/* ---- Une quête commence ou finit : annoncée sous le titre, quelques secondes, avec « Voir le journal » ---- */
+.questpop {
+	position: absolute;
+	left: 50%;
+	top: calc(100% + 10px);
+	translate: -50% 0;
+	display: flex;
 	align-items: center;
-	gap: 8px;
-	max-width: min(660px, 92vw);
-	min-height: 42px;
-	margin-top: 6px;
-	padding: 8px 20px 8px 14px;
+	gap: 12px;
+	width: max-content;
+	max-width: min(680px, 92vw);
+	padding: 8px 8px 8px 16px;
 	border-radius: 999px;
-	border: 1px solid rgb(240 164 87 / 50%);
+	border: 1px solid var(--ember-400);
 	@include glass;
-	@include relief;
+	background-image: linear-gradient(180deg, rgb(255 255 255 / 14%) 0%, rgb(255 255 255 / 3%) 48%, rgb(0 0 0 / 18%) 100%);
+	box-shadow: $relief, 0 0 22px rgb(240 164 87 / 35%);
 	color: var(--parchment-100);
 	font-family: var(--font-ui);
 	font-size: 0.98rem;
 	font-weight: 700;
-	cursor: pointer;
+	text-align: left;
+	/* Elle arrive, reste le temps d'être lue, puis s'efface (la fin de l'animation la retire). */
+	animation: questpop-life 7s ease-in-out both;
 
-	&:hover {
-		border-color: var(--ember-400);
+	&:hover,
+	&:focus-within {
+		animation-play-state: paused;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		animation-name: questpop-still;
+	}
+
+	&--bad {
+		border-color: var(--blood-400);
 	}
 
 	&__icon {
 		flex: none;
-		width: 20px;
-		height: 20px;
+		width: 22px;
+		height: 22px;
 		color: var(--ember-300);
 	}
 
-	&__step {
+	&__text {
 		min-width: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
 	}
 
-	&__new {
+	&__btn {
 		flex: none;
-		padding: 1px 8px;
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		padding: 6px 14px;
 		border-radius: 999px;
+		border: 0;
 		background: var(--ember-500);
 		color: var(--ink-900);
-		font-size: 0.8rem;
+		font: inherit;
+		font-size: 0.88rem;
+		cursor: pointer;
+
+		.game-icon {
+			width: 16px;
+			height: 16px;
+		}
+
+		&:hover {
+			background: var(--ember-400);
+		}
+
+		&:focus-visible {
+			outline: none;
+			box-shadow: var(--focus);
+		}
+	}
+}
+
+@keyframes questpop-life {
+	0% {
+		opacity: 0;
+		translate: -50% -12px;
+		filter: blur(6px);
 	}
 
-	/* Du nouveau : la pastille s'allume doucement jusqu'à ce qu'on ouvre le journal. */
-	&.is-fresh {
-		border-color: var(--ember-400);
-		animation: news-glow 1.6s ease-in-out infinite;
+	6%,
+	92% {
+		opacity: 1;
+		translate: -50% 0;
+		filter: none;
 	}
 
-	.journal__count {
-		font-size: 0.85rem;
+	100% {
+		opacity: 0;
+		translate: -50% -6px;
+	}
+}
+
+/* Sans animation : elle reste affichée le même temps, sans bouger. */
+@keyframes questpop-still {
+	0%,
+	99% {
+		opacity: 1;
+	}
+
+	100% {
+		opacity: 0;
 	}
 }
 
@@ -2611,13 +2667,8 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 	50% { transform: scale(1.35); }
 }
 
-@keyframes news-glow {
-	50% { box-shadow: 0 0 18px rgb(240 164 87 / 45%); }
-}
-
 @media (prefers-reduced-motion: reduce) {
 	.dock__dot,
-	.goal.is-fresh,
 	.party__hero.is-hurt .party__pv-bar {
 		animation: none;
 	}

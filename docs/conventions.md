@@ -142,12 +142,13 @@ Détail et tableau des mécaniques : `docs/mecaniques-aventure.md`.
 - **L'argent** : une échoppe (`scene.shop`) peut bloquer, mais le **tableau des missions** de l'auberge (`scene.board`,
   `choice.reward`) permet **toujours** d'en regagner (quêtes secondaires répétables : bêtes, chasse, courses).
 
-### Le journal et le bandeau 🎯 : on sait toujours QUOI faire, jamais COMMENT
+### Le journal : on sait toujours QUOI faire, jamais COMMENT
 
 - Chaque quête a des **étapes** (`quest.steps`), cochées dans le journal. Une étape dit un **but**, jamais la solution :
   « Trouver un moyen de descendre au fond du puits », pas « Utiliser la corde ». On comprend quoi faire, on réfléchit au comment.
-- Le **bandeau 🎯**, en haut sous le titre de la scène, montre la première étape à faire de la quête principale en cours. Il s'allume
-  (« Nouveau ! ») quand une quête, une étape ou un indice change ; le bouton Journal a alors un point doré.
+- Une quête qui commence ou se termine est **annoncée** sous le titre de la scène, quelques secondes (« Nouvelle quête débloquée :
+  Trouver Lisette ») avec un bouton « Voir le journal » qui l'ouvre sur cette quête et ses étapes. Pas d'objectif affiché en
+  permanence : quand une quête, une étape ou un indice change, le bouton Journal a un point doré.
 - Une étape qui attend des indices a un compteur (`count`) : « Trouver des pistes sur Lisette (1 / 2) ».
   Ces indices-là sont marqués « piste » dans le journal. **Une seule liste** : ce qui compte pour avancer, c'est ce que le journal montre.
 - Un indice qui ouvre une conversation dit vers **qui** aller, sans dire quoi lui dire (`then`) :

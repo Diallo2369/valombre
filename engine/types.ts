@@ -721,7 +721,8 @@ export interface Game {
 }
 
 export type GameEvent =
-	| { kind: 'toast'; text: string; tone: 'good' | 'bad' | 'info' }
+	/** `quest` : une quête qui commence ou se termine (annoncée en grand, avec « Voir le journal »). */
+	| { kind: 'toast'; text: string; tone: 'good' | 'bad' | 'info'; quest?: string }
 	/** Un objet-trophée gagné : il apparaît en grand à l'écran. */
 	| { kind: 'trophy'; itemId: string }
 	/** Un essai raté de mini-jeu : combien de pièces sont à la bonne place. */
