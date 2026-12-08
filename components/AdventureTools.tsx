@@ -5,6 +5,7 @@ import { TALENTS } from '@/engine/rules';
 import type { Campaign, Character, GameState, Scene, SearchSpot } from '@/engine/types';
 import type { MediaMap } from '@/lib/media-types';
 import { GameIcon } from './GameIcon';
+import { Popin } from './Popin';
 
 /* ------------------------------------------------------------------ */
 /* Le dock, en bas à droite : talents, sac, journal                    */
@@ -118,19 +119,7 @@ export function BagPopin({
 	const items = Object.entries(state.bag).filter(([id, n]) => n > 0 && campaign.items[id]);
 	const [selected, setSelected] = useState<string | null>(items[0]?.[0] ?? null);
 	const [targeting, setTargeting] = useState(false);
-	const ref = useRef<HTMLDivElement>(null);
 	const item = selected && state.bag[selected] ? campaign.items[selected] : undefined;
-
-	useEffect(() => {
-		const previous = document.activeElement as HTMLElement | null;
-		ref.current?.querySelector<HTMLElement>('button')?.focus();
-		const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-		window.addEventListener('keydown', onKey);
-		return () => {
-			window.removeEventListener('keydown', onKey);
-			if (previous?.isConnected) previous.focus();
-		};
-	}, [onClose]);
 
 	const pick = (id: string) => {
 		setSelected(id);
@@ -138,16 +127,12 @@ export function BagPopin({
 	};
 
 	return (
-		<div className="overlay" onClick={(e) => e.target === e.currentTarget && onClose()} role="presentation">
-			<div className="bagpop" role="dialog" aria-modal="true" aria-labelledby="bagpop-title" ref={ref}>
-				<header className="bagpop__head">
-					<h2 id="bagpop-title">Le sac du groupe</h2>
-					<span className="bagpop__purse">🪙 {state.gold} pièce{state.gold > 1 ? 's' : ''}</span>
-					<button type="button" className="panel-close panel-close--inline" onClick={onClose} aria-label="Fermer le sac" title="Fermer">
-						✕
-					</button>
-				</header>
-
+		<Popin
+			title="Le sac du groupe"
+			onClose={onClose}
+			className="bagpop"
+			aside={<span className="bagpop__purse">🪙 {state.gold} pièce{state.gold > 1 ? 's' : ''}</span>}
+		>
 				<div className="bagpop__bag">
 					<BagArt />
 					{items.length ? (
@@ -221,8 +206,7 @@ export function BagPopin({
 						</div>
 					</div>
 				) : null}
-			</div>
-		</div>
+		</Popin>
 	);
 }
 

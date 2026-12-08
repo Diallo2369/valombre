@@ -37,7 +37,7 @@ import { voiceHash, voiceIndex, voiceKey } from '@/engine/voices';
 import { ActionDock, BagPopin, SearchView, ShopView } from './AdventureTools';
 import { CharacterSheet } from './CharacterSheet';
 import { Drawer, SettingsContent } from './Drawers';
-import { GoalBanner, JournalContent } from './Journal';
+import { GoalBanner, JournalPopin } from './Journal';
 import { SoundMenu } from './SoundMenu';
 import { GameIcon } from './GameIcon';
 import { STORY_START_EVENT } from './SiteMusic';
@@ -109,6 +109,9 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 	const [revealed, setRevealed] = useState(Number.MAX_SAFE_INTEGER);
 	/** Temps de respiration après l'arrivée dans une scène, avant que le conteur ne commence. */
 	const [settling, setSettling] = useState(false);
+	/** « Que faites-vous ? » replié (pour profiter de l'image et du récit) ; rouvert à chaque nouvelle étape. */
+	const [folded, setFolded] = useState(false);
+	useEffect(() => setFolded(false), [game.state.turn]);
 	const [prefs, setPrefs] = useState<Prefs>(DEFAULT_PREFS);
 	/** Niveau d'effets de combat, calculé après le montage (il dépend de l'appareil). */
 	const [fx, setFx] = useState<'full' | 'simple'>('full');
@@ -250,6 +253,17 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 		},
 		[voiceItems, prefs.voice],
 	);
+	/** Relire : le récit repart de zéro, les répliques reviennent une à une avec la voix. */
+	const replayScene = () => {
+		player.current?.stop();
+		setRevealed(0);
+		// Le temps que l'écran se vide : sans ça, le conteur « au repos » dévoilerait tout d'un coup.
+		setSettling(true);
+		window.setTimeout(() => {
+			setSettling(false);
+			speakScene();
+		}, 400);
+	};
 	const canSpeak = voiceItems.some(
 		(v) => (v.npc.id === 'narrateur' ? prefs.voice.narrator : prefs.voice.npc) && (v.url || (prefs.voice.browserFallback && speechSupported())),
 	);
@@ -596,8 +610,8 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 							<div className="story__tools" role="group" aria-label="Lecture à voix haute">
 								{playerState === 'idle' ? (
 									canSpeak ? (
-										<button type="button" className="story__tool" onClick={() => speakScene()} aria-label="Relire" title="Relire">
-											<GameIcon name="sound" />
+										<button type="button" className="story__tool" onClick={replayScene} aria-label="Relire depuis le début" title="Relire depuis le début">
+											<GameIcon name="replay" />
 										</button>
 									) : null
 								) : (
@@ -643,69 +657,84 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 							</Link>
 						</section>
 					) : fighting ? null : (
-						<section className={`decide${scene.board ? ' decide--board' : ''}`} aria-labelledby="decide-title">
-							{scene.puzzle ? (
-								// Un mini-jeu : on le résout en groupe (ou on laisse tomber) ; les choix éventuels restent dessous.
-								<PuzzleBoard
-									key={scene.id}
-									puzzle={scene.puzzle}
-									tries={state.puzzleTries?.[scene.id] ?? 0}
-									lastWrong={step.events.find((e): e is Extract<GameEvent, { kind: 'puzzle-wrong' }> => e.kind === 'puzzle-wrong') ?? null}
-									onSubmit={(answer) => apply(solvePuzzle(campaign, game, answer))}
-									onGiveUp={() => apply(giveUpPuzzle(campaign, game))}
-									volume={prefs.audio.muted ? 0 : prefs.audio.sfx}
-									slow={Boolean(scene.puzzle.slowIf && hasFlag(state, scene.puzzle.slowIf))}
-								/>
-							) : null}
-							{scene.search ? (
-								<SearchView scene={scene} media={media} spots={searchSpots(game, scene)} onSearch={(id) => apply(searchSpot(campaign, game, id))} />
-							) : null}
-							{scene.shop ? <ShopView campaign={campaign} items={shopItems(game, scene)} gold={state.gold} onBuy={(id) => apply(buyItem(campaign, game, id))} /> : null}
-							<h2 id="decide-title" className="decide__title">
-								{/* On s'adresse à la table, sans nommer personne : « vous » à plusieurs, « tu » seul. */}
-								{scene.board ? `📜 ${scene.board.title}` : party.length > 1 ? 'Que faites-vous ?' : 'Que fais-tu ?'}
-							</h2>
-							{[ownChoices, aroundChoices].map((group, g) =>
-								group.length ? (
-									<div key={g} className="choices-group">
-										{g === 1 && ownChoices.length ? <p className="choices-group__title">Ou bien, ailleurs :</p> : null}
-										<div className="choices">
-											{group.map(({ choice, index }) => {
-												const n = choices.findIndex((c) => c.index === index);
-												const hint = hints.get(index);
-												return (
-													<button
-														key={index}
-														type="button"
-														className={`choice${choice.label.startsWith('⭐') ? ' choice--main' : ''}${hint === 'seen' ? ' choice--seen' : ''}`}
-														onClick={() => choose(index)}
-													>
-														<span className="choice__key" aria-hidden="true">
-															{n + 1}
-														</span>
-														<span className="choice__body">
-															<span className="choice__label">{choice.label}</span>
-															{choice.check || hint || choice.reward ? (
-																<span className="choice__sub">
-																	{choice.check ? (
-																		<span className="choice__tag">
-																			🎲 Jet {/^[AEÉIOU]/.test(STAT_LABEL[choice.check.stat]) ? 'd’' : 'de '}
-																			{STAT_LABEL[choice.check.stat]} · {DIFFICULTY[choice.check.difficulty].label.toLowerCase()} · il faut{' '}
-																			{DIFFICULTY[choice.check.difficulty].target} ou plus
-																		</span>
-																	) : null}
-																	{hint ? <span className={`choice__hint choice__hint--${hint}`}>{HINT_LABEL[hint]}</span> : null}
-																	{choice.reward ? <span className="choice__reward">🪙 {choice.reward} pièces</span> : null}
-																</span>
-															) : null}
-														</span>
-													</button>
-												);
-											})}
+						<section className={`decide${scene.board ? ' decide--board' : ''}${folded ? ' is-folded' : ''}`} aria-labelledby="decide-title">
+							<div className="decide__head">
+								<h2 id="decide-title" className="decide__title">
+									{/* On s'adresse à la table, sans nommer personne : « vous » à plusieurs, « tu » seul. */}
+									{scene.board ? `📜 ${scene.board.title}` : party.length > 1 ? 'Que faites-vous ?' : 'Que fais-tu ?'}
+								</h2>
+								<button
+									type="button"
+									className="decide__fold"
+									aria-expanded={!folded}
+									aria-controls="decide-body"
+									aria-label={folded ? 'Déplier les choix' : 'Replier les choix'}
+									title={folded ? 'Déplier les choix' : 'Replier les choix'}
+									onClick={() => setFolded((f) => !f)}
+								>
+									<GameIcon name="chevron" />
+								</button>
+							</div>
+							<div id="decide-body" className="decide__body" hidden={folded}>
+								{scene.puzzle ? (
+									// Un mini-jeu : on le résout en groupe (ou on laisse tomber) ; les choix éventuels restent dessous.
+									<PuzzleBoard
+										key={scene.id}
+										puzzle={scene.puzzle}
+										tries={state.puzzleTries?.[scene.id] ?? 0}
+										lastWrong={step.events.find((e): e is Extract<GameEvent, { kind: 'puzzle-wrong' }> => e.kind === 'puzzle-wrong') ?? null}
+										onSubmit={(answer) => apply(solvePuzzle(campaign, game, answer))}
+										onGiveUp={() => apply(giveUpPuzzle(campaign, game))}
+										volume={prefs.audio.muted ? 0 : prefs.audio.sfx}
+										slow={Boolean(scene.puzzle.slowIf && hasFlag(state, scene.puzzle.slowIf))}
+									/>
+								) : null}
+								{scene.search ? (
+									<SearchView scene={scene} media={media} spots={searchSpots(game, scene)} onSearch={(id) => apply(searchSpot(campaign, game, id))} />
+								) : null}
+								{scene.shop ? <ShopView campaign={campaign} items={shopItems(game, scene)} gold={state.gold} onBuy={(id) => apply(buyItem(campaign, game, id))} /> : null}
+								{[ownChoices, aroundChoices].map((group, g) =>
+									group.length ? (
+										<div key={g} className="choices-group">
+											{g === 1 && ownChoices.length ? <p className="choices-group__title">Ou bien, ailleurs :</p> : null}
+											<div className="choices">
+												{group.map(({ choice, index }) => {
+													const n = choices.findIndex((c) => c.index === index);
+													const hint = hints.get(index);
+													return (
+														<button
+															key={index}
+															type="button"
+															className={`choice${choice.label.startsWith('⭐') ? ' choice--main' : ''}${hint === 'seen' ? ' choice--seen' : ''}`}
+															onClick={() => choose(index)}
+														>
+															<span className="choice__key" aria-hidden="true">
+																{n + 1}
+															</span>
+															<span className="choice__body">
+																<span className="choice__label">{choice.label}</span>
+																{choice.check || hint || choice.reward ? (
+																	<span className="choice__sub">
+																		{choice.check ? (
+																			<span className="choice__tag">
+																				🎲 Jet {/^[AEÉIOU]/.test(STAT_LABEL[choice.check.stat]) ? 'd’' : 'de '}
+																				{STAT_LABEL[choice.check.stat]} · {DIFFICULTY[choice.check.difficulty].label.toLowerCase()} · il faut{' '}
+																				{DIFFICULTY[choice.check.difficulty].target} ou plus
+																			</span>
+																		) : null}
+																		{hint ? <span className={`choice__hint choice__hint--${hint}`}>{HINT_LABEL[hint]}</span> : null}
+																		{choice.reward ? <span className="choice__reward">🪙 {choice.reward} pièces</span> : null}
+																	</span>
+																) : null}
+															</span>
+														</button>
+													);
+												})}
+											</div>
 										</div>
-									</div>
-								) : null,
-							)}
+									) : null,
+								)}
+							</div>
 						</section>
 					)}
 				</main>
@@ -736,11 +765,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 				/>
 			) : null}
 
-			{panel === 'journal' ? (
-				<Drawer title="Journal de l’aventure" onClose={closePanel}>
-					<JournalContent campaign={campaign} game={game} />
-				</Drawer>
-			) : null}
+			{panel === 'journal' ? <JournalPopin campaign={campaign} game={game} onClose={closePanel} /> : null}
 			{panel === 'sac' ? (
 				<BagPopin
 					campaign={campaign}

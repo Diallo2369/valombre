@@ -1,102 +1,123 @@
 'use client';
 
+import { useState } from 'react';
 import { currentGoal, evalAll, questSteps, type StepView } from '@/engine/engine';
 import type { Campaign, Game, Quest, QuestStatus } from '@/engine/types';
 import { GameIcon } from './GameIcon';
+import { Popin } from './Popin';
+
+type Tab = 'quetes' | 'indices' | 'chronique';
 
 /**
- * Le journal de l'aventure : d'abord ce qu'il faut faire MAINTENANT, puis les quêtes et leurs étapes cochées,
- * les missions du tableau, les indices (et ce qu'ils ouvrent), et la chronique tout en bas.
+ * Le journal de l'aventure, en popin à trois onglets.
+ * Quêtes : la liste à gauche (principale, missions, terminées), la quête choisie à droite avec ses étapes cochées ;
+ * on ouvre sur la quête de l'objectif du moment. Indices : ce qu'on a appris, et ce que ça ouvre. Chronique : tout ce qui s'est passé.
  * Les étapes disent un but, jamais la solution : on sait quoi faire, on réfléchit au comment.
  */
-export function JournalContent({ campaign, game }: { campaign: Campaign; game: Game }) {
+export function JournalPopin({ campaign, game, onClose }: { campaign: Campaign; game: Game; onClose: () => void }) {
 	const { state } = game;
 	const goal = currentGoal(campaign, game);
-	const chapter = campaign.chapters.find((c) => c.n === campaign.scenes[state.sceneId]?.chapter);
 	const known = Object.entries(state.quests)
 		.map(([id, status]) => ({ quest: campaign.quests[id], status }))
 		.filter((q) => q.quest);
-	const main = known.filter((q) => q.quest.kind === 'principale');
-	const side = known.filter((q) => q.quest.kind === 'secondaire' && (q.status === 'active' || q.quest.repeatable));
-	const sideDone = known.filter((q) => q.quest.kind === 'secondaire' && q.status !== 'active' && !q.quest.repeatable);
-	// Les indices qui comptent pour une étape (« 1 / 2 ») sont des pistes : on les signale.
-	const leads = new Set(Object.values(campaign.quests).flatMap((q) => (q.steps ?? []).flatMap((s) => s.count?.clues ?? [])));
+	const isOpen = (q: { quest: Quest; status: QuestStatus }) => q.status === 'active' || Boolean(q.quest.repeatable);
+	const groups = [
+		{ title: 'Quête principale', items: known.filter((q) => q.quest.kind === 'principale' && q.status === 'active') },
+		{ title: 'Missions', items: known.filter((q) => q.quest.kind === 'secondaire' && isOpen(q)) },
+		{ title: 'Terminées', items: known.filter((q) => !isOpen(q) && !(q.quest.kind === 'principale' && q.status === 'active')) },
+	].filter((g) => g.items.length);
 	const clues = (state.clues ?? []).flatMap((id) => (campaign.clues?.[id] ? [{ id, clue: campaign.clues[id] }] : []));
 
+	const [tab, setTab] = useState<Tab>('quetes');
+	const [selected, setSelected] = useState(goal?.quest.id ?? known[0]?.quest.id);
+	const current = known.find((q) => q.quest.id === selected);
+
+	const tabs: { id: Tab; label: string; count?: number }[] = [
+		{ id: 'quetes', label: 'Quêtes', count: known.filter(isOpen).length },
+		{ id: 'indices', label: 'Indices', count: clues.length },
+		{ id: 'chronique', label: 'Chronique' },
+	];
+
 	return (
-		<div className="journal">
-			{chapter ? (
-				<p className="journal__chapter">
-					Chapitre {chapter.n} — {chapter.title}
-				</p>
-			) : null}
-
-			<section className="journal__now" aria-labelledby="journal-now">
-				<h3 id="journal-now" className="journal__now-label">
-					🎯 Maintenant
-				</h3>
-				{goal ? (
-					<>
-						<p className="journal__now-goal">
-							{goal.step?.step.text ?? goal.quest.description}
-							<Count view={goal.step} />
-						</p>
-						<p className="journal__now-quest">{goal.quest.title}</p>
-					</>
-				) : (
-					<p className="journal__now-goal">Explorez, parlez aux gens : l’aventure vous attend.</p>
-				)}
-			</section>
-
-			{main.length ? (
-				<>
-					<h3 className="journal__h">⭐ Quêtes principales</h3>
-					<ul className="journal__quests">
-						{main.map(({ quest, status }) => (
-							<QuestCard key={quest.id} campaign={campaign} game={game} quest={quest} status={status} />
-						))}
-					</ul>
-				</>
-			) : null}
-
-			<h3 className="journal__h">📌 Missions et quêtes secondaires</h3>
-			{side.length ? (
-				<ul className="journal__quests">
-					{side.map(({ quest, status }) => (
-						<QuestCard key={quest.id} campaign={campaign} game={game} quest={quest} status={status} />
+		<Popin
+			title="Journal"
+			onClose={onClose}
+			className="journal"
+			aside={
+				<div className="journal__tabs" role="tablist" aria-label="Parties du journal">
+					{tabs.map((t) => (
+						<button
+							key={t.id}
+							type="button"
+							role="tab"
+							id={`journal-tab-${t.id}`}
+							aria-selected={tab === t.id}
+							aria-controls={`journal-panel-${t.id}`}
+							className={`journal__tab${tab === t.id ? ' is-active' : ''}`}
+							onClick={() => setTab(t.id)}
+						>
+							{t.label}
+							{t.count ? <span className="journal__tab-count">{t.count}</span> : null}
+						</button>
 					))}
-				</ul>
-			) : (
-				<p className="journal__empty">Rien en cours. Le tableau des missions de l’auberge a toujours du travail (et ça paie).</p>
-			)}
-			{sideDone.length ? (
-				<details className="journal__fold">
-					<summary>Terminées ({sideDone.length})</summary>
-					<ul className="journal__quests">
-						{sideDone.map(({ quest, status }) => (
-							<QuestCard key={quest.id} campaign={campaign} game={game} quest={quest} status={status} />
-						))}
-					</ul>
-				</details>
-			) : null}
-
-			{campaign.clues ? (
-				<>
-					<h3 className="journal__h">🔎 Indices</h3>
-					{clues.length ? (
+				</div>
+			}
+		>
+			<div className="journal__body" role="tabpanel" id={`journal-panel-${tab}`} aria-labelledby={`journal-tab-${tab}`}>
+				{tab === 'quetes' ? (
+					known.length ? (
+						<div className="journal__quests">
+							<nav className="journal__list" aria-label="Les quêtes">
+								{groups.map((g) => (
+									<div key={g.title} className="journal__group">
+										<p className="journal__group-title">{g.title}</p>
+										<ul>
+											{g.items.map(({ quest, status }) => {
+												const steps = questSteps(game, quest);
+												const done = steps.filter((v) => v.done).length;
+												return (
+													<li key={quest.id}>
+														<button
+															type="button"
+															className={`journal__row is-${status}${quest.id === selected ? ' is-selected' : ''}`}
+															aria-pressed={quest.id === selected}
+															onClick={() => setSelected(quest.id)}
+														>
+															<span className="journal__row-title">{quest.title}</span>
+															{status === 'active' && steps.length ? (
+																<span className="journal__row-progress">
+																	{done}/{steps.length}
+																</span>
+															) : status === 'done' ? (
+																<span className="journal__row-progress" aria-label="terminée">
+																	✓
+																</span>
+															) : null}
+														</button>
+													</li>
+												);
+											})}
+										</ul>
+									</div>
+								))}
+							</nav>
+							{current ? <QuestDetail campaign={campaign} game={game} quest={current.quest} status={current.status} goalStep={goal?.step?.step.text} /> : null}
+						</div>
+					) : (
+						<p className="journal__empty">Pas encore de quête. Parlez aux gens de l’auberge.</p>
+					)
+				) : tab === 'indices' ? (
+					clues.length ? (
 						<ul className="journal__clues">
 							{clues.map(({ id, clue }) => {
 								const followed = clue.then ? evalAll(game, clue.then.done) : false;
 								return (
 									<li key={id} className="journal__clue">
-										<span className="journal__clue-title">
-											{clue.title}
-											{leads.has(id) ? <span className="badge badge--ember">piste sur Lisette</span> : null}
-										</span>
-										<p>{clue.text}</p>
+										<p className="journal__clue-title">{clue.title}</p>
+										<p className="journal__clue-text">{clue.text}</p>
 										{clue.then ? (
 											<p className={`journal__clue-then${followed ? ' is-done' : ''}`}>
-												{followed ? '✔ ' : '→ '}
+												{followed ? '✓ ' : '→ '}
 												{clue.then.text}
 											</p>
 										) : null}
@@ -106,61 +127,62 @@ export function JournalContent({ campaign, game }: { campaign: Campaign; game: G
 						</ul>
 					) : (
 						<p className="journal__empty">Aucun indice pour l’instant : parlez aux gens, fouillez, tendez l’oreille.</p>
-					)}
-				</>
-			) : null}
-
-			<details className="journal__fold">
-				<summary>📜 Chronique de l’aventure</summary>
-				<ol className="journal__log" reversed>
-					{[...state.log]
-						.reverse()
-						.slice(0, 60)
-						.map((e, i) => (
-							<li key={i} className={`journal__entry is-${e.kind}`}>
-								{e.text}
-							</li>
-						))}
-				</ol>
-			</details>
-		</div>
+					)
+				) : (
+					<ol className="journal__log" reversed>
+						{[...state.log]
+							.reverse()
+							.slice(0, 80)
+							.map((e, i) => (
+								<li key={i} className={`journal__entry is-${e.kind}`}>
+									{e.text}
+								</li>
+							))}
+					</ol>
+				)}
+			</div>
+		</Popin>
 	);
 }
 
-function QuestCard({ campaign, game, quest, status }: { campaign: Campaign; game: Game; quest: Quest; status: QuestStatus }) {
+/** La quête choisie : pour qui, ce que ça rapporte, l'histoire, puis les étapes (celle en cours mise en avant). */
+function QuestDetail({ campaign, game, quest, status, goalStep }: { campaign: Campaign; game: Game; quest: Quest; status: QuestStatus; goalStep?: string }) {
 	const steps = questSteps(game, quest);
 	const giver = quest.giver ? campaign.npcs[quest.giver]?.name : undefined;
 	const again = quest.repeatable && status === 'done';
 	return (
-		<li className={`journal__quest is-${again ? 'again' : status}`}>
-			<span className="journal__quest-title">
-				{status === 'done' && !again ? '✔ ' : status === 'failed' ? '✖ ' : ''}
+		<article className="journal__detail" aria-labelledby="journal-quest-title">
+			<h3 id="journal-quest-title" className="journal__detail-title">
 				{quest.title}
-			</span>
-			{giver || quest.reward ? (
-				<span className="journal__quest-meta">
-					{giver ? `Pour ${giver}` : null}
-					{giver && quest.reward ? ' · ' : null}
-					{quest.reward ? `🪙 ${quest.reward} pièces` : null}
-					{again ? ' · faite, à refaire quand vous voulez' : null}
-				</span>
+			</h3>
+			{giver || quest.reward || again ? (
+				<p className="journal__meta">
+					{giver ? <span>Pour {giver}</span> : null}
+					{quest.reward ? <span>🪙 {quest.reward} pièces</span> : null}
+					{again ? <span>Faite : à refaire quand vous voulez</span> : null}
+				</p>
 			) : null}
-			<p>{quest.description}</p>
+			<p className="journal__desc">{quest.description}</p>
 			{steps.length && !again ? (
 				<ol className="journal__steps">
-					{steps.map((view, i) => (
-						<li key={i} className={view.done ? 'is-done' : undefined}>
-							<span className="journal__check" aria-hidden="true">
-								{view.done ? '☑' : '☐'}
-							</span>
-							<span className={view.done ? 'visually-hidden' : undefined}>{view.done ? 'Fait : ' : 'À faire : '}</span>
-							{view.step.text}
-							<Count view={view} />
-						</li>
-					))}
+					{steps.map((view, i) => {
+						const now = !view.done && view.step.text === goalStep;
+						return (
+							<li key={i} className={`journal__step${view.done ? ' is-done' : ''}${now ? ' is-now' : ''}`}>
+								<span className="journal__check" aria-hidden="true">
+									{view.done ? '✓' : ''}
+								</span>
+								<span className="visually-hidden">{view.done ? 'Fait : ' : now ? 'En cours : ' : 'À faire : '}</span>
+								<span className="journal__step-text">
+									{view.step.text}
+									<Count view={view} />
+								</span>
+							</li>
+						);
+					})}
 				</ol>
 			) : null}
-		</li>
+		</article>
 	);
 }
 

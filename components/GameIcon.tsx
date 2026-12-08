@@ -71,6 +71,14 @@ const PATHS = {
 			<rect x="16" y="6" width="2.5" height="12" rx="1" fill="currentColor" />
 		</>
 	),
+	chevron: <path d="M6 9.5l6 6 6-6" strokeWidth="2" />,
+	// Relire depuis le début : une flèche qui tourne et revient.
+	replay: (
+		<>
+			<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3" strokeWidth="2" />
+			<path d="M4 4.5v4h4" strokeWidth="2" />
+		</>
+	),
 	// Tout afficher : des lignes de texte, et une flèche qui descend jusqu'en bas.
 	showAll: (
 		<>
