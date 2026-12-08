@@ -563,6 +563,69 @@
 		}
 	}
 
+	/* Icône seule, dans un rond au liseré (comme le coin du haut). */
+	&__tool {
+		display: grid;
+		place-items: center;
+		width: 34px;
+		height: 34px;
+		padding: 0;
+		border-radius: 50%;
+		border: 1px solid rgb(205 184 139 / 45%);
+		background: transparent;
+		color: var(--parchment-200);
+		cursor: pointer;
+		transition: border-color 0.15s;
+
+		&:hover {
+			border-color: var(--ember-400);
+		}
+
+		&:focus-visible {
+			outline: none;
+			box-shadow: var(--focus);
+		}
+	}
+
+	&__tool .game-icon,
+	&__replay .game-icon {
+		width: 14px;
+		height: 14px;
+		color: var(--ember-300);
+	}
+
+	&__replay {
+		display: grid;
+		place-items: center;
+		padding: 0;
+	}
+
+	&__line:hover &__replay {
+		opacity: 0.7;
+	}
+
+	&__who {
+		font-family: var(--font-title);
+		font-size: 0.9rem;
+		color: var(--npc, var(--ember-300));
+	}
+
+	&__text {
+		margin: 0;
+	}
+
+	&__tools {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 6px;
+		min-height: 0;
+
+		&:empty {
+			display: none;
+		}
+	}
+
 	&__tool {
 		display: inline-flex;
 		align-items: center;

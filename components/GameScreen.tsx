@@ -596,21 +596,27 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 							<div className="story__tools" role="group" aria-label="Lecture à voix haute">
 								{playerState === 'idle' ? (
 									canSpeak ? (
-										<button type="button" className="story__tool" onClick={() => speakScene()}>
-											<GameIcon name="sound" /> Relire
+										<button type="button" className="story__tool" onClick={() => speakScene()} aria-label="Relire" title="Relire">
+											<GameIcon name="sound" />
 										</button>
 									) : null
 								) : (
 									<>
-										<button type="button" className="story__tool" onClick={() => player.current?.toggle()} aria-keyshortcuts="Space">
+										<button
+											type="button"
+											className="story__tool"
+											onClick={() => player.current?.toggle()}
+											aria-keyshortcuts="Space"
+											aria-label={playerState === 'paused' ? 'Reprendre' : 'Pause'}
+											title={playerState === 'paused' ? 'Reprendre (espace)' : 'Pause (espace)'}
+										>
 											<GameIcon name={playerState === 'paused' ? 'play' : 'pause'} />
-											{playerState === 'paused' ? 'Reprendre' : 'Pause'}
 										</button>
-										<button type="button" className="story__tool" onClick={() => player.current?.next()}>
-											<GameIcon name="next" /> Suivante
+										<button type="button" className="story__tool" onClick={() => player.current?.next()} aria-label="Réplique suivante" title="Réplique suivante">
+											<GameIcon name="next" />
 										</button>
-										<button type="button" className="story__tool" onClick={showAll}>
-											<GameIcon name="skip" /> Tout afficher
+										<button type="button" className="story__tool" onClick={showAll} aria-label="Tout afficher" title="Tout afficher">
+											<GameIcon name="skip" />
 										</button>
 									</>
 								)}
