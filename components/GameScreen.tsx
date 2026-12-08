@@ -185,7 +185,8 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 					.join(' ')}
 				style={npc && !isNarr ? ({ '--npc': npc.color } as React.CSSProperties) : undefined}
 			>
-				{!isNarr && npc ? (
+				{/* Pas encore de portrait dessiné : pas de rond vide, le nom et le liseré suffisent. */}
+				{!isNarr && npc?.portrait && media[npc.portrait] ? (
 					<MediaView className="story__portrait" media={media} image={npc.portrait} alt="" />
 				) : null}
 				<div className="story__body">
