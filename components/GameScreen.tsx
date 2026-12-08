@@ -39,6 +39,7 @@ import { DEFAULT_PREFS, fxLevel, loadPrefs, savePrefs, type Prefs } from '@/lib/
 import { VoicePlayer, speechSupported, type PlayerState, type VoiceItem } from '@/lib/voice';
 import { voiceHash, voiceIndex, voiceKey } from '@/engine/voices';
 import { ActionDock, BagPopin, SearchView, ShopView, TalentPopin, TryActions } from './AdventureTools';
+import { ScreenFx } from './fx/fairy';
 import { CharacterSheet } from './CharacterSheet';
 import { Drawer, SettingsContent } from './Drawers';
 import { JournalPopin } from './Journal';
@@ -140,6 +141,20 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 	const [prefs, setPrefs] = useState<Prefs>(DEFAULT_PREFS);
 	/** Niveau d'effets de combat, calculé après le montage (il dépend de l'appareil). */
 	const [fx, setFx] = useState<'full' | 'simple'>('full');
+	// Les effets lumineux hors combat (l'orbe de fée), seulement en effets complets.
+	const screenFx = useRef<ScreenFx | null>(null);
+	useEffect(() => {
+		if (fx !== 'full') return;
+		const s = new ScreenFx();
+		screenFx.current = s;
+		return () => {
+			s.destroy();
+			screenFx.current = null;
+		};
+	}, [fx]);
+	const journalBtn = useRef<HTMLButtonElement>(null);
+	/** L'orbe d'une quête vole vers le journal : le bouton ne bat qu'une fois qu'elle s'y est posée. */
+	const [fairyFlying, setFairyFlying] = useState(false);
 	useEffect(() => setFx(fxLevel(prefs)), [prefs]);
 	/** Événements de la dernière étape, pour mettre en scène le combat (coups, tour du monstre, tour suivant). */
 	const [step, setStep] = useState<{ events: GameEvent[]; seq: number }>({ events: [], seq: 0 });
@@ -586,7 +601,8 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 		<ActionDock
 			fight={fighting}
 			journalFresh={journalFresh}
-			questUnread={unreadQuests.length > 0}
+			questUnread={unreadQuests.length > 0 && !questPop && !fairyFlying}
+			journalRef={journalBtn}
 			onBag={() => setPanel('sac')}
 			onJournal={() => openJournal()}
 		/>
@@ -626,7 +642,19 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 							key={questPop.id}
 							className={`questpop questpop--${questPop.tone}`}
 							role="status"
-							onAnimationEnd={(e) => e.target === e.currentTarget && setQuestPops((q) => q.slice(1))}
+							onAnimationEnd={(e) => {
+								if (e.target !== e.currentTarget) return;
+								// La bulle s'est repliée sur sa droite : de là part l'orbe, qui volette jusqu'au journal.
+								const from = e.currentTarget.getBoundingClientRect();
+								const to = journalBtn.current?.getBoundingClientRect();
+								if (screenFx.current && to?.width) {
+									setFairyFlying(true);
+									screenFx.current.fairy({ x: from.right, y: from.top + from.height / 2 }, { x: to.left + to.width / 2, y: to.top + to.height / 2 }, () =>
+										setFairyFlying(false),
+									);
+								}
+								setQuestPops((q) => q.slice(1));
+							}}
 						>
 							<GameIcon name="target" className="questpop__icon" />
 							<span className="questpop__text">{questPop.text}</span>

@@ -2574,8 +2574,12 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 	font-size: 0.98rem;
 	font-weight: 700;
 	text-align: left;
-	/* Elle arrive, reste le temps d'être lue, puis s'efface (la fin de l'animation la retire). */
-	animation: questpop-life 7s ease-in-out both;
+	/*
+	 * Elle arrive, reste le temps d'être lue, puis se replie de gauche à droite en une petite lumière (sur son bord
+	 * droit) : de là, l'orbe de fée prend le relais et vole jusqu'au journal. La fin de l'animation la retire.
+	 */
+	transform-origin: 100% 50%;
+	animation: questpop-life 7.5s ease-in-out both;
 
 	&:hover,
 	&:focus-within {
@@ -2639,15 +2643,24 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 	}
 
 	6%,
-	92% {
+	91% {
 		opacity: 1;
 		translate: -50% 0;
+		scale: 1;
 		filter: none;
+	}
+
+	/* Le repli : la bulle se resserre vers la droite, son texte s'efface, il reste un point de lumière. */
+	97% {
+		opacity: 1;
+		scale: 0.06 0.5;
+		filter: brightness(2.2);
 	}
 
 	100% {
 		opacity: 0;
-		translate: -50% -6px;
+		scale: 0 0.3;
+		filter: brightness(2.5);
 	}
 }
 

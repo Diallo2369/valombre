@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type Ref } from 'react';
 import { TALENTS } from '@/engine/rules';
 import type { Campaign, Character, GameState, Scene, SearchSpot } from '@/engine/types';
 import type { MediaMap } from '@/lib/media-types';
@@ -17,6 +17,7 @@ export function ActionDock({
 	fight,
 	journalFresh,
 	questUnread,
+	journalRef,
 	onBag,
 	onJournal,
 }: {
@@ -24,6 +25,8 @@ export function ActionDock({
 	journalFresh: boolean;
 	/** Une nouvelle quête pas encore lue : le bouton bat et luit jusqu'à ce qu'on ouvre le journal. */
 	questUnread?: boolean;
+	/** Le bouton Journal (l'orbe d'une nouvelle quête vole jusqu'à lui). */
+	journalRef?: Ref<HTMLButtonElement>;
 	onBag: () => void;
 	onJournal: () => void;
 }) {
@@ -36,6 +39,7 @@ export function ActionDock({
 				</button>
 			) : null}
 			<button
+				ref={journalRef}
 				type="button"
 				className={`dock__btn${questUnread ? ' is-calling' : ''}`}
 				onClick={onJournal}
