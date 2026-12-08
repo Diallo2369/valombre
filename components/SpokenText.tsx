@@ -3,13 +3,13 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
 
 /** Le texte devance la voix : l'œil lit avant que l'oreille n'entende. Il part avec cette avance… */
-const LEAD = 0.12;
-/** … et va plus vite qu'elle : la phrase est écrite en entier vers les trois quarts de la réplique. */
-const PACE = 1.35;
+const LEAD = 0.2;
+/** … et va plus vite qu'elle : la phrase est écrite en entier vers la moitié de la réplique. */
+const PACE = 2;
 /** Largeur du fondu, en caractères : une vague douce qui parcourt la phrase, pas un mot qui s'allume d'un coup. */
 const SOFTNESS = 40;
 /** Lissage (par image) : le texte suit la voix en glissant, sans à-coups quand elle avance par saccades. */
-const EASE = 0.12;
+const EASE = 0.18;
 
 /**
  * Le texte d'une réplique, qui s'écrit au rythme de la voix pendant qu'on l'entend :
