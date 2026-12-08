@@ -71,10 +71,11 @@ const PATHS = {
 			<rect x="16" y="6" width="2.5" height="12" rx="1" fill="currentColor" />
 		</>
 	),
-	skip: (
+	// Tout afficher : des lignes de texte, et une flèche qui descend jusqu'en bas.
+	showAll: (
 		<>
-			<path d="M4 7.2v9.6a.8.8 0 0 0 1.2.7l6.3-4.8a.8.8 0 0 0 0-1.4L5.2 6.5a.8.8 0 0 0-1.2.7z" fill="currentColor" />
-			<path d="M12 7.2v9.6a.8.8 0 0 0 1.2.7l6.3-4.8a.8.8 0 0 0 0-1.4l-6.3-4.8a.8.8 0 0 0-1.2.7z" fill="currentColor" />
+			<path d="M4 6h11M4 11h11M4 16h7" strokeWidth="2" />
+			<path d="M19 6v12M16 15l3 3 3-3" strokeWidth="2" />
 		</>
 	),
 } as const;

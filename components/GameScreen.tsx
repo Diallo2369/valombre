@@ -616,7 +616,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 											<GameIcon name="next" />
 										</button>
 										<button type="button" className="story__tool" onClick={showAll} aria-label="Tout afficher" title="Tout afficher">
-											<GameIcon name="skip" />
+											<GameIcon name="showAll" />
 										</button>
 									</>
 								)}
