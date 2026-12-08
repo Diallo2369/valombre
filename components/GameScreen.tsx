@@ -126,6 +126,9 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 	useEffect(() => setFolded(false), [game.state.turn]);
 	/** La carte de la zone a pris la place du récit (on y choisit où aller et à qui parler). */
 	const [mapOpen, setMapOpen] = useState(false);
+	// La petite carte (mesurée à l'ouverture : la grande en part en grandissant).
+	const miniRef = useRef<HTMLButtonElement>(null);
+	const [mapFrom, setMapFrom] = useState<DOMRect>();
 	const [prefs, setPrefs] = useState<Prefs>(DEFAULT_PREFS);
 	/** Niveau d'effets de combat, calculé après le montage (il dépend de l'appareil). */
 	const [fx, setFx] = useState<'full' | 'simple'>('full');
@@ -370,12 +373,15 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 	}, [zmap, campaign, scene]);
 	// En revenant dans un lieu déjà raconté (rien de neuf à entendre, rien à décider ici) : directement la carte.
 	useEffect(() => {
-		setMapOpen(canMap && fresh !== 'all' && fresh.size === 0 && visible.length === 0);
+		const open = canMap && fresh !== 'all' && fresh.size === 0 && visible.length === 0;
+		if (open) setMapFrom(miniRef.current?.getBoundingClientRect());
+		setMapOpen(open);
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [state.turn]);
 	/** Ouvrir la carte : le récit s'arrête et s'efface, la carte prend sa place. */
 	const openMap = () => {
 		showAll();
+		setMapFrom(miniRef.current?.getBoundingClientRect());
 		setMapOpen(true);
 	};
 	const showAll = () => {
@@ -727,7 +733,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 									<GameIcon name="journal" />
 								</button>
 							</div>
-							<MapView campaign={campaign} map={zmap} media={media} pins={pins} hints={pinHints} here={here} onPin={choose} />
+							<MapView campaign={campaign} map={zmap} media={media} pins={pins} hints={pinHints} here={here} onPin={choose} from={mapFrom} />
 							<TryActions onTalents={() => setPanel('talents')} onBag={() => setPanel('sac')} />
 						</section>
 					) : (
@@ -827,7 +833,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 
 				{/* En bas à droite, au-dessus du journal : la petite carte de la zone. */}
 				{zmap && !combat && !scene.ending && !mapOpen ? (
-					<MiniMap map={zmap} media={media} here={here} dots={pins} onOpen={canMap ? openMap : undefined} />
+					<MiniMap map={zmap} media={media} here={here} dots={pins} onOpen={canMap ? openMap : undefined} buttonRef={miniRef} />
 				) : null}
 				{fighting ? null : dock}
 			</div>

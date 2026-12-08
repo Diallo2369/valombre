@@ -2049,10 +2049,15 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 	}
 }
 
-/* La carte prend la place du récit : elle grandit depuis la petite carte (en bas à droite) en sortant du flou. */
-.game--cinema .game__dialog--map .decide--map {
-	max-height: none;
-	overflow: visible;
+/* La carte prend la place du récit, au milieu de l'écran, avec de l'air entre elle et les boutons. */
+.game--cinema .game__dialog--map {
+	justify-content: center;
+
+	.decide--map {
+		gap: 24px;
+		max-height: none;
+		overflow: visible;
+	}
 }
 
 .zmap {
@@ -2064,6 +2069,15 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 
 	@media (prefers-reduced-motion: reduce) {
 		animation: none;
+	}
+
+	/* Ouverte depuis la petite carte : c'est elle qui grandit (animée en JS), puis les pastilles se posent. */
+	&--grow {
+		animation: none;
+
+		.zmap__pin {
+			animation: zmap-pins-in 0.35s 0.55s ease-out both;
+		}
 	}
 
 	/* Le dessin, aux proportions de l'image : les pastilles s'y placent en %. */
@@ -2277,7 +2291,8 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 .minimap {
 	position: absolute;
 	right: var(--game-gutter);
-	bottom: 86px;
+	top: 50%;
+	translate: 0 -50%;
 	z-index: 3;
 	width: clamp(150px, 16vw, 230px);
 	aspect-ratio: 16 / 9;
@@ -2322,6 +2337,13 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 		background: rgb(232 220 196 / 70%);
 	}
 
+	/* Écran moyen : le récit prend toute la largeur ; la carte redescend au-dessus du journal. */
+	@media (max-width: $bp-l - 1px) {
+		top: auto;
+		bottom: 86px;
+		translate: none;
+	}
+
 	/* Petit écran : pas la place à côté du récit ; « Voir la carte » suffit. */
 	@media (max-width: $bp-m - 1px) {
 		display: none;
@@ -2347,10 +2369,45 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 		animation: pin-pulse 2.2s ease-in-out infinite;
 	}
 
+	/* En haut à droite : « agrandir ». */
+	&__expand {
+		position: absolute;
+		top: 6px;
+		right: 6px;
+		display: grid;
+		place-items: center;
+		width: 28px;
+		height: 28px;
+		border-radius: 50%;
+		background: rgb(0 0 0 / 60%);
+		color: var(--parchment-100);
+		transition: color 0.2s ease, scale 0.2s ease;
+
+		.game-icon {
+			width: 16px;
+			height: 16px;
+		}
+	}
+
+	/* Un nom trop long pour la petite carte finit en « … ». */
+	&__name {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	&:hover &__expand {
+		color: var(--ember-300);
+		scale: 1.12;
+	}
+
 	&__label {
 		position: absolute;
 		left: 8px;
+		right: 8px;
 		bottom: 6px;
+		max-width: max-content;
 		display: inline-flex;
 		align-items: center;
 		gap: 6px;
@@ -2365,6 +2422,7 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 		.game-icon {
 			width: 16px;
 			height: 16px;
+			flex: none;
 			color: var(--ember-300);
 		}
 	}
@@ -2375,6 +2433,13 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 		opacity: 0;
 		scale: 0.3;
 		filter: blur(8px);
+	}
+}
+
+@keyframes zmap-pins-in {
+	from {
+		opacity: 0;
+		scale: 0.6;
 	}
 }
 

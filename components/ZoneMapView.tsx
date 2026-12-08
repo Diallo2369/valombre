@@ -3,6 +3,7 @@
 import type { ChoiceHint } from "@/engine/engine";
 import type { Campaign, MapPin, ZoneMap } from "@/engine/types";
 import type { MediaMap } from "@/lib/media-types";
+import { useLayoutEffect, useRef, type Ref } from "react";
 import { GameIcon, type IconName } from "./GameIcon";
 import { MediaView } from "./MediaView";
 
@@ -11,6 +12,14 @@ const PIN_ICON: Record<Exclude<MapPin["kind"], "perso">, IconName> = {
   objet: "look",
   sortie: "exit",
 };
+
+/** « Le Chaudron Fêlé » → « Carte du Chaudron Fêlé », « La forêt » → « Carte de la forêt ». */
+function mapName(title: string) {
+  const m = /^(Le|La|Les|L’|L')\s*(.*)$/.exec(title);
+  if (!m) return `Carte de ${title}`;
+  const of = { Le: "du ", La: "de la ", Les: "des " }[m[1]] ?? "de l’";
+  return `Carte ${of}${m[2]}`;
+}
 
 /** Le décor de la carte (ou, tant que l'illustration n'existe pas, un fond de brume avec le nom de la zone). */
 function MapBackdrop({ map, media }: { map: ZoneMap; media: MediaMap }) {
@@ -34,6 +43,7 @@ export function MiniMap({
   here,
   dots,
   onOpen,
+  buttonRef,
 }: {
   map: ZoneMap;
   media: MediaMap;
@@ -41,9 +51,12 @@ export function MiniMap({
   dots: MapPin[];
   /** Absent : un choix imposé, la carte s'ouvrira après. */
   onOpen?: () => void;
+  /** Pour mesurer la petite carte : la grande part de là en s'ouvrant. */
+  buttonRef?: Ref<HTMLButtonElement>;
 }) {
   return (
     <button
+      ref={buttonRef}
       type="button"
       className={`minimap${onOpen ? "" : " is-locked"}`}
       onClick={onOpen}
@@ -75,9 +88,14 @@ export function MiniMap({
           />
         ) : null}
       </span>
+      {onOpen ? (
+        <span className="minimap__expand" aria-hidden="true">
+          <GameIcon name="expand" />
+        </span>
+      ) : null}
       <span className="minimap__label">
         <GameIcon name="map" />
-        Carte
+        <span className="minimap__name">{mapName(map.title)}</span>
       </span>
     </button>
   );
@@ -95,6 +113,7 @@ export function MapView({
   hints,
   here,
   onPin,
+  from,
 }: {
   campaign: Campaign;
   map: ZoneMap;
@@ -104,10 +123,30 @@ export function MapView({
   /** La pastille du lieu où se trouve le groupe (« Vous êtes ici »). */
   here?: MapPin;
   onPin: (id: string) => void;
+  /** La place de la petite carte à l'écran : la grande en part et grandit jusqu'à sa place. */
+  from?: DOMRect;
 }) {
+  const ref = useRef<HTMLDivElement>(null);
+  // La petite carte grandit jusqu'à la grande (même image, même cadrage) ; les pastilles arrivent ensuite.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || !from || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const to = el.getBoundingClientRect();
+    if (!to.width) return;
+    const k = from.width / to.width;
+    el.animate(
+      [
+        { transformOrigin: "0 0", transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${k})`, borderRadius: `${14 / k}px` },
+        { transformOrigin: "0 0", transform: "none" },
+      ],
+      { duration: 650, easing: "cubic-bezier(0.65, 0, 0.25, 1)" },
+    );
+    // Seulement à l'ouverture.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   return (
     // Une feuille de parchemin : la peinture s'y estompe vers les bords, les pastilles sont posées sur le dessin.
-    <div className="zmap" role="group" aria-label={map.title}>
+    <div ref={ref} className={`zmap${from ? " zmap--grow" : ""}`} role="group" aria-label={map.title}>
       <div className="zmap__art">
         <MapBackdrop map={map} media={media} />
         {pins.map((pin) => {
