@@ -7,6 +7,76 @@
 	backdrop-filter: blur(14px);
 }
 
+/*
+ * Tous les boutons de l'écran de jeu (tiroirs, sac, dés, mini-jeux compris) : le même verre dépoli, sans couleur,
+ * cerclé d'un liseré doré. Le bouton principal se distingue par un liseré plus vif, pas par un fond.
+ */
+.game {
+	.btn {
+		--btn-glow: 246 194 127;
+
+		@include glass;
+		border: 1px solid var(--ember-400);
+		color: var(--parchment-100);
+		text-shadow: 0 1px 4px rgb(0 0 0 / 70%);
+		box-shadow: 0 6px 18px rgb(0 0 0 / 30%);
+		filter: none;
+
+		&:hover {
+			border-color: var(--ember-300);
+			filter: none;
+		}
+
+		&:active {
+			transform: translateY(1px);
+			box-shadow: 0 2px 8px rgb(0 0 0 / 30%);
+		}
+
+		&:focus-visible {
+			box-shadow: var(--focus);
+		}
+	}
+
+	.btn--ghost {
+		border-color: rgb(205 184 139 / 40%);
+		box-shadow: 0 6px 18px rgb(0 0 0 / 30%);
+
+		&:active {
+			box-shadow: 0 2px 8px rgb(0 0 0 / 30%);
+		}
+	}
+
+	/* Le ✕ des tiroirs et de la popin du sac : un rond de verre, sans le gros bouton rouge. */
+	.wood-close--inline {
+		@include glass;
+		border: 1px solid rgb(205 184 139 / 45%);
+		box-shadow: none;
+		color: var(--parchment-100);
+		font-family: var(--font-ui);
+		font-weight: 600;
+		text-shadow: none;
+		rotate: none;
+
+		&:hover,
+		&:focus-visible {
+			scale: none;
+			rotate: none;
+			animation: none;
+			border-color: var(--ember-400);
+			color: var(--ember-300);
+		}
+
+		&:focus-visible {
+			box-shadow: var(--focus);
+		}
+
+		&:active {
+			translate: none;
+			box-shadow: none;
+		}
+	}
+}
+
 /* ============ Écran de jeu ============ */
 /*
  * Hors combat (.game--cinema) : l'image de la scène en plein écran, et par-dessus, en haut au centre le titre,
