@@ -826,7 +826,9 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 				</main>
 
 				{/* En bas à droite, au-dessus du journal : la petite carte de la zone. */}
-				{canMap && !mapOpen && !fighting && zmap ? <MiniMap map={zmap} media={media} here={here} onOpen={openMap} /> : null}
+				{zmap && !combat && !scene.ending && !mapOpen ? (
+					<MiniMap map={zmap} media={media} here={here} dots={pins} onOpen={canMap ? openMap : undefined} />
+				) : null}
 				{fighting ? null : dock}
 			</div>
 

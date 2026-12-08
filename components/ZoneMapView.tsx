@@ -14,18 +14,41 @@ function MapBackdrop({ map, media }: { map: ZoneMap; media: MediaMap }) {
 		<MediaView className="zmap__image" media={media} image={map.image} alt="" />
 	) : (
 		<div className="zmap__image zmap__image--empty" aria-hidden="true">
-			<span>{map.title}</span>
+			<span className="zmap__ph-title">{map.title}</span>
+			<span className="zmap__ph-note">Carte à venir</span>
 		</div>
 	);
 }
 
 /**
- * Petite carte, en bas à droite pendant le récit : on voit où l'on est, et un clic ouvre la grande carte.
+ * Petite carte, en bas à droite pendant le récit : on voit où l'on est (et, en petits points, ce qu'on peut y faire).
+ * Un clic ouvre la grande carte ; pendant un choix imposé, elle reste visible mais fermée.
  */
-export function MiniMap({ map, media, here, onOpen }: { map: ZoneMap; media: MediaMap; here?: MapPin; onOpen: () => void }) {
+export function MiniMap({
+	map,
+	media,
+	here,
+	dots,
+	onOpen,
+}: {
+	map: ZoneMap;
+	media: MediaMap;
+	here?: MapPin;
+	dots: MapPin[];
+	/** Absent : un choix imposé, la carte s'ouvrira après. */
+	onOpen?: () => void;
+}) {
 	return (
-		<button type="button" className="minimap" onClick={onOpen} aria-label={`Voir la carte : ${map.title}`} title="Voir la carte">
+		<button
+			type="button"
+			className={`minimap${onOpen ? '' : ' is-locked'}`}
+			onClick={onOpen}
+			aria-disabled={!onOpen}
+			aria-label={onOpen ? `Voir la carte : ${map.title}` : `${map.title} : la carte s’ouvrira après ce choix`}
+			title={onOpen ? 'Voir la carte' : 'La carte s’ouvrira après ce choix'}
+		>
 			<MapBackdrop map={map} media={media} />
+			{dots.map((p) => (p.id === here?.id ? null : <span key={p.id} className="minimap__dot" style={{ left: `${p.x}%`, top: `${p.y}%` }} aria-hidden="true" />))}
 			{here ? <span className="minimap__here" style={{ left: `${here.x}%`, top: `${here.y}%` }} aria-hidden="true" /> : null}
 			<span className="minimap__label">
 				<GameIcon name="map" />
