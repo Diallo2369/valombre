@@ -1,8 +1,7 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { GlassPanel } from './GlassPanel';
+import { useEffect, useState } from 'react';
+import { TutorialBubble } from './TutorialBubble';
 
 /**
  * Le tutoriel du premier combat (tant qu'il n'a pas été terminé sur le compte, il revient au combat suivant).
@@ -45,10 +44,6 @@ const FOCUS: Record<Step, string | null> = {
 export function CombatTutorial(props: Props) {
 	const { busy, phase, actorName, moved, canMove, aiming, seq, acted, spellComing, onDone } = props;
 	const [step, setStep] = useState<Step>('ordre');
-	const [rect, setRect] = useState<DOMRect | null>(null);
-	/** Hauteur réelle de la bulle (elle dépend du texte et de la largeur) : pour la garder dans l'écran. */
-	const [bubbleH, setBubbleH] = useState(240);
-	const bubble = useRef<HTMLDivElement>(null);
 	/** L'étape de jeu quand on a demandé de choisir une action : on attend une action jouée après. */
 	const [mark, setMark] = useState(seq);
 	const go = (s: Step) => {
@@ -65,31 +60,8 @@ export function CombatTutorial(props: Props) {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [step, moved, canMove, aiming, acted, seq, busy, phase, mark]);
 
-	const shown = step;
+	// Les bulles n'apparaissent qu'entre deux animations.
 	const visible = !busy;
-
-	// Le projecteur suit l'élément éclairé (la mise en page bouge : on la relit à chaque image).
-	useLayoutEffect(() => {
-		if (!visible) return;
-		const key = FOCUS[shown];
-		let raf = 0;
-		const read = () => {
-			const el = key ? document.querySelector<HTMLElement>(`[data-tuto="${key}"]`) : null;
-			const r = el?.getBoundingClientRect() ?? null;
-			setRect((old) => (old && r && old.x === r.x && old.y === r.y && old.width === r.width && old.height === r.height ? old : r));
-			const h = bubble.current?.offsetHeight;
-			if (h) setBubbleH((old) => (old === h ? old : h));
-			raf = requestAnimationFrame(read);
-		};
-		read();
-		return () => cancelAnimationFrame(raf);
-	}, [shown, visible]);
-
-	// Une étape avec un bouton : il prend le focus (les étapes interactives laissent le joueur sur le plateau).
-	useEffect(() => {
-		if (!visible) return;
-		bubble.current?.querySelector<HTMLButtonElement>('.tuto__next')?.focus();
-	}, [shown, visible]);
 
 	if (!visible) return null;
 
@@ -133,48 +105,23 @@ export function CombatTutorial(props: Props) {
 			next: 'C’est parti !',
 		},
 	};
-	const t = text[shown];
+	const t = text[step];
 	const order: Step[] = ['ordre', 'actif', 'deplacer', 'action', 'viser', 'resultat', 'monstres', 'fin'];
 	const next = () => {
 		if (step === 'fin') return onDone();
 		go(order[order.indexOf(step) + 1]);
 	};
 
-	// La bulle, toujours entière dans l'écran : sous l'élément éclairé s'il y a la place, sinon au-dessus,
-	// sinon posée sur le bas de l'élément (le plateau, souvent) ; au centre sans élément.
-	const pad = 10;
-	// Un peu d'air autour de la bulle.
-	const gap = 16;
-	const vw = typeof window !== 'undefined' ? window.innerWidth : 1200;
-	const vh = typeof window !== 'undefined' ? window.innerHeight : 800;
-	const w = Math.min(400, vw - 2 * gap);
-	const h = Math.min(bubbleH, vh - 2 * gap);
-	let style: React.CSSProperties = { width: w, left: (vw - w) / 2, top: Math.max(gap, (vh - h) / 2) };
-	if (rect) {
-		const left = Math.max(gap, Math.min(vw - w - gap, rect.left + rect.width / 2 - w / 2));
-		const below = rect.bottom + pad + gap;
-		const above = rect.top - pad - gap - h;
-		const top = below + h <= vh - gap ? below : above >= gap ? above : Math.min(vh - gap - h, Math.max(gap, rect.bottom - h - gap));
-		style = { width: w, left, top };
-	}
-	style.maxHeight = vh - 2 * gap;
-
-	return createPortal(
-		<div className="tuto" aria-live="polite">
-			<div
-				className={`tuto__spot${rect ? '' : ' is-full'}`}
-				style={rect ? { left: rect.left - pad, top: rect.top - pad, width: rect.width + 2 * pad, height: rect.height + 2 * pad } : undefined}
-				aria-hidden="true"
-			/>
-			<GlassPanel ref={bubble} className="tuto__bubble card" role="dialog" modal={false} labelledBy="tuto-title" style={style} bodyClassName="tuto__scroll">
-				<p className="tuto__step" aria-hidden="true">
-					Tutoriel · {Math.min(order.indexOf(step) + 1, order.length)}/{order.length}
-				</p>
-				<h2 id="tuto-title" className="tuto__title">
-					{t.title}
-				</h2>
-				<p className="tuto__body">{t.body}</p>
-				<div className="tuto__actions">
+	return (
+		<TutorialBubble
+			focus={FOCUS[step]}
+			stepKey={step}
+			index={order.indexOf(step)}
+			total={order.length}
+			title={t.title}
+			body={t.body}
+			actions={
+				<>
 					{t.next ? (
 						<button type="button" className="btn tuto__next" onClick={next}>
 							{t.next}
@@ -190,9 +137,8 @@ export function CombatTutorial(props: Props) {
 							Passer le tutoriel
 						</button>
 					) : null}
-				</div>
-			</GlassPanel>
-		</div>,
-		document.body,
+				</>
+			}
+		/>
 	);
 }

@@ -34,7 +34,7 @@ import { mediaVariants, type MediaMap } from '@/lib/media-types';
 import { DEFAULT_PREFS, fxLevel, loadPrefs, savePrefs, type Prefs } from '@/lib/prefs';
 import { VoicePlayer, speechSupported, type PlayerState, type VoiceItem } from '@/lib/voice';
 import { voiceHash, voiceIndex, voiceKey } from '@/engine/voices';
-import { ActionDock, BagPopin, SearchView, ShopView } from './AdventureTools';
+import { ActionDock, BagPopin, SearchView, ShopView, TalentPopin, TryActions } from './AdventureTools';
 import { CharacterSheet } from './CharacterSheet';
 import { Drawer, SettingsContent } from './Drawers';
 import { GoalBanner, JournalPopin } from './Journal';
@@ -77,7 +77,7 @@ type PendingRoll =
 	| { kind: 'flee'; request: RollRequest };
 
 /** Le volet ouvert : journal, sac, réglages, ou la fiche d'un héros. */
-type Panel = null | 'journal' | 'sac' | 'reglages' | { sheet: string };
+type Panel = null | 'journal' | 'sac' | 'talents' | 'reglages' | { sheet: string };
 
 
 let toastSeq = 0;
@@ -489,10 +489,8 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 	};
 	const dock = (
 		<ActionDock
-			party={party}
 			fight={fighting}
 			journalFresh={journalFresh}
-			onTalent={(id) => apply(tryTalent(campaign, game, id))}
 			onBag={() => setPanel('sac')}
 			onJournal={openJournal}
 		/>
@@ -741,6 +739,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 										</div>
 									) : null,
 								)}
+								<TryActions onTalents={() => setPanel('talents')} onBag={() => setPanel('sac')} />
 							</div>
 						</section>
 					)}
@@ -765,6 +764,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 				<RollDialog
 					request={pending.request}
 					party={party}
+					media={media}
 					realDice={prefs.realDice}
 					onSfx={playSfx}
 					onResolve={onResolve}
@@ -773,6 +773,9 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 			) : null}
 
 			{panel === 'journal' ? <JournalPopin campaign={campaign} game={game} onClose={closePanel} /> : null}
+			{panel === 'talents' ? (
+				<TalentPopin party={party} media={media} onClose={closePanel} onTalent={(id) => apply(tryTalent(campaign, game, id))} />
+			) : null}
 			{panel === 'sac' ? (
 				<BagPopin
 					campaign={campaign}

@@ -1,95 +1,113 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { TALENTS } from '@/engine/rules';
 import type { Campaign, Character, GameState, Scene, SearchSpot } from '@/engine/types';
 import type { MediaMap } from '@/lib/media-types';
 import { GameIcon } from './GameIcon';
+import { HeroPortrait } from './HeroPortrait';
 import { Popin } from './Popin';
 
 /* ------------------------------------------------------------------ */
 /* Le dock, en bas à droite : talents, sac, journal                    */
 /* ------------------------------------------------------------------ */
 
-/**
- * Rien n'est proposé d'office : ce sont les joueurs qui pensent à essayer un talent ou un objet du sac.
- * En combat (`fight`), seuls le sac et le journal restent (les talents servent hors combat).
- */
+/** Le dock, en bas à droite : le journal ; en combat, le sac aussi (les potions). */
 export function ActionDock({
-	party,
 	fight,
 	journalFresh,
-	onTalent,
 	onBag,
 	onJournal,
 }: {
-	party: Character[];
 	fight?: boolean;
 	journalFresh: boolean;
-	onTalent: (heroId: string) => void;
 	onBag: () => void;
 	onJournal: () => void;
 }) {
-	const [open, setOpen] = useState(false);
-	const ref = useRef<HTMLDivElement>(null);
-	// Un clic ailleurs ou Échap referment la liste des talents.
-	useEffect(() => {
-		if (!open) return;
-		const onDown = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
-		const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
-		window.addEventListener('pointerdown', onDown);
-		window.addEventListener('keydown', onKey);
-		return () => {
-			window.removeEventListener('pointerdown', onDown);
-			window.removeEventListener('keydown', onKey);
-		};
-	}, [open]);
-
 	return (
-		<nav className={`dock${fight ? ' dock--fight' : ''}`} aria-label="Talents, sac et journal" ref={ref}>
-			{open && !fight ? (
-				<ul className="dock__tray" id="dock-talents">
-					{party.map((hero) => {
-						const talent = TALENTS[hero.classId];
-						return (
-							<li key={hero.id}>
-								<button
-									type="button"
-									className="dock__pick"
-									onClick={() => {
-										setOpen(false);
-										onTalent(hero.id);
-									}}
-								>
-									<span className="dock__pick-icon" aria-hidden="true">
-										{talent.icon}
-									</span>
-									<span className="dock__pick-name">
-										{hero.name} · {talent.name}
-									</span>
-									<span className="dock__pick-text">{talent.text}</span>
-								</button>
-							</li>
-						);
-					})}
-				</ul>
-			) : null}
-			{fight ? null : (
-				<button type="button" className={`dock__btn${open ? ' is-open' : ''}`} aria-expanded={open} aria-controls="dock-talents" onClick={() => setOpen((o) => !o)}>
-					<GameIcon name="talent" className="dock__icon" />
-					<span className="dock__text">Talents</span>
+		<nav className={`dock${fight ? ' dock--fight' : ''}`} aria-label={fight ? 'Sac et journal' : 'Journal'}>
+			{fight ? (
+				<button type="button" className="dock__btn" onClick={onBag}>
+					<GameIcon name="bag" className="dock__icon" />
+					<span className="dock__text">Sac</span>
 				</button>
-			)}
-			<button type="button" className="dock__btn" onClick={onBag}>
-				<GameIcon name="bag" className="dock__icon" />
-				<span className="dock__text">Sac</span>
-			</button>
+			) : null}
 			<button type="button" className="dock__btn" onClick={onJournal} aria-label={`Journal${journalFresh ? ' (du nouveau)' : ''}`}>
 				<GameIcon name="journal" className="dock__icon" />
 				<span className="dock__text">Journal</span>
 				{journalFresh ? <span className="dock__dot" aria-hidden="true" /> : null}
 			</button>
 		</nav>
+	);
+}
+
+/**
+ * Dans « Que faites-vous ? », sous les choix, sur toutes les scènes (pour ne rien trahir) : essayer un talent
+ * ou un objet du sac. Rien n'est proposé d'office : c'est aux joueurs d'y penser, ces deux boutons le rappellent.
+ */
+export function TryActions({ onTalents, onBag }: { onTalents: () => void; onBag: () => void }) {
+	return (
+		<div className="try-actions">
+			<button type="button" className="choice choice--try" onClick={onTalents}>
+				<GameIcon name="talent" className="choice__icon" />
+				<span className="choice__body">
+					<span className="choice__label">Essayer un talent</span>
+					<span className="choice__sub">Un héros a peut-être un don utile ici</span>
+				</span>
+			</button>
+			<button type="button" className="choice choice--try" onClick={onBag}>
+				<GameIcon name="bag" className="choice__icon" />
+				<span className="choice__body">
+					<span className="choice__label">Utiliser un objet du sac</span>
+					<span className="choice__sub">Corde, pain, briquet… à vous d’y penser</span>
+				</span>
+			</button>
+		</div>
+	);
+}
+
+/* ------------------------------------------------------------------ */
+/* Les talents : une popin, un talent par héros                        */
+/* ------------------------------------------------------------------ */
+
+export function TalentPopin({
+	party,
+	media,
+	onClose,
+	onTalent,
+}: {
+	party: Character[];
+	media: MediaMap;
+	onClose: () => void;
+	onTalent: (heroId: string) => void;
+}) {
+	return (
+		<Popin title="Essayer un talent" onClose={onClose} className="talentpop">
+			<p className="talentpop__intro">Chaque héros a un don hors du commun. Lequel pourrait changer quelque chose ici ?</p>
+			<ul className="talentpop__list">
+				{party.map((hero) => {
+					const talent = TALENTS[hero.classId];
+					return (
+						<li key={hero.id}>
+							<button
+								type="button"
+								className="talentpop__pick"
+								onClick={() => {
+									onClose();
+									onTalent(hero.id);
+								}}
+							>
+								<HeroPortrait className="talentpop__portrait" character={hero} media={media} />
+								<span className="talentpop__name">
+									{hero.name} · {talent.name}
+								</span>
+								<span className="talentpop__text">{talent.text}</span>
+							</button>
+						</li>
+					);
+				})}
+			</ul>
+		</Popin>
 	);
 }
 

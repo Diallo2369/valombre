@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from 'react';
 import { DIFFICULTY, STAT_LABEL, className, evaluateRoll, type RollResult } from '@/engine/rules';
 import type { Character, Difficulty, StatKey } from '@/engine/types';
 import { Die, rollWithSuspense } from './Die';
+import type { MediaMap } from '@/lib/media-types';
 import { GlassPanel } from './GlassPanel';
+import { HeroPortrait } from './HeroPortrait';
 
 export interface RollRequest {
 	title: string;
@@ -21,6 +23,7 @@ export interface RollRequest {
 interface Props {
 	request: RollRequest;
 	party: Character[];
+	media: MediaMap;
 	realDice: boolean;
 	onSfx: (id: string) => void;
 	onResolve: (heroId: string, roll: RollResult, rerollBy?: string) => void;
@@ -39,7 +42,7 @@ function needOnDie(stat: number, target: number): { min: number; text: string } 
 }
 
 /** Fenêtre de test : qui tente → lancer → résultat (avec seconde chance du rôdeur). */
-export function RollDialog({ request, party, realDice, onSfx, onResolve, onCancel }: Props) {
+export function RollDialog({ request, party, media, realDice, onSfx, onResolve, onCancel }: Props) {
 	const [heroId, setHeroId] = useState<string | null>(request.heroId ?? null);
 	const [phase, setPhase] = useState<Phase>(request.heroId ? 'roll' : 'who');
 	const [roll, setRoll] = useState<RollResult | null>(null);
@@ -50,6 +53,8 @@ export function RollDialog({ request, party, realDice, onSfx, onResolve, onCance
 	const base = DIFFICULTY[request.difficulty];
 	const target = { label: request.harder ? `${base.label}, +${request.harder}` : base.label, target: base.target + (request.harder ?? 0) };
 	const candidates = party.filter((c) => c.pv > 0);
+	const bestScore = Math.max(...candidates.map((x) => x.stats[request.stat]));
+	const best = (c: Character) => candidates.length > 1 && c.stats[request.stat] === bestScore;
 	const rangers = party.filter((c) => c.classId === 'rodeur' && c.powerReady && c.id !== rerollBy);
 
 	useEffect(() => {
@@ -104,12 +109,14 @@ export function RollDialog({ request, party, realDice, onSfx, onResolve, onCance
 								<li key={c.id}>
 									<button
 										type="button"
-										className={`roll__hero${c.stats[request.stat] === Math.max(...candidates.map((x) => x.stats[request.stat])) ? ' roll__hero--best' : ''}`}
+										className={`roll__hero${best(c) ? ' roll__hero--best' : ''}`}
 										onClick={() => {
 											setHeroId(c.id);
 											setPhase('roll');
 										}}
 									>
+										<HeroPortrait className="roll__hero-portrait" character={c} media={media} />
+										{best(c) ? <span className="roll__hero-best">Le plus doué</span> : null}
 										<span className="roll__hero-name">{c.name}</span>
 										<span className="roll__hero-player">{c.player || className(c)}</span>
 										<span className="roll__hero-stat">
@@ -203,7 +210,7 @@ export function RollDialog({ request, party, realDice, onSfx, onResolve, onCance
 				) : null}
 
 				{request.cancellable && (phase === 'who' || phase === 'roll') ? (
-					<button type="button" className="roll__cancel" onClick={onCancel}>
+					<button type="button" className="btn btn--ghost btn--small roll__cancel" onClick={onCancel}>
 						Finalement, on fait autre chose
 					</button>
 				) : null}
