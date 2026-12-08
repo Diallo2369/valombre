@@ -8,6 +8,63 @@
 }
 
 /*
+ * Le relief des boutons de verre : un reflet clair en haut, une ombre douce en bas, une ombre portée ;
+ * au survol une lueur dorée, au clic il s'enfonce (ombre vers l'intérieur). À poser après `glass` et le fond.
+ */
+$relief: inset 0 1px 0 rgb(255 255 255 / 22%), inset 0 -3px 6px rgb(0 0 0 / 35%), 0 4px 12px rgb(0 0 0 / 40%);
+$relief-glow: 0 0 16px rgb(246 194 127 / 28%);
+
+@mixin relief {
+	background-image: linear-gradient(180deg, rgb(255 255 255 / 14%) 0%, rgb(255 255 255 / 3%) 48%, rgb(0 0 0 / 18%) 100%);
+	box-shadow: $relief;
+	transition: border-color 0.15s, color 0.15s, box-shadow 0.2s, scale 0.1s, translate 0.1s;
+
+	&:hover {
+		box-shadow: $relief, $relief-glow;
+	}
+
+	&:active {
+		scale: 0.97;
+		background-image: linear-gradient(180deg, rgb(0 0 0 / 22%) 0%, rgb(255 255 255 / 4%) 100%);
+		box-shadow: inset 0 3px 8px rgb(0 0 0 / 55%), 0 1px 3px rgb(0 0 0 / 30%);
+	}
+
+	&:focus-visible {
+		outline: none;
+		box-shadow: $relief, var(--focus);
+	}
+}
+
+/* Un bouton rond à icône (coin du haut, commandes de lecture) : liseré doré, en relief. */
+@mixin round-btn($size: 46px, $icon: 20px) {
+	display: inline-grid;
+	place-items: center;
+	width: $size;
+	height: $size;
+	padding: 0;
+	border-radius: 50%;
+	border: 1px solid rgb(205 184 139 / 45%);
+	background-color: rgb(0 0 0 / 12%);
+	color: var(--parchment-100);
+	line-height: 0;
+	text-decoration: none;
+	cursor: pointer;
+	@include relief;
+
+	.game-icon {
+		display: block;
+		width: $icon;
+		height: $icon;
+	}
+
+	&:hover,
+	&[aria-expanded='true'] {
+		border-color: var(--ember-400);
+		color: var(--ember-300);
+	}
+}
+
+/*
  * Tous les boutons de l'écran de jeu (tiroirs, sac, dés, mini-jeux compris) : le même verre dépoli, sans couleur,
  * cerclé d'un liseré doré. Le bouton principal se distingue par un liseré plus vif, pas par un fond.
  */
@@ -16,34 +73,29 @@
 		--btn-glow: 246 194 127;
 
 		@include glass;
+		@include relief;
 		border: 1px solid var(--ember-400);
 		color: var(--parchment-100);
 		text-shadow: 0 1px 4px rgb(0 0 0 / 70%);
-		box-shadow: 0 6px 18px rgb(0 0 0 / 30%);
 		filter: none;
 
 		&:hover {
 			border-color: var(--ember-300);
 			filter: none;
+			transform: none;
 		}
 
 		&:active {
-			transform: translateY(1px);
-			box-shadow: 0 2px 8px rgb(0 0 0 / 30%);
+			transform: none;
 		}
 
-		&:focus-visible {
-			box-shadow: var(--focus);
+		&::after {
+			display: none;
 		}
 	}
 
 	.btn--ghost {
 		border-color: rgb(205 184 139 / 40%);
-		box-shadow: 0 6px 18px rgb(0 0 0 / 30%);
-
-		&:active {
-			box-shadow: 0 2px 8px rgb(0 0 0 / 30%);
-		}
 	}
 }
 
@@ -63,31 +115,10 @@
 	top: 12px;
 	right: 12px;
 	z-index: 3;
-	display: grid;
-	place-items: center;
-	width: 40px;
-	height: 40px;
-	padding: 0;
-	border-radius: 50%;
-	border: 1px solid rgb(205 184 139 / 45%);
-	@include glass;
-	color: var(--parchment-100);
 	font-family: var(--font-ui);
 	font-size: 1.05rem;
 	font-weight: 600;
-	line-height: 1;
-	cursor: pointer;
-	transition: border-color 0.15s, color 0.15s;
-
-	&:hover {
-		border-color: var(--ember-400);
-		color: var(--ember-300);
-	}
-
-	&:focus-visible {
-		outline: none;
-		box-shadow: var(--focus);
-	}
+	@include round-btn(42px);
 
 	/* Dans un en-tête (tiroirs, sac) : à sa place dans la ligne. */
 	&--inline {
@@ -95,49 +126,6 @@
 		top: auto;
 		right: auto;
 		flex: none;
-	}
-}
-
-/*
- * Un bouton rond à icône (coin du haut, commandes de lecture) : un liseré doré sur fond transparent,
- * qui s'éclaire au survol (léger voile, lueur dorée) et s'enfonce un peu au clic.
- */
-@mixin round-btn($size: 44px, $icon: 20px) {
-	display: inline-grid;
-	place-items: center;
-	width: $size;
-	height: $size;
-	padding: 0;
-	border-radius: 50%;
-	border: 1px solid rgb(205 184 139 / 45%);
-	background: transparent;
-	color: var(--parchment-100);
-	line-height: 0;
-	text-decoration: none;
-	cursor: pointer;
-	transition: border-color 0.15s, color 0.15s, background 0.15s, box-shadow 0.2s, scale 0.1s;
-
-	.game-icon {
-		display: block;
-		width: $icon;
-		height: $icon;
-	}
-
-	&:hover,
-	&[aria-expanded='true'] {
-		border-color: var(--ember-400);
-		background: rgb(246 194 127 / 10%);
-		color: var(--ember-300);
-		box-shadow: 0 0 14px rgb(246 194 127 / 25%);
-	}
-
-	&:active {
-		scale: 0.92;
-	}
-
-	&:focus-visible {
-		outline: none;
-		box-shadow: var(--focus);
 	}
 }
 
@@ -526,36 +514,17 @@
 		flex: 1;
 	}
 
+	/* Relire à partir de cette réplique : un petit rond en relief, visible au survol de la réplique. */
 	&__replay {
 		flex: none;
 		align-self: center;
-		width: 32px;
-		height: 32px;
-		border: 1px solid rgb(246 194 127 / 25%);
-		border-radius: 50%;
-		background: transparent;
+		@include round-btn(34px, 14px);
 		color: var(--ember-300);
-		font-size: 0.75rem;
-		cursor: pointer;
 		opacity: 0;
-		transition: opacity 0.2s, background 0.2s;
 
 		&:focus-visible {
 			opacity: 1;
 		}
-	}
-
-	&__tool .game-icon,
-	&__replay .game-icon {
-		width: 14px;
-		height: 14px;
-		color: var(--ember-300);
-	}
-
-	&__replay {
-		display: grid;
-		place-items: center;
-		padding: 0;
 	}
 
 	&__line:hover &__replay {
@@ -586,7 +555,7 @@
 
 	/* Icône seule, dans un rond au liseré (comme le coin du haut). */
 	&__tool {
-		@include round-btn(40px, 16px);
+		@include round-btn(42px, 16px);
 	}
 
 	&__replay .game-icon {
@@ -700,14 +669,11 @@
 	border-radius: var(--radius-m);
 	border: 1px solid rgb(205 184 139 / 30%);
 	@include glass;
+	@include relief;
 	color: var(--parchment-100);
 	text-align: left;
 	font-size: 1.1rem;
 	cursor: pointer;
-	box-shadow:
-		inset 0 1px 0 rgb(255 255 255 / 8%),
-		0 6px 18px rgb(0 0 0 / 40%);
-	transition: border-color 0.15s, transform 0.12s, box-shadow 0.12s, background 0.15s;
 
 	/* Au survol, la gravure s'allume (liseré doré). */
 	&::after {
@@ -722,21 +688,11 @@
 
 	&:hover {
 		border-color: var(--ember-400);
-		transform: translateY(-1px);
 
 		&::after {
 			border-color: rgb(246 194 127 / 45%);
 			box-shadow: 0 0 14px rgb(246 194 127 / 22%), inset 0 0 10px rgb(246 194 127 / 12%);
 		}
-	}
-
-	&:active {
-		transform: translateY(1px);
-	}
-
-	&:focus-visible {
-		outline: none;
-		box-shadow: var(--focus);
 	}
 
 	/* Le numéro, cerclé de laiton : la touche du clavier qui fait ce choix. */
@@ -1043,22 +999,15 @@
 		min-width: 200px;
 		padding: 7px 18px 7px 7px;
 		border-radius: 999px;
-		border: 1px solid rgb(205 184 139 / 22%);
+		border: 1px solid rgb(205 184 139 / 30%);
 		@include glass;
-		box-shadow: 0 6px 18px rgb(0 0 0 / 40%);
+		@include relief;
 		color: inherit;
 		text-align: left;
 		cursor: pointer;
-		transition: border-color 0.15s, translate 0.15s;
 
 		&:hover {
 			border-color: var(--ember-400);
-			translate: 3px 0;
-		}
-
-		&:focus-visible {
-			outline: none;
-			box-shadow: var(--focus);
 		}
 	}
 
@@ -1677,30 +1626,28 @@
 	display: inline-flex;
 	align-items: center;
 	gap: 8px;
-	max-width: min(640px, 92vw);
-	margin-top: 4px;
-	padding: 5px 14px;
+	max-width: min(660px, 92vw);
+	min-height: 42px;
+	margin-top: 6px;
+	padding: 8px 20px 8px 14px;
 	border-radius: 999px;
-	border: 1px solid rgb(240 164 87 / 45%);
+	border: 1px solid rgb(240 164 87 / 50%);
 	@include glass;
+	@include relief;
 	color: var(--parchment-100);
 	font-family: var(--font-ui);
-	font-size: 0.95rem;
+	font-size: 0.98rem;
 	font-weight: 700;
 	cursor: pointer;
-	transition: border-color 0.15s, background 0.15s;
 
 	&:hover {
 		border-color: var(--ember-400);
 	}
 
-	&:focus-visible {
-		outline: none;
-		box-shadow: var(--focus);
-	}
-
 	&__icon {
 		flex: none;
+		width: 20px;
+		height: 20px;
 		color: var(--ember-300);
 	}
 
@@ -1828,26 +1775,20 @@
 		width: 100%;
 		padding: 10px 6px 8px;
 		border-radius: var(--radius-m);
-		border: 1px solid rgb(225 189 127 / 25%);
-		background: rgb(255 240 210 / 6%);
+		border: 1px solid rgb(225 189 127 / 30%);
+		background-color: rgb(255 240 210 / 6%);
+		@include relief;
 		color: var(--parchment-100);
 		cursor: pointer;
-		transition: border-color 0.15s, background 0.15s, translate 0.15s;
 
 		&:hover {
 			border-color: var(--ember-400);
-			translate: 0 -2px;
 		}
 
 		&.is-selected {
 			border-color: var(--ember-300);
-			background: rgb(246 194 127 / 16%);
-			box-shadow: 0 0 14px rgb(246 194 127 / 25%);
-		}
-
-		&:focus-visible {
-			outline: none;
-			box-shadow: var(--focus);
+			background-color: rgb(246 194 127 / 16%);
+			box-shadow: $relief, $relief-glow;
 		}
 	}
 
@@ -4905,27 +4846,20 @@ $dice-colors: (
 		display: inline-flex;
 		align-items: center;
 		gap: 8px;
-		min-height: 48px;
-		padding: 8px 16px;
-		border-radius: var(--radius-m);
-		border: 1px solid rgb(205 184 139 / 30%);
+		min-height: 50px;
+		padding: 10px 22px 10px 18px;
+		border-radius: 999px;
+		border: 1px solid rgb(205 184 139 / 40%);
 		@include glass;
-		box-shadow: 0 6px 18px rgb(0 0 0 / 30%);
+		@include relief;
 		color: var(--parchment-100);
 		font-family: var(--font-title);
 		font-size: 0.95rem;
 		cursor: pointer;
-		transition: border-color 0.15s, transform 0.12s;
 
 		&:hover,
 		&.is-open {
 			border-color: var(--ember-400);
-			transform: translateY(-1px);
-		}
-
-		&:focus-visible {
-			outline: none;
-			box-shadow: var(--focus);
 		}
 	}
 
@@ -4972,19 +4906,15 @@ $dice-colors: (
 		width: 100%;
 		padding: 10px 12px;
 		border-radius: var(--radius-s);
-		border: 1px solid transparent;
-		background: rgb(255 255 255 / 4%);
+		border: 1px solid rgb(205 184 139 / 20%);
+		background-color: rgb(255 255 255 / 4%);
+		@include relief;
 		color: var(--parchment-100);
 		text-align: left;
 		cursor: pointer;
 
 		&:hover {
 			border-color: var(--ember-400);
-		}
-
-		&:focus-visible {
-			outline: none;
-			box-shadow: var(--focus);
 		}
 	}
 
