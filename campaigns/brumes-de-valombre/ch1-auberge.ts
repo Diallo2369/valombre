@@ -1,4 +1,4 @@
-import type { Choice, Scene } from '@/engine/types';
+import type { Scene } from '@/engine/types';
 import { CLUES } from './bible';
 
 /**
@@ -8,24 +8,6 @@ import { CLUES } from './bible';
 
 /** Les scènes de l'auberge proposent aussi les choix de la salle commune : parler à quelqu'un d'autre, sortir… */
 const AUTOUR = 'salle-commune';
-
-/** Examiner une amulette : proposé à l'étal et juste après l'achat. */
-const EXAMINER_AMULETTE: Choice = {
-	label: 'Examiner une amulette de près',
-	if: [{ notFlag: 'amulette-fausse' }],
-	check: {
-		stat: 'esprit',
-		difficulty: 'moyen',
-		success: {
-			to: 'gaspard-fausse',
-			effects: [{ setFlag: 'amulette-fausse' }, { quest: 'q-gaspard', status: 'active' }],
-		},
-		failure: {
-			to: 'gaspard',
-			text: 'Ça a l’air d’une vraie amulette… enfin, vous croyez.',
-		},
-	},
-};
 
 export const CH1_AUBERGE: Scene[] = [
 	/* ---------------------------------------------------------------- */
@@ -69,6 +51,13 @@ export const CH1_AUBERGE: Scene[] = [
 				},
 			},
 		],
+		talents: {
+			rodeur: {
+				to: 'auberge-porte',
+				text: 'Œil de lynx : là, au ras du sol, deux petits yeux bleus et ronds ! Ils clignent… et disparaissent avec un minuscule ricanement.',
+				effects: [{ setFlag: 'vu-brumelin' }, { setFlag: 'yeux-route' }],
+			},
+		},
 	},
 
 	/* ---------------------------------------------------------------- */
@@ -120,14 +109,24 @@ export const CH1_AUBERGE: Scene[] = [
 				text: 'Les yeux clignent… et un minuscule « pff ! » répond, comme un rire étouffé. Puis plus rien. Vous entrez, un sourire aux lèvres.',
 				effects: [{ setFlag: 'brumelin-salue' }],
 			},
-			{
-				label: 'Lancer un bout de pain vers la brume',
-				to: 'salle-arrivee',
-				text: 'Le pain disparaît dans la brume. On entend croquer, puis un tout petit « merci ! » avec une voix de bouilloire. Berthe vous tire à l’intérieur par la manche.',
-				effects: [{ setFlag: 'pain-brumelin' }],
-			},
 			{ label: 'Entrer vite, sans se retourner cette fois', to: 'salle-arrivee' },
 		],
+		// Rien n'est proposé : il faut penser au bout de pain du sac, ou au talent du Cœur-sauvage.
+		uses: {
+			pain: {
+				to: 'salle-arrivee',
+				consume: true,
+				text: 'Vous lancez le bout de pain vers la brume. On entend croquer, puis un tout petit « merci ! » avec une voix de bouilloire. Berthe vous tire à l’intérieur par la manche.',
+				effects: [{ setFlag: 'pain-brumelin' }],
+			},
+		},
+		talents: {
+			danseur: {
+				to: 'salle-arrivee',
+				text: 'Instinct sauvage : vous poussez un petit sifflement doux, comme pour appeler un animal. Les yeux bleus clignent, et un minuscule « pff ! » vous répond, tout content. Berthe vous tire à l’intérieur par la manche.',
+				effects: [{ setFlag: 'brumelin-salue' }],
+			},
+		},
 	},
 
 	/* ---------------------------------------------------------------- */
@@ -202,6 +201,7 @@ export const CH1_AUBERGE: Scene[] = [
 			{ label: 'Regarder l’étal du colporteur', to: 'gaspard', if: [{ notFlag: 'gaspard-parti' }] },
 			{ label: 'Saluer le soldat grisonnant', to: 'brac' },
 			{ label: 'Aller voir Aubin, effondré près de la porte barricadée', to: 'aubin' },
+			{ label: 'Lire le tableau des missions, près du comptoir', to: 'tableau' },
 			{ label: 'Pousser la porte de la cuisine', to: 'cuisine' },
 			{ label: 'Sortir dans la cour de l’auberge', to: 'cour' },
 			{ label: 'Aller sur la place du village', to: 'place' },
@@ -292,20 +292,35 @@ export const CH1_AUBERGE: Scene[] = [
 			{ who: 'ossian', text: 'Des pas jeunes… et un peu mouillés. Asseyez-vous, voyageurs. Mes yeux ne voient plus rien, mais mes oreilles voient tout.', if: [{ notVisited: 'ossian-legende' }] },
 			{ who: 'ossian', text: 'Ah, vous revoilà. Que puis-je pour vous ?', if: [{ visited: 'ossian-legende' }] },
 			{ who: 'ossian', text: 'Vous sentez la brume… Vous avez dormi dedans, n’est-ce pas ? Et rêvé d’une dame qui chante, et d’un temple blanc ? Ce temple existe. C’est le Sanctuaire de l’Aube.', if: [{ flag: 'reve-dame' }, { notVisited: 'ossian-legende' }] },
+			// Des indices pour penser au sac, sans jamais proposer l'objet tout prêt.
+			{ who: 'ossian', text: 'Tiens… ça sent le cuir huilé et l’eau de puits. Qu’avez-vous donc rapporté dans ce sac ?', if: [{ item: 'fragment-carte' }] },
+			{ who: 'ossian', text: 'Et j’entends tinter une pièce bien ancienne dans votre bourse. Le son d’autrefois… Me la laisseriez-vous toucher ?', if: [{ item: 'piece-ancienne' }, { notVisited: 'ossian-piece' }] },
 		],
 		choices: [
 			{ label: '« Racontez-nous la légende de la Grise. »', to: 'ossian-legende' },
-			{
-				label: 'Lui montrer le fragment de carte du puits',
-				to: 'ossian-carte',
-				if: [{ item: 'fragment-carte' }],
-			},
-			{
-				label: 'Lui faire toucher la pièce à la lanterne',
-				to: 'ossian-piece',
-				if: [{ item: 'piece-ancienne' }, { notVisited: 'ossian-piece' }],
-			},
+			{ label: '« Lisette a dessiné une dame grise qui pleure. Vous lui avez parlé d’elle ? »', to: 'ossian-dessin', if: [{ clue: 'dessin-lisette' }, { notVisited: 'ossian-dessin' }] },
 		],
+		uses: {
+			'fragment-carte': { to: 'ossian-carte' },
+			'piece-ancienne': { to: 'ossian-piece' },
+		},
+		next: AUTOUR,
+	},
+	{
+		id: 'ossian-dessin',
+		place: 'salle-commune',
+		title: 'Le dessin de Lisette',
+		chapter: 1,
+		zone: 'auberge',
+		media: { image: 'img-salle-commune', music: 'mus-mystere', ambience: 'amb-taverne' },
+		note: 'Indice qui ouvre une conversation : le dessin trouvé en fouillant la chambre de Lisette.',
+		lines: [
+			{ who: 'narrateur', text: 'Vous glissez le dessin entre les vieilles mains d’Ossian. Il ne peut pas le voir, mais il sourit en sentant les traits de craie sous ses doigts.' },
+			{ who: 'ossian', text: 'Elle venait souvent m’écouter, la petite. Il y a trois jours, je lui ai raconté la Dame Grise, qui s’endort quand sa lumière s’éteint.' },
+			{ who: 'ossian', text: 'Elle m’a demandé : « Et si quelqu’un lui apportait de la lumière, elle ne serait plus triste ? » Ah… Si un feu-follet est venu la chercher, elle l’a suivi de bon cœur. Pour consoler la Dame.' },
+		],
+		onEnter: [{ setFlag: 'indice-legende' }, { xp: 1 }],
+		choices: [{ label: '« Racontez-nous la légende de la Grise. »', to: 'ossian-legende' }],
 		next: AUTOUR,
 	},
 	{
@@ -321,7 +336,7 @@ export const CH1_AUBERGE: Scene[] = [
 			{ who: 'ossian', text: 'Et la gardienne du sanctuaire, la Dame Grise, veillait sur ce Cœur. On dit qu’elle s’endort quand la lumière s’éteint… et que ses feux-follets bleus vont chercher des enfants pour lui tenir compagnie dans son rêve.' },
 			{ who: 'ossian', text: 'Si la Grise monte, c’est que quelqu’un a touché au Cœur. Et si la petite Lisette a disparu… cherchez du côté du sanctuaire. Au-delà du gué du Héron.' },
 		],
-		onEnter: [{ setFlag: 'indice-legende' }, { quest: 'q-coeur', status: 'active' }],
+		onEnter: [{ setFlag: 'indice-legende' }, { clue: 'legende' }, { quest: 'q-coeur', status: 'active' }],
 		choices: [
 			{ label: '« Comment trouver ce sanctuaire ? »', to: 'ossian-chemin' },
 		],
@@ -359,13 +374,14 @@ export const CH1_AUBERGE: Scene[] = [
 		lines: [
 			{ who: 'ossian', text: 'Ma carte ! Je reconnais le cuir sous mes doigts… Donnez-moi une plume.' },
 			{ who: 'narrateur', text: 'Les yeux fermés, le vieil homme trace des lignes fines au bord du fragment, sans jamais hésiter. Un sentier apparaît, qui contourne le ravin et mène tout droit au gué.' },
-			{ who: 'ossian', text: 'Voilà. Ce sentier-là, personne ne le connaît. Il vous fera gagner une bonne heure.' },
+			{ who: 'ossian', text: 'Voilà. Ce sentier-là, personne ne le connaît. Il vous fera gagner une bonne heure. Et prenez ces trois pièces : c’est ce que j’avais promis sur le tableau de Berthe.' },
 			{ who: 'ossian', text: 'Et cette berceuse, dans le puits… vous l’avez entendue, vous aussi ? C’est la Dame Grise qui chante en dormant. L’eau du puits vient du Bois-Noir, elle ramène sa voix jusqu’ici.', if: [{ visited: 'place' }] },
 			{ who: 'ossian', text: 'Et allez écouter le vieux puits, sur la place : on y entend une berceuse. C’est la Dame Grise qui chante en dormant. L’eau du puits vient du Bois-Noir, elle ramène sa voix jusqu’ici.', if: [{ notVisited: 'place' }] },
 			{ who: 'ossian', text: 'Méfiez-vous : sa chanson endort tous ceux qui l’écoutent. Dame Corvine, l’herboriste de la lisière, connaît des herbes qui tiennent éveillé. Allez la voir avant de partir.' },
 			{ who: 'ossian', text: 'Un temple blanc et un loup de cendre, dites-vous ? Alors c’est bien le Sanctuaire de l’Aube. Et si la petite dort, c’est qu’on peut encore la réveiller.', if: [{ flag: 'vision-sanctuaire' }] },
 		],
-		onEnter: [{ removeItem: 'fragment-carte' }, { addItem: 'carte-ossian' }],
+		// La mission du tableau : Ossian paie qui lui rapporte sa carte.
+		onEnter: [{ removeItem: 'fragment-carte' }, { addItem: 'carte-ossian' }, { gold: 3 }],
 		next: AUTOUR,
 	},
 	{
@@ -394,16 +410,40 @@ export const CH1_AUBERGE: Scene[] = [
 			{ who: 'gaspard', text: 'Approchez, approchez, jeunes gens ! Gaspard Belle-Langue, pour vous servir ! Peignes en os, rubans de soie, et surtout… mes célèbres amulettes anti-brume ! Cinq pièces seulement !' },
 			{ who: 'gaspard', text: 'Ah, vous encore… Vous ne voulez toujours pas d’amulette ?', if: [{ flag: 'gaspard-mefiant' }, { notFlag: 'coeur-force' }] },
 			{ who: 'gaspard', text: 'Vous… Mon coffret a été ouvert, je le sais ! Si c’est vous qui avez la pierre… gardez-la. Elle me donne des cauchemars. Une dame grise qui pleure, toutes les nuits.', if: [{ flag: 'coeur-force' }, { notFlag: 'gaspard-avoue' }] },
+			// L'échoppe : la pierre dorée n'est à vendre qu'une fois qu'on sait qu'elle existe. Chère : il faudra des missions.
+			{ who: 'gaspard', text: 'Et pour les vrais connaisseurs… une pierre dorée, très rare, tiède comme une main. Quinze pièces. Pas une de moins.', if: [{ flag: 'indice-gaspard' }, { notItem: 'coeur-aube' }, { notFlag: 'gaspard-avoue' }] },
+			{ who: 'gaspard', text: 'Une affaire, mes amis, une affaire ! …Et entre nous, je dormirai mieux sans elle.', if: [{ item: 'coeur-aube' }, { notFlag: 'coeur-force' }, { notFlag: 'gaspard-avoue' }] },
 		],
+		shop: {
+			items: [
+				{ id: 'amulette', price: 5, if: [{ notItem: 'amulette' }] },
+				{ id: 'potion', price: 4 },
+				{ id: 'coeur-aube', price: 15, if: [{ flag: 'indice-gaspard' }, { notItem: 'coeur-aube' }, { notFlag: 'gaspard-avoue' }, { notFlag: 'coeur-force' }] },
+			],
+		},
 		choices: [
 			{
-				label: 'Acheter une amulette avec la bourse du groupe (5 pièces)',
-				to: 'gaspard-achat',
-				once: true,
-				if: [{ gold: 5 }, { notItem: 'amulette' }],
-				effects: [{ gold: -5 }, { addItem: 'amulette' }],
+				label: 'Examiner une amulette de près',
+				if: [{ notFlag: 'amulette-fausse' }],
+				check: {
+					stat: 'esprit',
+					difficulty: 'moyen',
+					success: {
+						to: 'gaspard-fausse',
+						effects: [{ setFlag: 'amulette-fausse' }, { quest: 'q-gaspard', status: 'active' }],
+					},
+					failure: {
+						to: 'gaspard',
+						text: 'Ça a l’air d’une vraie amulette… enfin, vous croyez.',
+					},
+				},
 			},
-			EXAMINER_AMULETTE,
+			{
+				label: '« Le sergent Brac aimerait vous dire deux mots… »',
+				if: [{ flag: 'brac-menace' }, { notFlag: 'gaspard-avoue' }, { notItem: 'coeur-aube' }],
+				to: 'gaspard-avoue',
+				text: 'Gaspard jette un coup d’œil vers le coin du sergent. Brac lève lentement les yeux de sa soupe… et fronce un sourcil. Gaspard devient tout pâle.',
+			},
 			{
 				label: '« Vous êtes arrivé quand, à Combeloup ? »',
 				if: [{ notFlag: 'indice-gaspard' }],
@@ -428,21 +468,6 @@ export const CH1_AUBERGE: Scene[] = [
 				},
 			},
 		],
-		next: AUTOUR,
-	},
-	{
-		id: 'gaspard-achat',
-		place: 'salle-commune',
-		title: 'Une amulette anti-brume',
-		chapter: 1,
-		zone: 'auberge',
-		media: { image: 'img-salle-commune', music: 'mus-auberge', ambience: 'amb-taverne', sfx: ['sfx-objet'] },
-		lines: [
-			{ who: 'gaspard', text: 'Excellent choix ! Portez-la autour du cou, et la Grise n’osera plus vous approcher. Garanti sur facture ! Enfin… sans facture.' },
-			{ who: 'narrateur', text: 'Vous comptez cinq pièces dans la bourse du groupe. Gaspard vous passe l’amulette : un pendentif doré au bout d’une ficelle. Elle rejoint votre sac, avec le reste de vos affaires.' },
-			{ who: 'narrateur', text: 'Elle est drôlement légère, pour une amulette magique. Et Gaspard a rangé l’argent bien vite…' },
-		],
-		choices: [EXAMINER_AMULETTE, { label: '« On va la montrer au sergent Brac. »', to: 'brac' }],
 		next: AUTOUR,
 	},
 	{
@@ -473,6 +498,7 @@ export const CH1_AUBERGE: Scene[] = [
 			{ who: 'gaspard', text: '…euh. Comme un rien du tout. Je n’ai rien trouvé. Je n’ai rien dit. Il fait chaud ici, non ?' },
 			{ who: 'narrateur', text: 'Sept jours. Exactement le jour où la Grise a commencé à monter…' },
 		],
+		onEnter: [{ clue: 'pierre-gaspard' }],
 		next: AUTOUR,
 	},
 	{
@@ -492,6 +518,7 @@ export const CH1_AUBERGE: Scene[] = [
 			{ addItem: 'coeur-aube' },
 			{ setFlag: 'gaspard-avoue' },
 			{ setFlag: 'indice-gaspard' },
+			{ clue: 'pierre-gaspard' },
 			{ quest: 'q-gaspard', status: 'done' },
 		],
 		next: AUTOUR,
@@ -531,6 +558,12 @@ export const CH1_AUBERGE: Scene[] = [
 		choices: [
 			{ label: '« Vous avez une idée de ce qui est arrivé à Lisette ? »', to: 'brac-lisette' },
 			{ label: 'Lui parler de la berceuse du puits', to: 'brac-berceuse', if: [{ visited: 'puits' }, { notVisited: 'brac-berceuse' }] },
+			{ label: '« Gaspard cache un coffret qui brille, sous la bâche de sa roulotte. »', to: 'brac-gaspard', if: [{ clue: 'coffret' }, { notFlag: 'brac-menace' }, { notFlag: 'gaspard-avoue' }] },
+			{
+				label: '« Gaspard a ramassé une pierre sur un autel, dans le Bois-Noir. »',
+				to: 'brac-gaspard',
+				if: [{ clue: 'pierre-gaspard' }, { notClue: 'coffret' }, { notFlag: 'brac-menace' }, { notFlag: 'gaspard-avoue' }],
+			},
 		],
 		next: AUTOUR,
 	},
@@ -567,6 +600,22 @@ export const CH1_AUBERGE: Scene[] = [
 	},
 
 	{
+		id: 'brac-gaspard',
+		place: 'salle-commune',
+		title: 'Le sergent fronce les sourcils',
+		chapter: 1,
+		zone: 'auberge',
+		media: { image: 'img-salle-commune', music: 'mus-tension', ambience: 'amb-taverne' },
+		note: 'Indice qui ouvre une conversation : ce qu’on sait de Gaspard (roulotte ou bavardage) donne un moyen de le faire avouer sans dé.',
+		lines: [
+			{ who: 'brac', text: 'Une pierre qui brille, prise dans les ruines du Bois-Noir… Le jour où la Grise a commencé à monter.' },
+			{ who: 'brac', text: 'Un caillou peint, ce n’était pas un crime. Mais voler dans un sanctuaire, si. Allez dire à ce beau parleur que le sergent Brac aimerait lui dire deux mots. Vous verrez sa tête.' },
+		],
+		onEnter: [{ setFlag: 'brac-menace' }],
+		choices: [{ label: 'Retourner voir Gaspard', to: 'gaspard' }],
+		next: AUTOUR,
+	},
+	{
 		id: 'aubin',
 		place: 'salle-commune',
 		title: 'Aubin le meunier',
@@ -577,9 +626,8 @@ export const CH1_AUBERGE: Scene[] = [
 			{ who: 'narrateur', text: 'Aubin est assis par terre, le dos contre la porte barricadée, sa torche éteinte entre les mains. Il sursaute quand vous approchez.', if: [{ firstVisit: true }] },
 			{ who: 'aubin', text: 'Vous allez la chercher ? Merci… merci. Lisette a des nattes brunes et une écharpe rouge, elle ne la quitte jamais.' },
 			{ who: 'aubin', text: 'Ces derniers jours, elle parlait de lumières bleues dans la forêt. Je croyais que c’étaient des histoires…' },
-			{ who: 'aubin', text: 'Prenez ma corde. Elle vient du moulin, elle est solide. Moi, je ne peux même pas sortir la chercher… Avec la Grise, on ne sait jamais où on va devoir grimper.', if: [{ firstVisit: true }] },
+			{ who: 'aubin', text: 'Allez voir sa chambre, sous le toit du moulin. Je n’ai touché à rien. Mais la bougie s’est éteinte, et il y fait noir comme dans un four… Prenez de quoi vous éclairer.', if: [{ firstVisit: true }] },
 		],
-		onEnter: [{ addItem: 'corde', if: [{ firstVisit: true }] }],
 		choices: [
 			{
 				label: 'Le réconforter',
@@ -660,7 +708,17 @@ export const CH1_AUBERGE: Scene[] = [
 			{ who: 'narrateur', text: 'Ces deux grands yeux bleus… Ce sont ceux qui vous regardaient dans la brume, au bord de la route !', if: [{ flag: 'vu-brumelin' }] },
 			{ who: 'pff', text: 'Grand gentil a fait coucou à Pff ! Pff se souvient !', if: [{ flag: 'brumelin-salue' }] },
 			{ who: 'pff', text: 'Pain ! Vous êtes pain ! Pain était bon. Pff a encore faim…', if: [{ flag: 'pain-brumelin' }] },
+			{ who: 'narrateur', text: 'Ces petites pattes rondes, sur le rebord du tonneau… les mêmes que sur la fenêtre de Lisette !', if: [{ flag: 'traces-brumelin' }] },
+			{ who: 'narrateur', text: 'Son petit ventre gargouille. Il renifle vers votre sac, les yeux tout ronds.', if: [{ notFlag: 'pain-brumelin' }] },
 		],
+		// Pff a faim : le pain ou la saucisse du sac, ou le talent du Cœur-sauvage, en font un ami sans dé.
+		uses: {
+			pain: { to: 'pff-ami', consume: true, text: 'Pff attrape le pain à deux mains et le grignote en fermant les yeux de bonheur. Puis il sort du tonneau.' },
+			saucisse: { to: 'pff-ami', consume: true, text: 'Pff engloutit la saucisse d’un coup. Elle était plus grosse que lui !' },
+		},
+		talents: {
+			danseur: { to: 'pff-ami', text: 'Instinct sauvage : vous vous accroupissez, lentement, et vous lui parlez comme à un petit animal blessé. Pff arrête de trembler et pose sa minuscule main sur la vôtre.' },
+		},
 		choices: [
 			{
 				label: 'Lui parler doucement',
@@ -670,12 +728,6 @@ export const CH1_AUBERGE: Scene[] = [
 					success: { to: 'pff-ami' },
 					failure: { to: 'pff-fuit', text: 'Vous tendez la main un peu trop vite. Pff prend peur !' },
 				},
-			},
-			{
-				label: 'Lui offrir la saucisse de Berthe',
-				to: 'pff-ami',
-				if: [{ item: 'saucisse' }],
-				text: 'Pff engloutit la saucisse d’un coup. Elle était plus grosse que lui !', effects: [{ removeItem: 'saucisse' }],
 			},
 			{
 				label: 'Lui rappeler le bout de pain de la route',
@@ -724,9 +776,9 @@ export const CH1_AUBERGE: Scene[] = [
 		media: { image: 'img-cave', music: 'mus-auberge', ambience: 'amb-cave' },
 		lines: [
 			{ who: 'narrateur', text: 'La petite créature file par le soupirail en laissant derrière elle un filet de brume. Les rats, eux, reviennent tranquillement grignoter leurs miettes à leur place.' },
-			{ who: 'berthe', text: 'Plus un couinement ! Vous êtes des champions ! Tenez, une potion de ma grand-mère, ça peut toujours servir.' },
+			{ who: 'berthe', text: 'Plus un couinement ! Vous êtes des champions ! Tenez, une potion de ma grand-mère, et les quatre pièces promises sur le tableau.' },
 		],
-		onEnter: [{ addItem: 'potion' }, { setFlag: 'pff-chasse' }],
+		onEnter: [{ addItem: 'potion' }, { setFlag: 'pff-chasse' }, { setFlag: 'cave-finie' }, { gold: 4 }],
 		next: AUTOUR,
 	},
 	{
@@ -738,9 +790,9 @@ export const CH1_AUBERGE: Scene[] = [
 		media: { image: 'img-cave', music: 'mus-auberge', ambience: 'amb-cave' },
 		lines: [
 			{ who: 'narrateur', text: 'Pff bondit hors du tonneau et disparaît par le soupirail en couinant. Les rats reviennent à leur place, rassurés.' },
-			{ who: 'narrateur', text: 'Dommage : il avait l’air de vouloir dire quelque chose…' },
+			{ who: 'narrateur', text: 'Dommage : il avait l’air de vouloir dire quelque chose… Berthe, elle, est ravie : une potion et quatre pièces pour la peine.' },
 		],
-		onEnter: [{ quest: 'q-cave', status: 'done' }, { addItem: 'potion' }],
+		onEnter: [{ quest: 'q-cave', status: 'done' }, { addItem: 'potion' }, { setFlag: 'cave-finie' }, { gold: 4 }],
 		next: AUTOUR,
 	},
 	{
@@ -756,9 +808,75 @@ export const CH1_AUBERGE: Scene[] = [
 			{ who: 'pff', text: 'Grande Dame Grise triste. Très triste. Quelqu’un a volé sa pierre qui brille. Alors elle dort, et la Grise déborde partout, et Pff tombe dans tonneau.' },
 			{ who: 'pff', text: 'Pff connaît chemin secret sous les racines ! Pff vient avec vous ? Oui ? Oui !' },
 			{ who: 'pff', text: 'Sur la route, c’était Pff ! Pff vous a suivis jusqu’ici. Pff a eu peur de la grosse dame à la porte, alors Pff est passé par le soupirail.', if: [{ flag: 'vu-brumelin' }] },
-			{ who: 'narrateur', text: 'Sans attendre la réponse, Pff saute dans votre sac et ne laisse dépasser que ses deux oreilles.' },
+			{ who: 'narrateur', text: 'Sans attendre la réponse, Pff saute dans votre sac et ne laisse dépasser que ses deux oreilles. Là-haut, Berthe n’en revient pas : plus un rat ne bouge. Elle vous glisse les quatre pièces promises.' },
 		],
-		onEnter: [{ setFlag: 'pff-ami' }, { setFlag: 'indice-pff' }, { quest: 'q-cave', status: 'done' }],
+		onEnter: [{ setFlag: 'pff-ami' }, { setFlag: 'indice-pff' }, { clue: 'pff' }, { quest: 'q-cave', status: 'done' }, { setFlag: 'cave-finie' }, { gold: 4 }],
+		next: AUTOUR,
+	},
+
+	/* ---------------------------------------------------------------- */
+	{
+		id: 'tableau',
+		place: 'salle-commune',
+		title: 'Le tableau des missions',
+		chapter: 1,
+		zone: 'auberge',
+		media: { image: 'img-salle-commune', music: 'mus-auberge', ambience: 'amb-taverne' },
+		note: 'Quêtes secondaires payées. Le poulailler et la vaisselle reviennent toujours : on peut toujours regagner de l’argent (la pierre de Gaspard coûte cher).',
+		lines: [
+			{ who: 'berthe', text: 'Le tableau des missions ! Avec la Grise, les gens n’osent plus rien faire eux-mêmes, alors ils épinglent leurs soucis là, avec ce qu’ils paient. Servez-vous.', if: [{ firstVisit: true }] },
+			{ who: 'narrateur', text: 'De nouveaux papiers ont été épinglés. Berthe en a même souligné un deux fois.', if: [{ firstVisit: false }] },
+		],
+		board: { title: 'Le tableau des missions' },
+		choices: [
+			{
+				label: '🐀 « Quelque chose fait peur aux rats de ma cave. Qui ira voir ? » — Berthe',
+				reward: 4,
+				to: 'cuisine',
+				if: [{ notFlag: 'cave-finie' }],
+				text: 'Vous décrochez le papier. Berthe pousse la porte de la cuisine pour vous : « Par la trappe, au fond. Moi, je n’y descends plus ! »',
+			},
+			{
+				label: '🐈‍⬛ « Perdu : chat noir aux yeux d’or, répond (rarement) au nom de Minuit. » — Corvine, la hutte de la lisière',
+				reward: 4,
+				to: 'hutte',
+				if: [{ notFlag: 'minuit-rendu' }, { notItem: 'minuit' }],
+				text: 'Vous décrochez le papier, qui sent l’ortie et la menthe, et partez vers la lisière.',
+			},
+			{
+				label: '🗺️ « Récompense à qui me rapportera ma vieille carte, tombée au fond du puits. » — Ossian',
+				reward: 3,
+				to: 'puits',
+				if: [{ notFlag: 'puits-fini' }],
+				text: 'Vous décrochez le papier, écrit d’une main tremblante, et descendez jusqu’au vieux puits de la place.',
+			},
+			{
+				label: '🐔 « Des brumelins volent mes œufs toutes les nuits ! Chassez-les ! » — Berthe',
+				reward: 5,
+				to: 'poulailler',
+			},
+			{
+				label: '🍽️ « Cherche des bras : vaisselle et épluchures. Soupe offerte. » — Berthe',
+				reward: 2,
+				to: 'vaisselle',
+			},
+		],
+		next: AUTOUR,
+	},
+	{
+		id: 'vaisselle',
+		place: 'cuisine',
+		title: 'Un coup de main en cuisine',
+		chapter: 1,
+		zone: 'auberge',
+		media: { image: 'img-cuisine', music: 'mus-auberge', ambience: 'amb-cuisine' },
+		note: 'Mission sans risque, toujours possible : de quoi ne jamais rester bloqué par l’argent.',
+		lines: [
+			{ who: 'berthe', text: 'Ah, des bras ! La vaisselle, là, et les poireaux à éplucher. Deux pièces, et la soupe en plus.' },
+			{ who: 'narrateur', text: 'Une montagne d’assiettes plus tard, vous avez les doigts tout fripés… mais deux pièces de plus dans la bourse, et le ventre plein.' },
+		],
+		onEnter: [{ gold: 2 }, { heal: 1 }],
+		choices: [{ label: 'Relire le tableau des missions', to: 'tableau' }],
 		next: AUTOUR,
 	},
 

@@ -1,5 +1,5 @@
 import type { Campaign, Scene } from '@/engine/types';
-import { CHAPTERS, ITEMS, NPCS, PLACES, QUESTS, TRANSITIONS, ZONES } from './bible';
+import { CHAPTERS, ITEMS, JOURNAL_CLUES, NPCS, PLACES, QUESTS, START_ITEMS, TRANSITIONS, ZONES } from './bible';
 import { CH1_AUBERGE } from './ch1-auberge';
 import { CH1_DEHORS } from './ch1-dehors';
 import { CH2_CH3 } from './ch2-ch3';
@@ -25,6 +25,8 @@ export const BRUMES_DE_VALOMBRE: Campaign = {
 	cover: 'img-couverture',
 	startScene: 'intro',
 	startGold: 10,
+	startItems: START_ITEMS,
+	clues: JOURNAL_CLUES,
 	chapters: CHAPTERS,
 	zones: ZONES,
 	transitions: TRANSITIONS,

@@ -90,6 +90,10 @@ export const CH2_CH3: Scene[] = [
 			},
 			{ label: 'Continuer le chemin', to: 'gue' },
 		],
+		talents: {
+			rodeur: { if: [{ notFlag: 'secret-loup' }], to: 'pierres-secret', text: 'Œil de lynx : sous le lichen, vous repérez les traits les plus fins. Les signes s’assemblent, pierre après pierre…' },
+			mage: { if: [{ notFlag: 'secret-loup' }], to: 'pierres-secret', text: 'Magie : vous posez la main sur la première pierre. Les gravures s’allument d’une lueur dorée, l’une après l’autre, et racontent leur histoire.' },
+		},
 	},
 	{
 		id: 'pierres-secret',
@@ -130,14 +134,12 @@ export const CH2_CH3: Scene[] = [
 					},
 				},
 			},
-			{
-				label: 'Attacher la corde d’Aubin à un arbre et descendre tranquillement',
-				if: [{ item: 'corde' }],
-				to: 'gue',
-				text: 'Bien joué : avec la corde, la descente est un jeu d’enfant.',
-			},
 			{ label: 'Remonter et prendre un autre chemin', to: 'oree' },
 		],
+		uses: { corde: { to: 'gue', text: 'Vous attachez la corde à un tronc et descendez tranquillement, l’un après l’autre. Bien joué : avec une corde, le ravin est un jeu d’enfant.' } },
+		talents: {
+			danseur: { to: 'gue', text: 'Instinct sauvage : vous repérez le chemin des chamois, de racine en racine, et montrez aux autres où poser les pieds. Personne ne glisse.' },
+		},
 	},
 	{
 		id: 'terriers',
@@ -301,12 +303,6 @@ export const CH2_CH3: Scene[] = [
 				},
 			},
 			{
-				label: 'Souffler sur la plume du Héron',
-				if: [{ item: 'plume-heron' }],
-				to: 'clairiere-vent',
-				effects: [{ removeItem: 'plume-heron' }],
-			},
-			{
 				label: 'Laisser Pff parler à ses cousins',
 				if: [{ flag: 'pff-ami' }],
 				check: {
@@ -317,6 +313,10 @@ export const CH2_CH3: Scene[] = [
 				},
 			},
 		],
+		uses: { 'plume-heron': { to: 'clairiere-vent', consume: true } },
+		talents: {
+			danseur: { to: 'clairiere-amis', text: 'Instinct sauvage : vous vous mettez à quatre pattes et sifflez comme une bouilloire. Les brumelins s’arrêtent net… puis éclatent de rire : vous parlez leur langue !' },
+		},
 	},
 	{
 		id: 'clairiere-vide',
@@ -343,12 +343,6 @@ export const CH2_CH3: Scene[] = [
 				},
 			},
 			{
-				label: 'Souffler sur la plume du Héron',
-				if: [{ item: 'plume-heron' }],
-				to: 'clairiere-vent',
-				effects: [{ removeItem: 'plume-heron' }],
-			},
-			{
 				label: 'Laisser Pff parler à ses cousins',
 				if: [{ flag: 'pff-ami' }],
 				check: {
@@ -359,6 +353,10 @@ export const CH2_CH3: Scene[] = [
 				},
 			},
 		],
+		uses: { 'plume-heron': { to: 'clairiere-vent', consume: true } },
+		talents: {
+			danseur: { to: 'clairiere-amis', text: 'Instinct sauvage : vous vous mettez à quatre pattes et sifflez comme une bouilloire. Les brumelins s’arrêtent net… puis éclatent de rire : vous parlez leur langue !' },
+		},
 	},
 	{
 		id: 'combat-clairiere',
@@ -483,18 +481,6 @@ export const CH2_CH3: Scene[] = [
 		],
 		choices: [
 			{
-				label: 'Lui lancer la saucisse fumée de Berthe',
-				if: [{ item: 'saucisse' }],
-				to: 'loup-apaise',
-				effects: [{ removeItem: 'saucisse' }, { setFlag: 'loup-saucisse' }],
-			},
-			{
-				label: 'Brandir le Cœur de l’Aube vers lui',
-				if: [{ item: 'coeur-aube' }, { flag: 'secret-loup' }],
-				to: 'loup-apaise',
-				effects: [{ setFlag: 'loup-lumiere' }],
-			},
-			{
 				label: 'Lui parler doucement, du feu de cheminée, de la maison',
 				if: [{ flag: 'conseil-loup' }],
 				check: {
@@ -516,6 +502,14 @@ export const CH2_CH3: Scene[] = [
 			},
 			{ label: 'Dégainer les armes !', to: 'combat-loup' },
 		],
+		// Ce qui sent bon la maison (la saucisse), la lumière de l'Aube (si l'on sait lire les pierres), ou parler aux bêtes.
+		uses: {
+			saucisse: { to: 'loup-apaise', consume: true, effects: [{ setFlag: 'loup-saucisse' }] },
+			'coeur-aube': { if: [{ flag: 'secret-loup' }], to: 'loup-apaise', effects: [{ setFlag: 'loup-lumiere' }] },
+		},
+		talents: {
+			danseur: { to: 'loup-apaise', effects: [{ setFlag: 'loup-bete' }] },
+		},
 	},
 	{
 		id: 'combat-loup',
@@ -553,6 +547,7 @@ export const CH2_CH3: Scene[] = [
 		lines: [
 			{ who: 'narrateur', text: 'Le loup attrape la saucisse au vol, la renifle… et la mange d’un coup, en fermant les yeux comme un gros chien heureux.', if: [{ flag: 'loup-saucisse' }] },
 			{ who: 'narrateur', text: 'La lumière dorée du Cœur se reflète dans les yeux du loup. Ils deviennent dorés, eux aussi. Lentement, il baisse la tête jusqu’au sol.', if: [{ flag: 'loup-lumiere' }] },
+			{ who: 'narrateur', text: 'Vous avancez à pas lents, sans le regarder dans les yeux, et vous lui tendez le dos de la main, comme à un grand chien. Le loup renifle… et pousse un long soupir de fumée.', if: [{ flag: 'loup-bete' }] },
 			{ who: 'narrateur', text: 'Le Loup de Cendre se couche sur les marches, la tête sur les pattes. Ses braises ronronnent. Il vous laisse passer.' },
 		],
 		onEnter: [{ setFlag: 'loup-ami' }, { xp: 3 }],
@@ -613,7 +608,12 @@ export const CH2_CH3: Scene[] = [
 			{ who: 'narrateur', text: 'Une berceuse résonne sous les voûtes, la même que dans le puits. Vos paupières deviennent lourdes, si lourdes…' },
 		],
 		choices: [
-			{ label: 'Respirer les herbes de veille de Corvine', if: [{ item: 'herbes-veille' }], to: 'autel', text: 'Menthe et ortie : vous voilà parfaitement réveillés !' },
+			{
+				label: 'Fredonner la berceuse avec elle, sans s’y laisser prendre',
+				if: [{ clue: 'berceuse' }],
+				to: 'autel',
+				text: '« Dors, petite… je ne serai plus seule… » Vous chantez avec elle, tout doucement. La voix sous les voûtes hésite… puis s’adoucit. Elle ne vous endort plus : elle vous écoute.',
+			},
 			{
 				label: 'Résister au sommeil de toutes ses forces',
 				check: {
@@ -641,6 +641,10 @@ export const CH2_CH3: Scene[] = [
 				},
 			},
 		],
+		uses: { 'herbes-veille': { to: 'autel', text: 'Vous froissez les herbes de Corvine sous votre nez. Menthe et ortie : vous voilà parfaitement réveillés !' } },
+		talents: {
+			barde: { to: 'autel', text: 'Oreille fine : au milieu de la berceuse, vous entendez une note qui tremble, une note triste. Vous chantez la note juste par-dessus. Le charme se brise, et tout le monde se réveille d’un coup.' },
+		},
 	},
 	{
 		id: 'autel',
@@ -655,11 +659,19 @@ export const CH2_CH3: Scene[] = [
 			{ who: 'dame-grise', text: 'Tu portes la pièce des pèlerins… Alors vous venez en amis. Cela faisait si longtemps.', if: [{ item: 'piece-ancienne' }] },
 			{ who: 'dame-grise', text: 'Je vous connais… Vous étiez penchés sur l’eau du puits, et vous m’avez entendue chanter. Vous êtes venus jusqu’ici pour elle.', if: [{ flag: 'vision-sanctuaire' }] },
 			{ who: 'dame-grise', text: 'Vous avez dormi dans ma brume, un soir, au milieu du village. Je vous ai chanté ma chanson… et vous vous êtes réveillés. Les enfants, eux, ne se réveillent pas.', if: [{ flag: 'reve-dame' }, { notFlag: 'vision-sanctuaire' }] },
+			// Le geste final n'est pas proposé : c'est aux joueurs d'y penser. Le Cœur, lui, les met sur la voie.
+			{ who: 'narrateur', text: 'Au fond de votre sac, quelque chose se met à battre plus fort. Toc… toc… toc… Le Cœur de l’Aube a reconnu sa maison.', if: [{ item: 'coeur-aube' }] },
 		],
+		uses: { 'coeur-aube': { to: 'coeur-rendu' } },
 		choices: [
-			{ label: 'Rendre le Cœur de l’Aube à la Dame', if: [{ item: 'coeur-aube' }], to: 'coeur-rendu' },
 			{ label: '« Pourquoi avez-vous emmené Lisette ? »', to: 'dame-pourquoi', once: true },
 			{ label: '« Ses parents l’attendent. Ils sont très tristes. »', to: 'dame-parents', once: true },
+			{
+				label: '« Comment pouvons-nous vous aider ? »',
+				to: 'autel',
+				who: 'dame-grise',
+				text: 'Ma lumière… Je la sens, tout près. Elle bat contre vous, au fond de votre sac. Rendez-la-moi.',
+			},
 		],
 	},
 	{
@@ -674,8 +686,7 @@ export const CH2_CH3: Scene[] = [
 			{ who: 'dame-grise', text: 'Je ne voulais pas la garder. Je voulais juste… ne plus être seule.' },
 		],
 		choices: [
-			{ label: '« On va vous rendre votre lumière. »', to: 'coeur-rendu', if: [{ item: 'coeur-aube' }] },
-			{ label: '« Vous ne serez plus seule : on reviendra vous voir, promis. »', to: 'coeur-rendu', if: [{ item: 'coeur-aube' }], effects: [{ xp: 1 }] },
+			{ label: '« Vous ne serez plus seule : on reviendra vous voir, promis. »', to: 'autel', once: true, who: 'dame-grise', text: 'Revenir… me voir ? Personne n’a dit cela depuis des siècles.', effects: [{ xp: 1 }] },
 		],
 		next: 'autel',
 	},
@@ -691,8 +702,7 @@ export const CH2_CH3: Scene[] = [
 			{ who: 'dame-grise', text: 'Rendez-moi ma lumière, et je vous rendrai la sienne.' },
 		],
 		choices: [
-			{ label: '« On va vous rendre votre lumière. »', to: 'coeur-rendu', if: [{ item: 'coeur-aube' }] },
-			{ label: '« Vous ne serez plus seule : on reviendra vous voir, promis. »', to: 'coeur-rendu', if: [{ item: 'coeur-aube' }], effects: [{ xp: 1 }] },
+			{ label: '« Vous ne serez plus seule : on reviendra vous voir, promis. »', to: 'autel', once: true, who: 'dame-grise', text: 'Revenir… me voir ? Personne n’a dit cela depuis des siècles.', effects: [{ xp: 1 }] },
 		],
 		next: 'autel',
 	},

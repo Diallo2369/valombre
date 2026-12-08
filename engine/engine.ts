@@ -105,6 +105,7 @@ export function evalCond(game: Game, cond: Cond): boolean {
 	if ('min' in cond) return cond.of.filter((f) => hasFlag(state, f)).length >= cond.min;
 	if ('gold' in cond) return state.gold >= cond.gold;
 	if ('hasClass' in cond) return party.some((c) => c.classId === cond.hasClass);
+	if ('notClass' in cond) return !party.some((c) => c.classId === cond.notClass);
 	if ('firstVisit' in cond) return Boolean(state.firstVisit) === cond.firstVisit;
 	if ('met' in cond) return (state.met ?? []).includes(cond.met);
 	if ('notMet' in cond) return !(state.met ?? []).includes(cond.notMet);
@@ -519,6 +520,11 @@ export function tryTalent(campaign: Campaign, game: Game, heroId: string): StepR
 	return performAct(campaign, work, scene, act, key, []);
 }
 
+/** Échoppe : ce qui est à vendre maintenant (certains objets n'apparaissent qu'après un indice). */
+export function shopItems(game: Game, scene: Scene) {
+	return (scene.shop?.items ?? []).filter((o) => evalAll(game, o.if));
+}
+
 /** Fouille : les endroits qu'on peut cliquer maintenant (la pièce éclairée, et leurs conditions remplies). */
 export function searchSpots(game: Game, scene: Scene) {
 	const s = scene.search;
@@ -540,7 +546,7 @@ export function searchSpot(campaign: Campaign, game: Game, spotId: string): Step
 export function buyItem(campaign: Campaign, game: Game, itemId: string): StepResult {
 	const scene = getScene(campaign, game.state.sceneId);
 	const work: Game = { state: clone(game.state), party: clone(game.party) };
-	const offer = scene.shop?.items.find((o) => o.id === itemId);
+	const offer = shopItems(work, scene).find((o) => o.id === itemId);
 	if (!offer) throw new Error('Rien de tel à vendre ici');
 	const name = campaign.items[itemId]?.name ?? itemId;
 	const events: GameEvent[] = [];

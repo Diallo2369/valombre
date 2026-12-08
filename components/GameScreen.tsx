@@ -19,6 +19,7 @@ import {
 	sceneChoices,
 	searchSpot,
 	searchSpots,
+	shopItems,
 	solvePuzzle,
 	tryItem,
 	tryTalent,
@@ -472,6 +473,17 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 		return () => window.removeEventListener('keydown', onKey);
 	});
 
+	/** Objets et talents : sous les choix (et sous un mini-jeu, où un talent peut aider). */
+	const tools = (
+		<SceneTools
+			campaign={campaign}
+			state={state}
+			party={party}
+			onItem={(id) => apply(tryItem(campaign, game, id))}
+			onTalent={(id) => apply(tryTalent(campaign, game, id))}
+		/>
+	);
+
 	const sheetHero = panel && typeof panel === 'object' ? party.find((c) => c.id === panel.sheet) : undefined;
 	const groupOpen = panel === 'groupe' || Boolean(sheetHero);
 	const stageImage = combat && combatDef?.enemy.image ? combatDef.enemy.image : scene.media?.image;
@@ -689,13 +701,14 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 									))}
 								</div>
 							) : null}
+							{tools}
 						</>
 					) : (
 						<>
 						{scene.search ? (
 							<SearchView scene={scene} media={media} spots={searchSpots(game, scene)} onSearch={(id) => apply(searchSpot(campaign, game, id))} />
 						) : null}
-						{scene.shop ? <ShopView campaign={campaign} scene={scene} gold={state.gold} onBuy={(id) => apply(buyItem(campaign, game, id))} /> : null}
+						{scene.shop ? <ShopView campaign={campaign} items={shopItems(game, scene)} gold={state.gold} onBuy={(id) => apply(buyItem(campaign, game, id))} /> : null}
 						<section className={`decide${scene.board ? ' decide--board' : ''}`} aria-labelledby="decide-title">
 							<h2 id="decide-title" className="decide__title">
 								{/* On s'adresse à la table, sans nommer personne : « vous » à plusieurs, « toi » seul. */}
@@ -734,13 +747,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 									</div>
 								) : null,
 							)}
-							<SceneTools
-								campaign={campaign}
-								state={state}
-								party={party}
-								onItem={(id) => apply(tryItem(campaign, game, id))}
-								onTalent={(id) => apply(tryTalent(campaign, game, id))}
-							/>
+							{tools}
 						</section>
 						</>
 					)}

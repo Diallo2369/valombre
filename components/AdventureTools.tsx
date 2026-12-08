@@ -159,14 +159,24 @@ export function SearchView({
 /* Échoppe                                                             */
 /* ------------------------------------------------------------------ */
 
-export function ShopView({ campaign, scene, gold, onBuy }: { campaign: Campaign; scene: Scene; gold: number; onBuy: (itemId: string) => void }) {
+export function ShopView({
+	campaign,
+	items,
+	gold,
+	onBuy,
+}: {
+	campaign: Campaign;
+	items: { id: string; price: number }[];
+	gold: number;
+	onBuy: (itemId: string) => void;
+}) {
 	return (
 		<section className="shop" aria-labelledby="shop-title">
 			<h2 id="shop-title" className="shop__title">
 				À vendre <span className="shop__purse">🪙 {gold} pièce{gold > 1 ? 's' : ''} dans la bourse</span>
 			</h2>
 			<ul className="shop__items">
-				{scene.shop!.items.map(({ id, price }) => {
+				{items.map(({ id, price }) => {
 					const item = campaign.items[id];
 					return (
 						<li key={id} className="shop__item">

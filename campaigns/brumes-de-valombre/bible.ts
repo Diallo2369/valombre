@@ -1,4 +1,4 @@
-import type { Item, Npc, Place, Quest, Zone } from '@/engine/types';
+import type { Campaign, Item, Npc, Place, Quest, Zone } from '@/engine/types';
 
 /**
  * BIBLE DE LA CAMPAGNE « Les Brumes de Valombre »
@@ -20,6 +20,12 @@ import type { Item, Npc, Place, Quest, Zone } from '@/engine/types';
  *     On explore librement auberge, cour, village, lisière. Une « laisse » ramène le groupe
  *     à l'auberge (tempête, loups, cloche de Berthe, sergent Brac) s'il s'éloigne trop.
  *     Il faut 2 indices sur 4 pour pouvoir partir. 4 quêtes secondaires.
+ *     Façon escape game (docs/mecaniques-aventure.md) : le sac de départ (corde, briquet, pain)
+ *     ne sert que si l'on y pense ; chaque classe a son talent hors combat, jamais indispensable ;
+ *     la chambre de Lisette se fouille (dans le noir sans lumière) ; la pierre du puits chante
+ *     une berceuse à reproduire (le barde l'entend au ralenti) ; Gaspard tient échoppe (la pierre
+ *     dorée coûte cher) ; le tableau des missions de l'auberge paie toujours (poulailler, vaisselle).
+ *     Les indices du journal ouvrent des conversations ailleurs (Tilo, Ossian, Brac).
  *   Chapitre 2 (le Bois-Noir) : plusieurs chemins, un gué-énigme, une clairière, le Loup de Cendre.
  *   Chapitre 3 (le Sanctuaire) : rendre le Cœur, réveiller Lisette, retour et fête.
  *   Fin : débloque la campagne 2 « La Lanterne d'Aube ».
@@ -158,11 +164,16 @@ export const ITEMS: Record<string, Item> = {
 		name: 'Potion de soin',
 		description: 'Une fiole de sirop de sureau. Elle sent l’été.',
 		use: { label: 'Boire', heal: 3, target: 'one' },
+		icon: '🧪',
 	},
+	corde: { id: 'corde', name: 'Corde', description: 'Vingt pas de bonne corde de chanvre, enroulée au fond du sac.', icon: '🪢' },
+	briquet: { id: 'briquet', name: 'Briquet', description: 'Un briquet d’amadou et de silex. Une étincelle, et la flamme est là.', icon: '🔥' },
+	pain: { id: 'pain', name: 'Bout de pain', description: 'Un quignon un peu rassis, gardé pour la route. Ça peut toujours faire plaisir à quelqu’un.', icon: '🍞' },
 	saucisse: {
 		id: 'saucisse',
 		name: 'Saucisse fumée de Berthe',
 		description: 'Énorme, odorante, irrésistible. Pour les humains… et peut-être pour d’autres.',
+		icon: '🌭',
 	},
 	lanterne: {
 		id: 'lanterne',
@@ -171,8 +182,7 @@ export const ITEMS: Record<string, Item> = {
 		trophy: true,
 		icon: '🏮',
 	},
-	corde: { id: 'corde', name: 'Corde du moulin', description: 'Vingt pas de corde solide, qui sent la farine.' },
-	minuit: { id: 'minuit', name: 'Minuit (le chat)', description: 'Un chat noir aux yeux d’or. Il ronronne dans le sac.' },
+	minuit: { id: 'minuit', name: 'Minuit (le chat)', description: 'Un chat noir aux yeux d’or. Il ronronne dans le sac.', icon: '🐈‍⬛' },
 	'herbes-veille': {
 		id: 'herbes-veille',
 		name: 'Herbes de veille',
@@ -204,7 +214,8 @@ export const ITEMS: Record<string, Item> = {
 	amulette: {
 		id: 'amulette',
 		name: 'Amulette « anti-brume »',
-		description: 'Achetée 5 pièces à Gaspard, qui jure qu’elle éloigne la Grise. Un pendentif doré au bout d’une ficelle… drôlement léger. À examiner de près ?',
+		description: 'Gaspard jure qu’elle éloigne la Grise. Un pendentif doré au bout d’une ficelle… drôlement léger. À examiner de près ?',
+		icon: '📿',
 	},
 	'plume-heron': {
 		id: 'plume-heron',
@@ -224,6 +235,7 @@ export const ITEMS: Record<string, Item> = {
 		id: 'echarpe-rouge',
 		name: 'Écharpe rouge de Lisette',
 		description: 'Accrochée à une ronce. Elle garde un peu de poussière bleue.',
+		icon: '🧣',
 	},
 };
 
@@ -280,6 +292,23 @@ export const QUESTS: Record<string, Quest> = {
 	},
 };
 
+/** Le sac de départ : rien n'est proposé tout prêt, il faut penser à s'en servir (le puits, la chambre noire, Pff). */
+export const START_ITEMS: Campaign['startItems'] = { corde: 1, briquet: 1, pain: 1 };
+
+/** Les indices notés dans le journal. Certains ouvrent une conversation ailleurs (condition `clue`). */
+export const JOURNAL_CLUES: Campaign['clues'] = {
+	'lumiere-bleue': { title: 'La lumière bleue', text: 'Lisette a suivi une petite lumière bleue, un feu-follet, jusqu’à la lisière du Bois-Noir.' },
+	'lettre-lisette': { title: 'Le mot de Lisette', text: 'Sous son oreiller : « Tilo, ce soir je suis la lumière bleue. Ne dis rien à personne, promis ! » Tilo en sait plus qu’il ne le dit.' },
+	'dessin-lisette': { title: 'Le dessin de Lisette', text: 'Une grande dame grise qui pleure, une lanterne vide, et écrit en gros : « Ossian dit qu’elle est triste. » Ossian lui a raconté quelque chose…' },
+	legende: { title: 'La Lanterne d’Aube', text: 'Au sanctuaire du Bois-Noir, la Dame Grise veillait sur le Cœur de l’Aube. Si la Grise monte, c’est que quelqu’un a touché au Cœur.' },
+	coffret: { title: 'Le coffret de Gaspard', text: 'Sous la bâche de sa roulotte, Gaspard cache un coffret cadenassé d’où sort une lumière dorée, qui bat comme un cœur.' },
+	'pierre-gaspard': { title: 'La pierre de Gaspard', text: 'Il y a sept jours, Gaspard a ramassé une pierre qui brillait sur un autel, dans des ruines du Bois-Noir. Le jour où la Grise a commencé à monter.' },
+	pff: { title: 'Ce que dit Pff', text: 'Quelqu’un a volé la pierre qui brille de la Dame Grise. Pff connaît un chemin secret sous les racines.' },
+	berceuse: { title: 'Les mots de la berceuse', text: '« Dors, petite… je ne serai plus seule… » La Dame Grise chante pour ne pas rester seule.' },
+	vision: { title: 'La vision du puits', text: 'Lisette dort dans un temple blanc, au cœur du Bois-Noir, gardée par un grand loup de cendre.' },
+	'loup-maison': { title: 'Le Loup de Cendre', text: 'Selon Corvine, il garde, il ne hait pas, et il aime ce qui sent bon la maison et le foyer.' },
+};
+
 /** Drapeaux d'indices : il en faut 2 pour lancer le chapitre 2. */
 export const CLUES = ['indice-lumiere', 'indice-legende', 'indice-gaspard', 'indice-pff', 'indice-vision'];
 
@@ -331,6 +360,11 @@ export const PLACES: Record<string, Place> = {
 		leave: { '>': 'Vous redescendez l’escalier.', '*': 'Vous redescendez l’escalier jusqu’à la grande salle.' },
 	},
 	cour: { name: 'La cour de l’auberge' },
+	poulailler: {
+		name: 'Le poulailler de Berthe',
+		arrive: { '*': 'Vous contournez l’écurie jusqu’au poulailler. Les poules caquettent de terreur, et quelque chose ricane dans la paille.' },
+		leave: { '*': 'Vous refermez la porte du poulailler. Les poules se rendorment, une à une.' },
+	},
 	ecurie: {
 		name: 'L’écurie',
 		arrive: { grenier: '', '*': 'Vous traversez la cour jusqu’à l’écurie et poussez la porte de bois. Une bonne odeur de foin vous accueille.' },
@@ -445,7 +479,8 @@ export const ZONES: Record<string, Zone> = {
 	village: {
 		id: 'village',
 		name: 'Le village de Combeloup',
-		leash: 4,
+		// 5 pas : la chambre de Lisette à fouiller et le puits qui chante demandent un peu de temps.
+		leash: 5,
 		leashUntil: 'ch2',
 		recalls: ['rappel-brac', 'rappel-tempete', 'rappel-cloche'],
 	},

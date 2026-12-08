@@ -77,6 +77,7 @@ export function validateCampaign(campaign: Campaign, common: MediaAsset[]): stri
 		for (const o of s.shop?.items ?? []) {
 			need(Boolean(campaign.items[o.id]), `${w} : échoppe, objet inconnu « ${o.id} »`);
 			need(o.price > 0, `${w} : échoppe, prix à zéro pour « ${o.id} »`);
+			checkConds(`${w}, échoppe`, o.if);
 		}
 		if (s.search) {
 			need(media.has(s.search.image), `${w} : image de fouille inconnue « ${s.search.image} »`);

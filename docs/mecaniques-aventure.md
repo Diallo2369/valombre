@@ -33,7 +33,21 @@ scène, qui se relit avec ses nouvelles répliques). Par défaut elle ne marche 
 
 1. Moteur, validateur, voix, écran — **fait** (2026-12-08) : boutons 🎒 / ✋ sous les choix, fouille
    (`components/AdventureTools.tsx`), échoppe, tableau en papiers épinglés, page « Indices » du journal, `slowIf`.
-2. Réécrire la campagne 1 avec ces mécaniques : puits et corde, échoppe, tableau des missions,
-   cloches avec le barde, une pièce à fouiller, des indices qui ouvrent des dialogues, des choses
-   qu'on peut rater.
+2. Réécrire la campagne 1 — **fait** (2026-12-08) :
+   - sac de départ : corde, briquet, bout de pain ;
+   - objets à penser soi-même : le pain (yeux bleus, Pff), la corde (puits, ravin), le briquet ou la lanterne
+     (chambre de Lisette), la saucisse (Pff, le loup), le fragment de carte et la pièce (Ossian), Minuit (Corvine),
+     la plume (clairière), les herbes (sanctuaire), le Cœur (le loup, l'autel) ;
+   - talents, jamais indispensables : Rôdeur (yeux sur la route, écharpe, pierres), Cœur-sauvage (yeux bleus, Pff,
+     chat, puits, ravin, brumelins, loup), Guerrière (cadenas), Mage (chambre, cadenas, pierres), Barde (Tilo,
+     dormeur, berceuse du puits ralentie, sanctuaire) ;
+   - la chambre de Lisette à fouiller, dans le noir sans lumière (4 endroits, dont 3 indices) ;
+   - la pierre qui chante au fond du puits (mini-jeu, ralenti par le barde ; on peut desceller de force,
+     ou repartir et rater la carte d'Ossian) ;
+   - l'échoppe de Gaspard (la pierre dorée à 15 pièces, une fois qu'on sait qu'elle existe) ;
+   - le tableau des missions (cave, chat, carte, et toujours : poulailler 5 pièces, vaisselle 2 pièces) ;
+   - indices qui ouvrent des dialogues : le mot de Lisette (Tilo), son dessin (Ossian), le coffret ou la pierre
+     de Gaspard (Brac, qui le fait avouer), la berceuse (chanter avec la Dame) ;
+   - laisse du village passée de 4 à 5 pas.
+   Reste à faire : enregistrer les nouvelles répliques, et les deux images à fouiller (prompts à jour).
 3. Reprendre la campagne 2.

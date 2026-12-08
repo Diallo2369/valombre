@@ -9,21 +9,56 @@ import type { Choice, Scene } from '@/engine/types';
 
 const AUBERGE = { label: 'Rentrer à l’auberge', to: 'salle-commune' };
 
-/** Proposé depuis le puits et depuis l'écho, dès que le groupe a la corde d'Aubin. */
-const DESCENDRE_DANS_LE_PUITS: Choice = {
-	label: 'Descendre avec la corde d’Aubin',
-	if: [{ item: 'corde' }],
-	check: {
-		stat: 'force',
-		difficulty: 'moyen',
-		success: { to: 'fond-puits', text: 'Main après main, vous descendez dans le noir. Plouf ! Vos pieds touchent l’eau.' },
-		failure: {
+/**
+ * Descendre dans le puits : rien n'est proposé, il faut penser à la corde du sac (ou au Cœur-sauvage, qui grimpe).
+ * Valable au bord du puits comme après l'écho.
+ */
+const DESCENDRE_DANS_LE_PUITS: Pick<Scene, 'uses' | 'talents'> = {
+	uses: {
+		corde: {
 			to: 'fond-puits',
-			text: 'La corde glisse un peu vite… PLOUF ! Vous arrivez en bas, trempé jusqu’aux genoux.',
-			effects: [{ damage: 1, target: 'random' }],
+			again: true,
+			text: 'Vous nouez la corde à la poulie et descendez, main après main, dans le noir. Plouf ! Vos pieds touchent l’eau.',
+		},
+	},
+	talents: {
+		danseur: {
+			to: 'fond-puits',
+			again: true,
+			text: 'Instinct sauvage : vous descendez de pierre en pierre comme un lézard, puis vous guidez les autres, prise après prise. Plouf ! Tout le monde est en bas.',
 		},
 	},
 };
+
+/** Remonter du fond du puits : avant ou après la pierre qui chante (on peut repartir sans l'avoir ouverte). */
+const REMONTER_DU_PUITS: Choice[] = [
+	{
+		label: 'Escalader les pierres glissantes',
+		check: {
+			stat: 'agilite',
+			difficulty: 'facile',
+			success: { to: 'place', text: 'De prise en prise, vous grimpez comme un chat. Vous voilà dehors, à peine mouillé.' },
+			failure: {
+				to: 'place',
+				text: 'Votre pied dérape deux fois sur la mousse. Vous sortez enfin, trempé et un peu écorché.',
+				effects: [{ damage: 1, target: 'random' }],
+			},
+		},
+	},
+	{
+		label: 'Remonter à la force des bras',
+		check: {
+			stat: 'force',
+			difficulty: 'facile',
+			success: { to: 'place', text: 'Vous remontez à la force des bras. Ouf, l’air de la nuit !' },
+			failure: {
+				to: 'place',
+				text: 'Vous glissez deux fois avant d’y arriver. Vous voilà dehors, couvert de mousse.',
+				effects: [{ damage: 1, target: 'random' }],
+			},
+		},
+	},
+];
 
 export const CH1_DEHORS: Scene[] = [
 	/* ======================== LA COUR ======================== */
@@ -53,16 +88,16 @@ export const CH1_DEHORS: Scene[] = [
 		zone: 'abords',
 		media: { image: 'img-ecurie', music: 'mus-village-nuit', ambience: 'amb-ecurie' },
 		lines: [
-			{ who: 'narrateur', text: 'Il fait chaud dans l’écurie. Une jument pommelée mâchonne son foin. Assis sur une botte de paille, un garçon roux renifle très fort en faisant semblant de ne pas pleurer.', if: [{ notFlag: 'indice-lumiere' }] },
-			{ who: 'tilo', text: 'Vous êtes qui, vous ? Vous venez pour Lisette ?', if: [{ notFlag: 'indice-lumiere' }] },
-			{ who: 'tilo', text: 'Vous l’avez trouvée ? Non ? Alors dépêchez-vous !', if: [{ flag: 'indice-lumiere' }] },
+			{ who: 'narrateur', text: 'Il fait chaud dans l’écurie. Une jument pommelée mâchonne son foin. Assis sur une botte de paille, un garçon roux renifle très fort en faisant semblant de ne pas pleurer.', if: [{ notVisited: 'tilo-raconte' }] },
+			{ who: 'tilo', text: 'Vous êtes qui, vous ? Vous venez pour Lisette ?', if: [{ notVisited: 'tilo-raconte' }] },
+			{ who: 'tilo', text: 'Vous l’avez trouvée ? Non ? Alors dépêchez-vous !', if: [{ visited: 'tilo-raconte' }] },
 			{ who: 'narrateur', text: 'Au-dessus de vous, dans le grenier à foin, quelque chose fait « miaou ».', if: [{ notItem: 'minuit' }, { notFlag: 'minuit-rendu' }] },
 		],
 		onEnter: [],
 		choices: [
 			{
 				label: '« On est là pour t’aider, Tilo. Raconte-nous. »',
-				if: [{ notFlag: 'indice-lumiere' }],
+				if: [{ notVisited: 'tilo-raconte' }],
 				check: {
 					stat: 'charme',
 					difficulty: 'facile',
@@ -72,6 +107,12 @@ export const CH1_DEHORS: Scene[] = [
 						text: 'Tilo se renfrogne. Peut-être qu’il faut lui montrer que vous êtes sérieux…',
 					},
 				},
+			},
+			{
+				label: '« Tilo… On a trouvé le mot de Lisette, sous son oreiller. »',
+				if: [{ notVisited: 'tilo-raconte' }, { clue: 'lettre-lisette' }],
+				to: 'tilo-raconte',
+				text: 'Tilo devient tout rouge. « Elle l’a écrit… Alors je n’ai plus besoin de garder le secret. »',
 			},
 			{ label: 'Grimper au grenier voir ce qui miaule', to: 'grenier', if: [{ notItem: 'minuit' }, { notFlag: 'minuit-rendu' }] },
 		],
@@ -89,6 +130,7 @@ export const CH1_DEHORS: Scene[] = [
 		],
 		choices: [
 			{ label: '« Parce qu’on a promis à Berthe ! »', to: 'tilo-raconte', if: [{ flag: 'promesse-berthe' }] },
+			{ label: '« Lisette t’a laissé un mot. On l’a trouvé sous son oreiller. »', to: 'tilo-raconte', if: [{ clue: 'lettre-lisette' }] },
 			{
 				label: 'Lui montrer qu’on est de vrais aventuriers (Force)',
 				check: {
@@ -103,6 +145,9 @@ export const CH1_DEHORS: Scene[] = [
 			},
 			{ label: 'Le laisser tranquille pour l’instant', to: 'cour' },
 		],
+		talents: {
+			barde: { to: 'tilo-raconte', text: 'Oreille fine : vous entendez qu’il ne boude pas, il a honte. Vous lui fredonnez doucement : « On a tous eu peur, un jour. » Tilo renifle… et se met à parler.' },
+		},
 	},
 	{
 		id: 'tilo-raconte',
@@ -117,7 +162,7 @@ export const CH1_DEHORS: Scene[] = [
 			{ who: 'tilo', text: 'Elle a dit « Elle est si jolie, je veux voir où elle va. » Je lui ai dit non ! Mais elle l’a suivie jusqu’à la lisière du Bois-Noir. Moi… moi j’ai eu peur, je suis resté.' },
 			{ who: 'tilo', text: 'Tenez. C’est ma lanterne. Sa flamme ne s’éteint jamais, même dans la Grise. Ramenez-la, d’accord ? Et ramenez Lisette.' },
 		],
-		onEnter: [{ setFlag: 'indice-lumiere' }, { addItem: 'lanterne' }],
+		onEnter: [{ setFlag: 'indice-lumiere' }, { clue: 'lumiere-bleue' }, { addItem: 'lanterne' }],
 		choices: [
 			{ label: '« Promis, Tilo. »', to: 'cour' },
 			{ label: 'Grimper au grenier voir ce qui miaule', to: 'grenier', if: [{ notItem: 'minuit' }, { notFlag: 'minuit-rendu' }] },
@@ -162,6 +207,9 @@ export const CH1_DEHORS: Scene[] = [
 			},
 			{ label: 'Redescendre', to: 'ecurie' },
 		],
+		talents: {
+			danseur: { to: 'grenier-chat', text: 'Instinct sauvage : vous miaulez tout bas, exactement comme un chat. Minuit dresse les oreilles, vous répond, et descend de sa poutre pour venir vous renifler.' },
+		},
 	},
 	{
 		id: 'grenier-chat',
@@ -211,7 +259,12 @@ export const CH1_DEHORS: Scene[] = [
 		lines: [
 			{ who: 'narrateur', text: 'Des rubans, des peignes, des cailloux peints… et au fond, un petit coffret de bois fermé par un cadenas. C’est de là que vient la lumière dorée. Elle pulse doucement, comme si elle respirait.' },
 		],
-		onEnter: [{ setFlag: 'indice-gaspard' }],
+		onEnter: [{ setFlag: 'indice-gaspard' }, { clue: 'coffret' }],
+		// Le cadenas : la Guerrière l'arrache, le mage le fait sauter ; sinon un jet difficile, ou faire parler Gaspard.
+		talents: {
+			guerrier: { to: 'roulotte-coeur', text: 'Force : vous prenez le cadenas à pleine main et tirez. CRAC ! L’anneau de fer cède comme une brindille.' },
+			mage: { to: 'roulotte-coeur', text: 'Magie : vous soufflez une étincelle dans la serrure. Clic… clic… CLAC ! Le cadenas s’ouvre tout seul, l’air un peu vexé.' },
+		},
 		choices: [
 			{
 				label: 'Forcer le cadenas',
@@ -256,6 +309,57 @@ export const CH1_DEHORS: Scene[] = [
 		],
 		onEnter: [{ setFlag: 'gaspard-mefiant' }],
 		next: 'cour',
+	},
+
+	{
+		id: 'poulailler',
+		place: 'poulailler',
+		title: 'Les voleurs d’œufs',
+		chapter: 1,
+		zone: 'abords',
+		noRecall: true,
+		media: { image: 'img-brumelins', music: 'mus-combat', ambience: 'amb-cour', sfx: ['sfx-ricanement'] },
+		note: 'Mission du tableau, toujours possible : un petit combat qui rapporte 5 pièces (on peut aussi négocier).',
+		lines: [
+			{ who: 'narrateur', text: 'Trois brumelins ont passé la tête par le grillage. Ils chipent les œufs un par un, et les poules en perdent leurs plumes !' },
+		],
+		combat: {
+			enemy: { name: 'les voleurs d’œufs', hearts: 10, difficulty: 'facile', damage: 2, move: 3, brume: true, image: 'img-brumelins', attack: 'Les brumelins vous bombardent d’œufs en ricanant !' },
+			foes: [
+				{ name: 'le brumelin aux œufs', hearts: 4 },
+				{ name: 'le brumelin guetteur', hearts: 3 },
+				{ name: 'le brumelin gobeur', hearts: 3 },
+			],
+			victory: { to: 'poulailler-fin', effects: [{ xp: 1 }] },
+			defeat: { to: 'defaite-auberge' },
+			talk: {
+				label: 'Leur proposer un marché : un œuf chacun, et ils s’en vont',
+				stat: 'charme',
+				difficulty: 'facile',
+				outcome: { to: 'poulailler-fin', text: 'Les brumelins se concertent en sifflant… puis filent chacun avec UN œuf, très fiers de leur affaire.' },
+			},
+			flee: {
+				label: 'Ressortir du poulailler en vitesse',
+				stat: 'agilite',
+				difficulty: 'facile',
+				outcome: { to: 'cour', text: 'Vous claquez la porte du poulailler. Les ricanements continuent derrière.' },
+			},
+		},
+	},
+	{
+		id: 'poulailler-fin',
+		place: 'poulailler',
+		title: 'Les poules sont sauves',
+		chapter: 1,
+		zone: 'abords',
+		noRecall: true,
+		media: { image: 'img-cour', music: 'mus-village-nuit', ambience: 'amb-cour' },
+		lines: [
+			{ who: 'narrateur', text: 'Les brumelins détalent dans la brume. Les poules se remettent à couver en grommelant. Depuis le seuil de l’auberge, sans oser faire un pas dehors, Berthe applaudit à tout rompre.' },
+			{ who: 'berthe', text: 'Bravo, mes poussins ! Attrapez : cinq pièces, comme promis. Et revenez quand vous voulez, ils reviennent toujours, ces chapardeurs.' },
+		],
+		onEnter: [{ gold: 5 }],
+		choices: [AUBERGE, { label: 'Retourner dans la cour', to: 'cour' }],
 	},
 
 	/* ======================== LE VILLAGE ======================== */
@@ -307,6 +411,12 @@ export const CH1_DEHORS: Scene[] = [
 				effects: [{ heal: 1 }],
 			},
 		],
+		talents: {
+			barde: {
+				text: 'Oreille fine : vous collez l’oreille tout près de ses lèvres. Ce ne sont pas des notes au hasard, ce sont des mots : « Dors, petite… dors… je ne serai plus seule… » La Dame ne chante pas pour faire peur. Elle chante pour ne pas rester seule.',
+				effects: [{ clue: 'berceuse' }, { xp: 1 }],
+			},
+		},
 	},
 	{
 		id: 'moulin',
@@ -315,26 +425,67 @@ export const CH1_DEHORS: Scene[] = [
 		chapter: 1,
 		zone: 'village',
 		media: { image: 'img-moulin', music: 'mus-mystere', ambience: 'amb-village-nuit' },
+		note: 'Pièce à fouiller, dans le noir tant qu’on ne l’éclaire pas (briquet, lanterne de Tilo ou magie). Tout peut se rater : on peut repartir sans avoir rien cherché.',
 		lines: [
-			{ who: 'narrateur', text: 'La chambre de Lisette est sous le toit du moulin. Le lit est défait. Une poupée de chiffon est tombée par terre. La fenêtre est grande ouverte.' },
-			{ who: 'narrateur', text: 'Sur le plancher, une fine traînée de poussière bleue scintille. Elle va jusqu’à la fenêtre… et dehors, sur le chemin, elle continue vers la forêt.' },
+			{ who: 'narrateur', text: 'La chambre de Lisette est sous le toit du moulin. Il y fait noir comme dans un four : la bougie s’est éteinte, et la Grise colle aux carreaux. On devine à peine un lit défait, et une fenêtre grande ouverte.' },
+			{ who: 'narrateur', text: 'Sur le plancher, quelque chose scintille faiblement, en bleu.', if: [{ notFlag: 'moulin-eclaire' }] },
+			// Indice de secours, adapté au groupe : sans mage, on pense au sac.
+			{ who: 'narrateur', text: 'Impossible de fouiller dans ce noir. Il faudrait une flamme… Il y a peut-être de quoi faire du feu, au fond du sac ?', if: [{ tries: 2 }, { notFlag: 'moulin-eclaire' }, { notClass: 'mage' }] },
+			{ who: 'narrateur', text: 'Impossible de fouiller dans ce noir. Il faudrait de la lumière… et si le mage essayait un peu de magie ?', if: [{ tries: 2 }, { notFlag: 'moulin-eclaire' }, { hasClass: 'mage' }] },
+			{ who: 'narrateur', text: 'À la lumière, la chambre apparaît : le lit défait, une poupée de chiffon tombée par terre, et une traînée de poussière bleue qui file jusqu’à la fenêtre.', if: [{ flag: 'moulin-eclaire' }] },
 		],
-		choices: [
-			{
-				label: 'Examiner la poussière bleue',
-				if: [{ notFlag: 'poussiere-vue' }],
-				check: {
-					stat: 'esprit',
-					difficulty: 'moyen',
-					success: {
-						to: 'moulin',
-						text: 'Elle est froide, et elle sent la pluie. Ce n’est pas de la poussière : c’est de la brume devenue lumière. Un feu-follet est passé par là.',
-						effects: [{ setFlag: 'poussiere-vue' }, { setFlag: 'indice-lumiere' }],
-					},
-					failure: { to: 'moulin', text: 'Ça brille, c’est joli… et ça fait éternuer. Atchoum !', effects: [{ setFlag: 'poussiere-vue' }] },
+		uses: {
+			briquet: { if: [{ notFlag: 'moulin-eclaire' }], text: 'Fritt ! Une étincelle, et la bougie de Lisette s’allume. Sa petite flamme tremble, mais elle tient bon.', effects: [{ setFlag: 'moulin-eclaire' }] },
+			lanterne: { if: [{ notFlag: 'moulin-eclaire' }], text: 'Vous levez la lanterne de Tilo. Sa flamme ne vacille pas, même ici : la chambre sort du noir.', effects: [{ setFlag: 'moulin-eclaire' }] },
+		},
+		talents: {
+			mage: { if: [{ notFlag: 'moulin-eclaire' }], text: 'Magie : vous claquez des doigts. Une petite flamme bleue se met à danser au-dessus de votre main, et toute la chambre s’éclaire.', effects: [{ setFlag: 'moulin-eclaire' }] },
+		},
+		search: {
+			image: 'img-moulin',
+			prompt: 'Fouillez la chambre de Lisette : touchez l’image là où vous voulez chercher.',
+			lit: [{ flag: 'moulin-eclaire' }],
+			spots: [
+				{
+					id: 'poussiere',
+					x: 50,
+					y: 78,
+					r: 8,
+					label: 'la poussière bleue',
+					text: 'Elle est froide, et elle sent la pluie. Ce n’est pas de la poussière : c’est de la brume devenue lumière. Un feu-follet est passé par là.',
+					effects: [{ setFlag: 'indice-lumiere' }, { clue: 'lumiere-bleue' }],
 				},
-			},
-			{ label: 'Suivre la traînée bleue vers la forêt', to: 'lisiere' },
+				{
+					id: 'oreiller',
+					x: 20,
+					y: 50,
+					r: 7,
+					label: 'sous l’oreiller',
+					text: 'Sous l’oreiller, un petit papier plié en quatre. L’écriture est ronde et appliquée : « Tilo, ce soir je suis la lumière bleue. Ne dis rien à personne, promis ! »',
+					effects: [{ clue: 'lettre-lisette' }],
+				},
+				{
+					id: 'poupee',
+					x: 36,
+					y: 70,
+					r: 6,
+					label: 'la poupée de chiffon',
+					text: 'Dans la poche du tablier de la poupée, un dessin à la craie : une grande dame grise qui pleure, une lanterne vide… et, écrit en gros : « Ossian dit qu’elle est triste. »',
+					effects: [{ clue: 'dessin-lisette' }],
+				},
+				{
+					id: 'fenetre',
+					x: 78,
+					y: 28,
+					r: 8,
+					label: 'la fenêtre ouverte',
+					text: 'Sur le rebord, de minuscules traces de pattes rondes, comme des pattes de chaton… mais en brume. Elles filent vers la forêt.',
+					effects: [{ setFlag: 'traces-brumelin' }],
+				},
+			],
+		},
+		choices: [
+			{ label: 'Suivre le chemin de la forêt', to: 'lisiere' },
 			{ label: 'Revenir sur la place', to: 'place' },
 		],
 	},
@@ -347,21 +498,21 @@ export const CH1_DEHORS: Scene[] = [
 		media: { image: 'img-puits', music: 'mus-mystere', ambience: 'amb-puits' },
 		lines: [
 			{ who: 'narrateur', text: 'Vous vous penchez. Tout au fond, il y a une très faible lueur argentée. Et cette berceuse, qui monte, qui monte… Une voix de femme, triste et douce.' },
-			{ who: 'narrateur', text: 'C’est bien trop profond pour sauter. Il faudrait une corde : le meunier, sur la place, en a sûrement une. Ou alors, très prudemment, s’agripper aux vieilles pierres…', if: [{ notItem: 'corde' }] },
+			{ who: 'narrateur', text: 'C’est bien trop profond pour sauter. Une vieille poulie grince au-dessus de vos têtes… mais le seau et sa corde ont disparu depuis longtemps.' },
+			{ who: 'narrateur', text: 'Avec quelque chose pour s’attacher à la poulie, ce serait facile. Qu’avez-vous donc dans votre sac ?', if: [{ tries: 2 }] },
 		],
 		onEnter: [{ quest: 'q-puits', status: 'active' }],
+		...DESCENDRE_DANS_LE_PUITS,
 		choices: [
-			DESCENDRE_DANS_LE_PUITS,
 			{
-				label: 'Descendre sans corde, en s’agrippant aux pierres',
-				if: [{ notItem: 'corde' }],
+				label: 'Descendre en s’agrippant aux vieilles pierres',
 				check: {
 					stat: 'agilite',
 					difficulty: 'difficile',
 					success: { to: 'fond-puits', text: 'Une prise, puis une autre… les pierres sont glissantes, mais vous tenez bon. Plouf ! Vous voilà en bas.' },
 					failure: {
 						to: 'place',
-						text: 'Votre pied glisse sur la mousse ! Vous vous rattrapez de justesse à la margelle et remontez, le cœur battant. Sans corde, c’est trop dangereux.',
+						text: 'Votre pied glisse sur la mousse ! Vous vous rattrapez de justesse à la margelle et remontez, le cœur battant. Comme ça, c’est trop dangereux.',
 						effects: [{ damage: 1, target: 'random' }],
 					},
 				},
@@ -380,61 +531,91 @@ export const CH1_DEHORS: Scene[] = [
 		lines: [
 			{ who: 'narrateur', text: '« …quelqu’un… quelqu’un… » répond l’écho. Puis la berceuse reprend, comme si de rien n’était.' },
 		],
-		choices: [
-			DESCENDRE_DANS_LE_PUITS,
-		],
+		...DESCENDRE_DANS_LE_PUITS,
 		next: 'place',
 	},
 	{
 		id: 'fond-puits',
 		place: 'fond-puits',
-		title: 'Au fond du puits',
+		title: 'La pierre qui chante',
 		chapter: 1,
 		zone: 'village',
 		noRecall: true,
 		media: { image: 'img-fond-puits', music: 'mus-mystere', ambience: 'amb-puits', sfx: ['sfx-plouf'] },
+		redirects: [{ if: [{ flag: 'puits-fini' }], to: 'puits-niche' }],
+		note: 'Mini-jeu : reproduire la berceuse avec les pierres qui sonnent. Le barde (Oreille fine) l’entend au ralenti ; sans lui, les indices écrits suffisent, ou l’on descelle la pierre de force. On peut aussi remonter sans rien ouvrir (la carte d’Ossian est alors ratée).',
 		lines: [
 			{ who: 'narrateur', text: 'L’eau vous arrive aux chevilles. Sur la paroi, une pierre est gravée d’une lanterne entourée de rayons. C’est elle qui brille faiblement.' },
 			{ who: 'narrateur', text: 'Et la berceuse… elle sort de la pierre. Comme si quelqu’un chantait très loin, de l’autre côté de la vallée, et que l’eau ramenait sa voix jusqu’ici.' },
-			{ who: 'narrateur', text: 'Dans une niche, derrière la pierre, vous trouvez une vieille pièce et un rouleau de cuir huilé.' },
-			{ who: 'narrateur', text: 'Vous bâillez sans le vouloir. Puis encore une fois. Cette chanson donne terriblement sommeil… Mieux vaut ne pas rester là trop longtemps.' },
+			{ who: 'narrateur', text: 'Autour de la pierre gravée, quatre cailloux dépassent du mur. Quand on les touche, ils chantent, chacun sa note. On dirait que la pierre attend qu’on lui rechante sa berceuse.' },
+			{ who: 'narrateur', text: 'Vous bâillez sans le vouloir. Cette chanson donne terriblement sommeil… Mieux vaut ne pas rester là trop longtemps.' },
+		],
+		talents: {
+			barde: {
+				text: 'Oreille fine : vous fermez les yeux et tendez l’oreille. La berceuse ralentit… et vous entendez chaque note, l’une après l’autre, comme si chaque caillou s’allumait quand il chante.',
+				effects: [{ setFlag: 'oreille-puits' }],
+			},
+		},
+		puzzle: {
+			title: 'La berceuse de la pierre',
+			prompt: 'Écoutez la berceuse, puis faites glisser les cailloux dans l’ordre de ses notes. Touchez un caillou pour l’entendre.',
+			pieces: [
+				{ id: 'grosse', label: 'Le gros caillou', icon: '🪨', sound: 'cloche-grave' },
+				{ id: 'brillante', label: 'Le caillou qui brille', icon: '💎', sound: 'clochette' },
+				{ id: 'ronde', label: 'Le caillou rond', icon: '🪨', sound: 'cloche-moyenne' },
+				{ id: 'petite', label: 'Le petit caillou', icon: '🪨', sound: 'cloche-petite' },
+			],
+			space: 'grotte',
+			listen: { label: '👂 Écouter la berceuse', sequence: ['cloche-moyenne', 'cloche-petite', 'clochette', 'cloche-grave'] },
+			ring: '🎵 Faire chanter les cailloux',
+			slowIf: 'oreille-puits',
+			slots: [
+				{ id: 'n1', label: '1re note' },
+				{ id: 'n2', label: '2e note' },
+				{ id: 'n3', label: '3e note' },
+				{ id: 'n4', label: '4e note' },
+			],
+			solution: { n1: 'ronde', n2: 'petite', n3: 'brillante', n4: 'grosse' },
+			hints: [
+				'Plus un caillou est petit, plus il chante aigu : celui qui brille est le plus aigu de tous, le gros le plus grave.',
+				'La berceuse commence par le caillou rond, monte, monte encore… puis va dormir tout en bas.',
+			],
+			success: {
+				to: 'puits-niche',
+				text: 'La dernière note s’éteint doucement. La pierre gravée frémit… et pivote sur elle-même, comme une porte. Derrière, il y a une niche.',
+				effects: [{ xp: 1 }],
+			},
+			giveUp: {
+				label: 'Desceller la pierre gravée à mains nues',
+				outcome: {
+					to: 'puits-niche',
+					text: 'Vous tirez, poussez, grattez… La pierre finit par céder d’un coup, mais vous vous écorchez les doigts, et la berceuse se tait, vexée.',
+					effects: [{ damage: 1, target: 'random' }],
+				},
+			},
+		},
+		choices: REMONTER_DU_PUITS,
+	},
+	{
+		id: 'puits-niche',
+		place: 'fond-puits',
+		title: 'La niche du puits',
+		chapter: 1,
+		zone: 'village',
+		noRecall: true,
+		media: { image: 'img-fond-puits', music: 'mus-mystere', ambience: 'amb-puits', sfx: ['sfx-objet'] },
+		lines: [
+			{ who: 'narrateur', text: 'Dans la niche, derrière la pierre, vous trouvez une vieille pièce, trois pièces d’argent toutes vertes, et un rouleau de cuir huilé : un morceau de carte !' },
+			{ who: 'narrateur', text: 'La berceuse continue, plus douce, juste derrière la pierre. On dirait qu’elle voudrait vous dire quelque chose.', if: [{ notFlag: 'vision-sanctuaire' }] },
 		],
 		onEnter: [
-			{ addItem: 'piece-ancienne' },
-			{ addItem: 'fragment-carte' },
-			{ gold: 3 },
+			{ addItem: 'piece-ancienne', if: [{ notFlag: 'puits-fini' }] },
+			{ addItem: 'fragment-carte', if: [{ notFlag: 'puits-fini' }] },
+			{ gold: 3, if: [{ notFlag: 'puits-fini' }] },
 			{ setFlag: 'puits-fini' },
 			{ quest: 'q-puits', status: 'done' },
 		],
-		choices: [
-			{ label: 'Coller l’oreille contre la pierre qui chante', to: 'puits-vision', if: [{ notFlag: 'vision-sanctuaire' }] },
-			{
-				label: 'Escalader les pierres glissantes',
-				check: {
-					stat: 'agilite',
-					difficulty: 'facile',
-					success: { to: 'place', text: 'De prise en prise, vous grimpez comme un chat. Vous voilà dehors, à peine mouillé.' },
-					failure: {
-						to: 'place',
-						text: 'Votre pied dérape deux fois sur la mousse. Vous sortez enfin, trempé et un peu écorché.',
-						effects: [{ damage: 1, target: 'random' }],
-					},
-				},
-			},
-			{
-				label: 'Remonter à la force des bras',
-				check: {
-					stat: 'force',
-					difficulty: 'facile',
-					success: { to: 'place', text: 'Vous remontez à la force des bras. Ouf, l’air de la nuit !' },
-					failure: {
-						to: 'place',
-						text: 'Vous glissez deux fois avant d’y arriver. Vous voilà dehors, couvert de mousse.',
-						effects: [{ damage: 1, target: 'random' }],
-					},
-				},
-			},
-		],
+		choices: [{ label: 'Coller l’oreille contre la pierre qui chante', to: 'puits-vision', if: [{ notFlag: 'vision-sanctuaire' }] }, ...REMONTER_DU_PUITS],
 	},
 	{
 		id: 'puits-vision',
@@ -452,35 +633,8 @@ export const CH1_DEHORS: Scene[] = [
 			{ who: 'narrateur', text: 'Et sur les marches du temple, couché comme un chien de garde, un grand loup fait de cendre et de braises lève la tête… et vous regarde.' },
 			{ who: 'narrateur', text: 'Plouf ! L’image se brouille. Il ne reste que l’eau froide et la berceuse. Mais maintenant, vous savez : Lisette est vivante. Elle dort, quelque part dans le Bois-Noir.' },
 		],
-		onEnter: [{ setFlag: 'vision-sanctuaire' }, { setFlag: 'indice-vision' }, { xp: 1 }],
-		choices: [
-			{
-				label: 'Escalader les pierres glissantes',
-				check: {
-					stat: 'agilite',
-					difficulty: 'facile',
-					success: { to: 'place', text: 'De prise en prise, vous grimpez comme un chat. Vous voilà dehors, à peine mouillé.' },
-					failure: {
-						to: 'place',
-						text: 'Votre pied dérape deux fois sur la mousse. Vous sortez enfin, trempé et un peu écorché.',
-						effects: [{ damage: 1, target: 'random' }],
-					},
-				},
-			},
-			{
-				label: 'Remonter à la force des bras',
-				check: {
-					stat: 'force',
-					difficulty: 'facile',
-					success: { to: 'place', text: 'Vous remontez à la force des bras. Ouf, l’air de la nuit !' },
-					failure: {
-						to: 'place',
-						text: 'Vous glissez deux fois avant d’y arriver. Vous voilà dehors, couvert de mousse.',
-						effects: [{ damage: 1, target: 'random' }],
-					},
-				},
-			},
-		],
+		onEnter: [{ setFlag: 'vision-sanctuaire' }, { setFlag: 'indice-vision' }, { clue: 'vision' }, { clue: 'berceuse' }, { xp: 1 }],
+		choices: REMONTER_DU_PUITS,
 	},
 
 	/* ======================== LA LISIÈRE ======================== */
@@ -517,11 +671,11 @@ export const CH1_DEHORS: Scene[] = [
 		],
 		onEnter: [{ quest: 'q-minuit', status: 'active' }],
 		choices: [
-			{ label: 'Rendre Minuit à Dame Corvine', to: 'hutte-minuit', if: [{ item: 'minuit' }] },
 			{ label: '« Qu’est-ce que vous savez de la Grise ? »', to: 'hutte-savoir' },
 			{ label: '« Où peut-il être, votre chat ? »', to: 'hutte', if: [{ notItem: 'minuit' }, { notFlag: 'minuit-rendu' }], once: true, who: 'corvine', text: 'Il adore les endroits chauds et hauts. Les greniers, les toits… Il déteste la pluie, cet idiot.' },
 			{ label: 'Ressortir', to: 'lisiere' },
 		],
+		uses: { minuit: { to: 'hutte-minuit' } },
 		next: 'lisiere',
 	},
 	{
@@ -535,13 +689,14 @@ export const CH1_DEHORS: Scene[] = [
 		lines: [
 			{ who: 'narrateur', text: 'Minuit saute du sac, s’étire, et va s’asseoir sur l’épaule de Corvine comme si de rien n’était.' },
 			{ who: 'corvine', text: 'Vieux bandit. Je me suis fait un sang d’encre… Merci, mes enfants. Ça mérite un cadeau.' },
-			{ who: 'corvine', text: 'Deux potions de sureau. Et ce sachet d’herbes de veille : menthe sauvage et ortie. Qui le respire ne peut pas s’endormir. Là où vous allez, croyez-moi, ça servira.' },
+			{ who: 'corvine', text: 'Deux potions de sureau, les quatre pièces de mon petit papier… Et ce sachet d’herbes de veille : menthe sauvage et ortie. Qui le respire ne peut pas s’endormir. Là où vous allez, croyez-moi, ça servira.' },
 		],
 		onEnter: [
 			{ removeItem: 'minuit' },
 			{ setFlag: 'minuit-rendu' },
 			{ addItem: 'potion', qty: 2 },
 			{ addItem: 'herbes-veille' },
+			{ gold: 4 },
 			{ quest: 'q-minuit', status: 'done' },
 		],
 		choices: [
@@ -562,7 +717,7 @@ export const CH1_DEHORS: Scene[] = [
 			{ who: 'corvine', text: 'Et devant son sanctuaire veille le Loup de Cendre. Il garde, il ne hait pas. Il est fait de feu éteint… Les loups comme lui aiment ce qui sent bon la maison et le foyer.' },
 			{ who: 'corvine', text: 'Un conseil : ne partez pas de nuit. Attendez l’aube, et partez avec tout ce que vous aurez appris.' },
 		],
-		onEnter: [{ setFlag: 'conseil-loup' }],
+		onEnter: [{ setFlag: 'conseil-loup' }, { clue: 'loup-maison' }],
 		choices: [{ label: 'Rentrer au village, à la place', to: 'place' }],
 		next: 'hutte',
 	},
@@ -589,7 +744,7 @@ export const CH1_DEHORS: Scene[] = [
 					success: {
 						to: 'sous-bois',
 						text: 'Accrochée à une ronce, une écharpe rouge ! Lisette est bien passée par ici.',
-						effects: [{ addItem: 'echarpe-rouge' }, { setFlag: 'indice-lumiere' }],
+						effects: [{ addItem: 'echarpe-rouge' }, { setFlag: 'indice-lumiere' }, { clue: 'lumiere-bleue' }],
 					},
 					failure: { to: 'sous-bois-profond', text: 'Rien… à part de la boue. Et la lumière bleue qui s’éloigne. Vous la suivez sans réfléchir.' },
 				},
@@ -597,6 +752,13 @@ export const CH1_DEHORS: Scene[] = [
 			},
 			{ label: 'Faire demi-tour vers la lisière', to: 'lisiere' },
 		],
+		talents: {
+			rodeur: {
+				if: [{ notItem: 'echarpe-rouge' }],
+				text: 'Œil de lynx : là, accrochée à une ronce, une tache rouge ! Une écharpe. Lisette est bien passée par ici.',
+				effects: [{ addItem: 'echarpe-rouge' }, { setFlag: 'indice-lumiere' }, { clue: 'lumiere-bleue' }],
+			},
+		},
 	},
 	{
 		id: 'sous-bois-profond',
@@ -799,7 +961,7 @@ export const CH1_DEHORS: Scene[] = [
 					success: {
 						to: 'lisiere',
 						text: 'Hop ! Vous attrapez l’écharpe au vol. Les brumelins s’éparpillent en sifflant comme des bouilloires.',
-						effects: [{ addItem: 'echarpe-rouge' }, { setFlag: 'indice-lumiere' }],
+						effects: [{ addItem: 'echarpe-rouge' }, { setFlag: 'indice-lumiere' }, { clue: 'lumiere-bleue' }],
 					},
 					failure: { to: 'combat-rappel', text: 'Vous glissez sur la mousse ! Les brumelins vous ont vus. Ils vous sautent dessus en ricanant !' },
 				},
@@ -812,7 +974,7 @@ export const CH1_DEHORS: Scene[] = [
 					success: {
 						to: 'lisiere',
 						text: 'Les brumelins éclatent de rire et vous font tourner avec eux. Quand la chanson s’arrête, ils vous laissent leur trésor en cadeau, et filent dans les arbres.',
-						effects: [{ addItem: 'echarpe-rouge', if: [{ notItem: 'echarpe-rouge' }] }, { setFlag: 'indice-lumiere' }, { xp: 1 }],
+						effects: [{ addItem: 'echarpe-rouge', if: [{ notItem: 'echarpe-rouge' }] }, { setFlag: 'indice-lumiere' }, { clue: 'lumiere-bleue' }, { xp: 1 }],
 					},
 					failure: { to: 'combat-rappel', text: 'Vous chantez faux. Très faux. Les brumelins se bouchent les oreilles… et vous attaquent !' },
 				},

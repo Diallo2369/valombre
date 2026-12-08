@@ -91,9 +91,9 @@ Style : Illustration peinte numérique façon livre de contes sombre pour enfant
 ```
 Fichier : img-fond-puits.webp
 
-Fond d’un puits, eau jusqu’aux chevilles, parois de pierre luisantes. Une pierre gravée d’une lanterne entourée de rayons brille faiblement. Une pièce ancienne et un rouleau de cuir huilé dépassent d’une niche. Vue en contre-plongée vers le petit rond de ciel nocturne tout en haut.
+Fond d’un puits, eau jusqu’aux chevilles, parois de pierre luisantes. Une pierre gravée d’une lanterne entourée de rayons brille faiblement. Autour d’elle, quatre cailloux ronds dépassent du mur : un gros, un rond, un petit, et un qui scintille comme un cristal. Vue en contre-plongée vers le petit rond de ciel nocturne tout en haut.
 
-Composition : La pierre gravée d’une lanterne qui luit, au centre exact de l’image, sur la paroi.
+Composition : La pierre gravée d’une lanterne qui luit, au centre exact de l’image, sur la paroi, entourée des quatre cailloux.
 
 Format paysage 16:9. Garder le bas de l’image (le cinquième inférieur) assez sombre et calme : le titre de la scène s’y affiche. Aucun texte dans l’image.
 
@@ -105,9 +105,9 @@ Style : Illustration peinte numérique façon livre de contes sombre pour enfant
 ```
 Fichier : img-moulin.webp
 
-Petite chambre d’enfant sous les toits d’un moulin : lit défait, poupée de chiffon, fenêtre grande ouverte sur la nuit brumeuse. Sur le plancher, une traînée de poussière bleue scintillante mène jusqu’à la fenêtre.
+Petite chambre d’enfant sous les toits d’un moulin, éclairée par une bougie : lit défait avec son oreiller, poupée de chiffon en tablier tombée par terre, fenêtre grande ouverte sur la nuit brumeuse. Sur le plancher, une traînée de poussière bleue scintillante mène jusqu’à la fenêtre.
 
-Composition : La chambre de Lisette sous le toit ; la fenêtre ouverte en haut à droite ; la traînée de poussière bleue part du centre bas de l’image vers la fenêtre.
+Composition (c’est une image à fouiller : chaque élément doit être à sa place) : le lit à gauche, son oreiller vers 20 % de la largeur et à mi-hauteur ; la poupée par terre vers 36 % de la largeur et aux trois quarts de la hauteur ; la traînée de poussière bleue part du centre bas (50 %, 78 %) vers la fenêtre ; la fenêtre ouverte en haut à droite (vers 78 %, 28 %).
 
 Format paysage 16:9. Garder le bas de l’image (le cinquième inférieur) assez sombre et calme : le titre de la scène s’y affiche. Aucun texte dans l’image.
 

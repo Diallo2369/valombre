@@ -60,6 +60,8 @@ export type Cond =
 	| { min: number; of: string[] }
 	| { gold: number }
 	| { hasClass: ClassId }
+	/** Aucun héros de cette classe dans le groupe (ex. un indice de secours qui parle du briquet s'il n'y a pas de mage). */
+	| { notClass: ClassId }
 	/** `true` : le groupe découvre la scène actuelle ; `false` : il y revient. */
 	| { firstVisit: boolean }
 	/** Le groupe a déjà entendu parler ce personnage, dans une scène précédente (pas celle-ci). */
@@ -334,7 +336,7 @@ export interface Scene {
 	/** Talents de classe qui servent ici (l'oreille du barde, l'œil du rôdeur, la magie du mage…). */
 	talents?: Partial<Record<ClassId, Act>>;
 	/** Une échoppe : ce qu'on peut acheter ici, et à quel prix. */
-	shop?: { items: { id: string; price: number }[] };
+	shop?: { items: { id: string; price: number; if?: Cond[] }[] };
 	/** Tableau des missions : les choix s'affichent en papiers épinglés (avec `reward`). */
 	board?: { title: string };
 	/** Une pièce à fouiller. */
