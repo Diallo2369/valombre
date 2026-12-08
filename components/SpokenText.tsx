@@ -2,12 +2,14 @@
 
 import { useLayoutEffect, useMemo, useRef } from 'react';
 
-/** Un peu d'avance sur la voix : l'œil lit avant que l'oreille n'entende. */
-const LEAD = 0.08;
+/** Le texte devance la voix : l'œil lit avant que l'oreille n'entende. Il part avec cette avance… */
+const LEAD = 0.12;
+/** … et va plus vite qu'elle : la phrase est écrite en entier vers les trois quarts de la réplique. */
+const PACE = 1.35;
 /** Largeur du fondu, en caractères : une vague douce qui parcourt la phrase, pas un mot qui s'allume d'un coup. */
 const SOFTNESS = 40;
 /** Lissage (par image) : le texte suit la voix en glissant, sans à-coups quand elle avance par saccades. */
-const EASE = 0.06;
+const EASE = 0.12;
 
 /**
  * Le texte d'une réplique, qui s'écrit au rythme de la voix pendant qu'on l'entend :
@@ -37,7 +39,7 @@ export function SpokenText({ text, active, progress }: { text: string; active: b
 		// On part un peu avant le début : la première ligne arrive elle aussi en fondu.
 		let shown = -SOFTNESS / 2;
 		const tick = () => {
-			const target = Math.min(1, progress() + LEAD) * (text.length + SOFTNESS);
+			const target = Math.min(1, progress() * PACE + LEAD) * (text.length + SOFTNESS);
 			shown += (target - shown) * EASE;
 			words.forEach((w, i) => {
 				const s = spans[i];
