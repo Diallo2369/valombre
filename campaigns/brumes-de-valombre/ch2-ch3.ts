@@ -457,6 +457,7 @@ export const CH2_CH3: Scene[] = [
 			{ clearFlag: 'gaspard-fui' },
 			{ setFlag: 'gaspard-sauve' },
 			{ quest: 'q-gaspard', status: 'done' },
+			{ quest: 'q-coeur', status: 'active' },
 		],
 		choices: [
 			{ label: 'Continuer vers le sanctuaire', to: 'approche' },

@@ -71,7 +71,11 @@ export type Cond =
 	| { clue: string }
 	| { notClue: string }
 	/** Essais ratés dans la scène actuelle (objet ou talent sans effet, retour sans avancer) : au moins `tries`. */
-	| { tries: number };
+	| { tries: number }
+	/** Combien d'indices de cette liste sont connus : au moins `atLeast`, et/ou moins de `under`. */
+	| { cluesAmong: string[]; atLeast?: number; under?: number }
+	/** Au moins une des conditions (un « ou »). */
+	| { any: Cond[] };
 
 export type BaseEffect =
 	| { setFlag: string }
@@ -336,7 +340,7 @@ export interface Scene {
 	/** Talents de classe qui servent ici (l'oreille du barde, l'œil du rôdeur, la magie du mage…). */
 	talents?: Partial<Record<ClassId, Act>>;
 	/** Une échoppe : ce qu'on peut acheter ici, et à quel prix. */
-	shop?: { items: { id: string; price: number; if?: Cond[] }[] };
+	shop?: { items: { id: string; price: number; if?: Cond[]; effects?: Effect[] }[] };
 	/** Tableau des missions : les choix s'affichent en papiers épinglés (avec `reward`). */
 	board?: { title: string };
 	/** Une pièce à fouiller. */
@@ -414,6 +418,34 @@ export interface Quest {
 	kind: 'principale' | 'secondaire';
 	description: string;
 	xp: number;
+	/**
+	 * Les étapes, cochées dans le journal. Chacune dit un BUT, jamais la solution
+	 * (« Trouver un moyen de descendre au fond du puits », pas « Utiliser la corde ») : on comprend quoi faire, on réfléchit au comment.
+	 */
+	steps?: QuestStep[];
+	/** Qui la confie (un PNJ) et ce qu'elle rapporte : une mission du tableau. */
+	giver?: string;
+	reward?: number;
+	/** Une mission qu'on peut refaire (le tableau en redemande toujours). */
+	repeatable?: boolean;
+}
+
+export interface QuestStep {
+	text: string;
+	/** L'étape est faite quand… (avec `count`, elle l'est aussi quand le compte est atteint). */
+	done?: Cond[];
+	/** Elle n'apparaît qu'une fois que… (ex. « Ramener le chat », une fois le chat trouvé). */
+	if?: Cond[];
+	/** Un compteur affiché « 1 / 2 » : les indices de la liste déjà trouvés. */
+	count?: { clues: string[]; need: number };
+}
+
+/** Un indice du journal. */
+export interface ClueDef {
+	title: string;
+	text: string;
+	/** Ce qu'il ouvre ailleurs (« Tilo en sait plus : allez lui parler »), barré une fois fait. */
+	then?: { text: string; done: Cond[] };
 }
 
 export type MediaType = 'image' | 'video' | 'music' | 'ambience' | 'sfx';
@@ -476,7 +508,7 @@ export interface Campaign {
 	/** Le sac de départ du groupe (objet → quantité) : corde, briquet, craie… */
 	startItems?: Record<string, number>;
 	/** Les indices qu'on peut apprendre (notés dans le journal). */
-	clues?: Record<string, { title: string; text: string }>;
+	clues?: Record<string, ClueDef>;
 	chapters: { n: number; title: string }[];
 	zones: Record<string, Zone>;
 	/**

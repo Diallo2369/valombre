@@ -6,6 +6,7 @@ import { saveGameAction, saveNotesAction, setTutorialDoneAction } from '@/app/ac
 import {
 	activeHeroes,
 	combatTurn,
+	currentGoal,
 	getScene,
 	hasFlag,
 	placeOf,
@@ -36,7 +37,8 @@ import { VoicePlayer, speechSupported, type PlayerState, type VoiceItem } from '
 import { voiceHash, voiceIndex, voiceKey } from '@/engine/voices';
 import { SceneTools, SearchView, ShopView } from './AdventureTools';
 import { CharacterSheet } from './CharacterSheet';
-import { BagContent, Drawer, JournalContent, SettingsContent, SidePanel } from './Drawers';
+import { BagContent, Drawer, SettingsContent, SidePanel } from './Drawers';
+import { GoalBanner, JournalContent } from './Journal';
 import { SoundMenu } from './SoundMenu';
 import { STORY_START_EVENT } from './SiteMusic';
 import { CombatPanel } from './CombatPanel';
@@ -494,6 +496,15 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 
 	/** Héros blessés (moins de la moitié de leurs PV) ou épuisés : un point rouge sur le bouton du groupe. */
 	const hurtCount = party.filter((c) => c.pv < c.pvMax / 2).length;
+	/** Du nouveau dans le journal (quête, étape, indice) depuis la dernière fois qu'on l'a ouvert : le bouton et le bandeau le signalent. */
+	const journalNews = JSON.stringify([state.quests, state.clues, currentGoal(campaign, game)?.step?.step.text]);
+	const [journalSeen, setJournalSeen] = useState(journalNews);
+	const journalFresh = journalNews !== journalSeen;
+	const openJournal = () => {
+		playSfx('sfx-page');
+		setJournalSeen(journalNews);
+		setPanel('journal');
+	};
 	const partyPanel = (
 		<PartyPanel
 			party={party}
@@ -525,15 +536,21 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 				<nav className="game__tools" aria-label="Outils de jeu">
 					<button
 						type="button"
-						className="btn btn--small btn--ghost game__party-btn"
+						className="btn btn--small btn--ghost game__tool-btn"
 						onClick={() => setPanel('groupe')}
 						aria-label={`Le groupe${hurtCount ? ` (${hurtCount} blessé${hurtCount > 1 ? 's' : ''})` : ''}`}
 					>
 						👥 Le groupe
-						{hurtCount ? <span className="game__party-dot" aria-hidden="true" /> : null}
+						{hurtCount ? <span className="game__dot" aria-hidden="true" /> : null}
 					</button>
-					<button type="button" className="btn btn--small btn--ghost" onClick={() => { playSfx('sfx-page'); setPanel('journal'); }}>
+					<button
+						type="button"
+						className="btn btn--small btn--ghost game__tool-btn"
+						onClick={openJournal}
+						aria-label={`Journal${journalFresh ? ' (du nouveau)' : ''}`}
+					>
 						📜 Journal
+						{journalFresh ? <span className="game__dot game__dot--news" aria-hidden="true" /> : null}
 					</button>
 					<button type="button" className="btn btn--small btn--ghost" onClick={() => setPanel('sac')}>
 						🎒 Sac
@@ -628,6 +645,8 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 							{scene.title}
 						</h1>
 					) : (
+						<>
+						<GoalBanner campaign={campaign} game={game} onOpen={openJournal} fresh={journalFresh} />
 						<section className="story" aria-live="polite" ref={storyRef}>
 							{segments.map((seg) =>
 								seg.heard ? (
@@ -669,6 +688,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 								)}
 							</div>
 						</section>
+						</>
 					)}
 					{/* Les choix (ou le combat, ou la fin) n'arrivent qu'une fois le récit dévoilé. */}
 					{!allRevealed ? null : scene.ending ? (
@@ -779,7 +799,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 
 			{panel === 'journal' ? (
 				<Drawer title="Journal de l’aventure" onClose={() => setPanel(null)}>
-					<JournalContent campaign={campaign} state={state} />
+					<JournalContent campaign={campaign} game={game} />
 				</Drawer>
 			) : null}
 			{panel === 'sac' ? (

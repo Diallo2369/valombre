@@ -20,6 +20,8 @@ import type {
 	GameState,
 	Line,
 	Outcome,
+	Quest,
+	QuestStep,
 	Scene,
 	StatKey,
 	StepResult,
@@ -112,6 +114,11 @@ export function evalCond(game: Game, cond: Cond): boolean {
 	if ('clue' in cond) return (state.clues ?? []).includes(cond.clue);
 	if ('notClue' in cond) return !(state.clues ?? []).includes(cond.notClue);
 	if ('tries' in cond) return (state.tries?.[state.sceneId] ?? 0) >= cond.tries;
+	if ('cluesAmong' in cond) {
+		const n = cond.cluesAmong.filter((c) => (state.clues ?? []).includes(c)).length;
+		return n >= (cond.atLeast ?? 0) && (cond.under === undefined || n < cond.under);
+	}
+	if ('any' in cond) return cond.any.some((c) => evalCond(game, c));
 	return true;
 }
 
@@ -262,11 +269,13 @@ export function applyEffects(campaign: Campaign, game: Game, effects: Effect[] |
 			const quest = campaign.quests[e.quest];
 			const current = state.quests[e.quest];
 			if (current === e.status) continue;
-			if (e.status === 'active' && current) continue;
+			// Une mission refaisable se reprend une fois finie ; les autres ne se rouvrent jamais.
+			if (e.status === 'active' && current && !(quest?.repeatable && current === 'done')) continue;
 			state.quests[e.quest] = e.status;
 			if (!quest) continue;
-			const label =
-				e.status === 'active' ? 'Nouvelle quête' : e.status === 'done' ? 'Quête accomplie' : 'Quête échouée';
+			const label = quest.reward
+				? e.status === 'active' ? 'Mission acceptée' : e.status === 'done' ? 'Mission accomplie' : 'Mission ratée'
+				: e.status === 'active' ? 'Nouvelle quête' : e.status === 'done' ? 'Quête accomplie' : 'Quête échouée';
 			events.push({ kind: 'toast', text: `${label} : ${quest.title}`, tone: e.status === 'failed' ? 'bad' : 'good' });
 			events.push({ kind: 'sfx', id: 'sfx-quete' });
 			log(state, 'quest', `${label} : ${quest.title}`);
@@ -556,8 +565,49 @@ export function buyItem(campaign: Campaign, game: Game, itemId: string): StepRes
 		return { ...work, events };
 	}
 	log(work.state, 'effect', `Achat : ${name} (${offer.price} pièces)`);
-	applyEffects(campaign, work, [{ gold: -offer.price }, { addItem: itemId }], events);
+	applyEffects(campaign, work, [{ gold: -offer.price }, { addItem: itemId }, ...(offer.effects ?? [])], events);
 	return { ...work, events };
+}
+
+/* ------------------------------------------------------------------ */
+/* Journal : étapes des quêtes, objectif du moment                     */
+/* ------------------------------------------------------------------ */
+
+export interface StepView {
+	step: QuestStep;
+	done: boolean;
+	/** Avec un compteur : combien sont trouvés. */
+	have?: number;
+}
+
+/** Les étapes visibles d'une quête, cochées ou non. Une quête finie a toutes ses étapes cochées. */
+export function questSteps(game: Game, quest: Quest): StepView[] {
+	const finished = game.state.quests[quest.id] === 'done';
+	return (quest.steps ?? [])
+		.filter((step) => evalAll(game, step.if))
+		.map((step) => {
+			const have = step.count ? step.count.clues.filter((c) => (game.state.clues ?? []).includes(c)).length : undefined;
+			const counted = step.count ? (have ?? 0) >= step.count.need : true;
+			const met = step.done ? evalAll(game, step.done) : !step.count ? false : true;
+			return { step, done: finished || (counted && met), have };
+		});
+}
+
+/**
+ * L'objectif du moment, pour le bandeau 🎯 : la première étape à faire de la quête principale en cours
+ * (sinon d'une quête secondaire). Rien quand tout est fini.
+ */
+export function currentGoal(campaign: Campaign, game: Game): { quest: Quest; step?: StepView } | null {
+	const active = Object.entries(game.state.quests)
+		.filter(([, status]) => status === 'active')
+		.map(([id]) => campaign.quests[id])
+		.filter(Boolean);
+	active.sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'principale' ? -1 : 1));
+	for (const quest of active) {
+		const step = questSteps(game, quest).find((s) => !s.done);
+		if (step || !quest.steps?.length) return { quest, step };
+	}
+	return null;
 }
 
 /* ------------------------------------------------------------------ */

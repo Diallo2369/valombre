@@ -50,4 +50,6 @@ scène, qui se relit avec ses nouvelles répliques). Par défaut elle ne marche 
      de Gaspard (Brac, qui le fait avouer), la berceuse (chanter avec la Dame) ;
    - laisse du village passée de 4 à 5 pas.
    Reste à faire : enregistrer les nouvelles répliques, et les deux images à fouiller (prompts à jour).
-3. Reprendre la campagne 2.
+2 bis. Journal clair — **fait** (2026-12-08) : bandeau 🎯 « Maintenant », quêtes à étapes cochées, missions avec
+   donneur et récompense, une seule liste d'indices (les « pistes » comptent pour partir), indices qui disent vers qui aller.
+3. Reprendre la campagne 2 (étapes de quêtes, objets, talents, fouilles).

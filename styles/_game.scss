@@ -184,12 +184,12 @@
 		gap: 12px;
 	}
 
-	/* Le bouton du groupe : un point rouge quand un héros est blessé ou épuisé. */
-	&__party-btn {
+	/* Un point sur un bouton d'outil : rouge quand un héros est blessé, doré quand le journal a du nouveau. */
+	&__tool-btn {
 		position: relative;
 	}
 
-	&__party-dot {
+	&__dot {
 		position: absolute;
 		top: -3px;
 		right: -3px;
@@ -198,6 +198,12 @@
 		border-radius: 50%;
 		background: var(--blood-400);
 		box-shadow: 0 0 0 2px rgb(13 17 27), 0 0 8px var(--blood-400);
+
+		&--news {
+			background: var(--ember-400);
+			box-shadow: 0 0 0 2px rgb(13 17 27), 0 0 8px var(--ember-400);
+			animation: news-pulse 1.6s ease-in-out infinite;
+		}
 	}
 
 	&__gold,
@@ -1304,28 +1310,76 @@
 	}
 }
 
-/* ---- Journal, sac, réglages ---- */
+/* ---- Journal ---- */
 .journal {
+	display: grid;
+	gap: 6px;
+
 	&__chapter {
+		margin: 0;
 		font-family: var(--font-title);
 		color: var(--ember-300);
 	}
 
+	/* Ce qu'il faut faire maintenant : la première chose qu'on lit. */
+	&__now {
+		margin-top: 8px;
+		padding: 14px 16px;
+		border-radius: var(--radius-m);
+		border: 2px solid var(--ember-400);
+		background: linear-gradient(180deg, rgb(224 138 60 / 18%), rgb(224 138 60 / 6%));
+
+		p {
+			margin: 0;
+		}
+	}
+
+	&__now-label {
+		margin: 0 0 6px;
+		font-size: 0.85rem;
+		font-family: var(--font-ui);
+		text-transform: uppercase;
+		letter-spacing: 0.08em;
+		color: var(--ember-300);
+	}
+
+	&__now-goal {
+		font-size: 1.15rem;
+		font-weight: 700;
+		color: var(--parchment-100);
+	}
+
+	&__now-quest {
+		margin-top: 4px !important;
+		font-family: var(--font-ui);
+		font-size: 0.9rem;
+		color: var(--mist-300);
+	}
+
 	&__h {
-		margin-top: 24px;
+		margin: 22px 0 4px;
 		font-size: 1.1rem;
 	}
 
+	&__empty {
+		margin: 0;
+		font-family: var(--font-ui);
+		color: var(--mist-300);
+	}
+
 	&__quests,
+	&__clues,
 	&__log {
+		margin: 0;
 		padding: 0;
 		list-style: none;
 		display: grid;
 		gap: 10px;
 	}
 
-	&__quest {
-		padding: 12px;
+	&__quest,
+	&__clue {
+		padding: 12px 14px;
 		border-radius: var(--radius-m);
 		background: var(--night-700);
 
@@ -1336,9 +1390,12 @@
 			font-weight: 600;
 			color: var(--mist-300);
 		}
+	}
 
-		&.is-done {
-			opacity: 0.65;
+	&__quest {
+		&.is-done,
+		&.is-again {
+			opacity: 0.7;
 		}
 
 		&.is-failed {
@@ -1346,10 +1403,88 @@
 		}
 	}
 
-	&__quest-title {
+	&__quest-title,
+	&__clue-title {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 6px 10px;
 		font-family: var(--font-title);
-		margin-right: 8px;
 		color: var(--parchment-100);
+	}
+
+	&__quest-meta {
+		display: block;
+		margin-top: 2px;
+		font-family: var(--font-ui);
+		font-size: 0.88rem;
+		font-weight: 700;
+		color: var(--ember-300);
+	}
+
+	/* Les étapes : ☐ à faire, ☑ fait (barré, plus pâle). */
+	&__steps {
+		margin: 10px 0 0;
+		padding: 0;
+		list-style: none;
+		display: grid;
+		gap: 6px;
+		font-family: var(--font-ui);
+		font-weight: 700;
+		color: var(--parchment-100);
+
+		li {
+			display: flex;
+			gap: 8px;
+			align-items: baseline;
+		}
+
+		.is-done {
+			color: var(--mist-400);
+			font-weight: 600;
+			text-decoration: line-through;
+		}
+	}
+
+	&__check {
+		flex: none;
+		color: var(--ember-300);
+	}
+
+	&__count {
+		margin-left: 6px;
+		padding: 0 8px;
+		border-radius: 999px;
+		background: rgb(224 138 60 / 22%);
+		color: var(--ember-300);
+		font-family: var(--font-ui);
+		font-weight: 800;
+		white-space: nowrap;
+	}
+
+	&__clue-then {
+		color: var(--wisp-400) !important;
+
+		&.is-done {
+			color: var(--mist-400) !important;
+			text-decoration: line-through;
+		}
+	}
+
+	&__fold {
+		margin-top: 14px;
+
+		summary {
+			cursor: pointer;
+			font-family: var(--font-ui);
+			font-weight: 700;
+			color: var(--parchment-300);
+		}
+
+		> ul,
+		> ol {
+			margin-top: 10px;
+		}
 	}
 
 	&__log {
@@ -1368,6 +1503,98 @@
 
 	&__entry.is-quest {
 		color: var(--ember-300);
+	}
+}
+
+/* ---- Le bandeau 🎯 : l'objectif du moment, toujours au-dessus du récit ---- */
+.goal {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	width: 100%;
+	padding: 10px 14px;
+	border-radius: var(--radius-m);
+	border: 1px solid rgb(240 164 87 / 55%);
+	background: linear-gradient(90deg, rgb(224 138 60 / 20%), rgb(224 138 60 / 5%));
+	color: var(--parchment-100);
+	text-align: left;
+	cursor: pointer;
+	transition: border-color 0.15s, background 0.15s;
+
+	&:hover {
+		border-color: var(--ember-400);
+	}
+
+	&:focus-visible {
+		outline: none;
+		box-shadow: var(--focus);
+	}
+
+	&__icon {
+		font-size: 1.6rem;
+		line-height: 1;
+	}
+
+	&__body {
+		display: grid;
+		gap: 2px;
+		flex: 1;
+		min-width: 0;
+	}
+
+	&__quest {
+		font-family: var(--font-ui);
+		font-size: 0.8rem;
+		font-weight: 700;
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+		color: var(--ember-300);
+	}
+
+	&__step {
+		font-weight: 700;
+		font-size: 1.02rem;
+	}
+
+	&__open {
+		flex: none;
+		padding: 4px 10px;
+		border-radius: 999px;
+		background: rgb(255 255 255 / 8%);
+		font-family: var(--font-ui);
+		font-size: 0.85rem;
+		font-weight: 700;
+		color: var(--parchment-200);
+	}
+
+	/* Du nouveau : le bandeau s'allume doucement jusqu'à ce qu'on ouvre le journal. */
+	&.is-fresh {
+		border-color: var(--ember-400);
+		animation: news-glow 1.6s ease-in-out infinite;
+
+		.goal__open {
+			background: var(--ember-500);
+			color: var(--ink-900);
+		}
+	}
+
+	.journal__count {
+		font-size: 0.9rem;
+	}
+}
+
+@keyframes news-pulse {
+	50% { transform: scale(1.35); }
+}
+
+@keyframes news-glow {
+	50% { box-shadow: 0 0 18px rgb(240 164 87 / 45%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.game__dot--news,
+	.goal.is-fresh {
+		animation: none;
 	}
 }
 
@@ -4690,25 +4917,6 @@ $dice-colors: (
 	margin: 0;
 	color: var(--wisp-400);
 	font-family: var(--font-ui);
-}
-
-.journal__clues {
-	list-style: none;
-	margin: 0;
-	padding: 0;
-	display: grid;
-	gap: 8px;
-}
-
-.journal__clue {
-	p {
-		margin: 2px 0 0;
-	}
-}
-
-.journal__clue-title {
-	font-weight: 700;
-	color: var(--ember-300);
 }
 
 @media (prefers-reduced-motion: reduce) {

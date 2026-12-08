@@ -1,5 +1,5 @@
 import type { Scene } from '@/engine/types';
-import { CLUES } from './bible';
+import { LEADS } from './bible';
 
 /**
  * CHAPITRE 1 — Une nuit au Chaudron Fêlé (intérieur de l'auberge)
@@ -185,16 +185,16 @@ export const CH1_AUBERGE: Scene[] = [
 			{
 				who: 'narrateur',
 				text: 'Pour retrouver Lisette, il faudrait des indices. Les gens d’ici savent peut-être quelque chose… et dehors, il y a la cour, le village, la forêt.',
-				if: [{ notFlag: 'indice-lumiere' }, { notFlag: 'indice-legende' }, { notFlag: 'indice-gaspard' }, { notFlag: 'indice-pff' }, { notFlag: 'indice-vision' }],
+				if: [{ cluesAmong: LEADS, under: 1 }],
 			},
 			{
 				who: 'narrateur',
 				text: 'Vous avez un premier indice. Encore un, et vous saurez où chercher.',
-				if: [{ min: 1, of: CLUES }, { notFlag: 'pret-a-partir' }],
+				if: [{ cluesAmong: LEADS, atLeast: 1 }, { notFlag: 'pret-a-partir' }],
 			},
 			{ who: 'berthe', text: 'Vous en savez assez maintenant. Allez-y, vite… avant que la Grise n’apprenne vos noms.', if: [{ flag: 'pret-a-partir' }] },
 		],
-		onEnter: [{ setFlag: 'pret-a-partir', if: [{ min: 2, of: CLUES }] }],
+		onEnter: [{ setFlag: 'pret-a-partir', if: [{ cluesAmong: LEADS, atLeast: 2 }] }],
 		choices: [
 			{ label: 'Parler à Berthe, l’aubergiste', to: 'berthe' },
 			{ label: 'S’asseoir près du vieil homme aveugle', to: 'ossian' },
@@ -287,7 +287,7 @@ export const CH1_AUBERGE: Scene[] = [
 		chapter: 1,
 		zone: 'auberge',
 		media: { image: 'img-salle-commune', music: 'mus-mystere', ambience: 'amb-taverne' },
-		onEnter: [{ setFlag: 'indice-legende', if: [{ flag: 'reve-dame' }] }],
+		onEnter: [{ clue: 'legende', if: [{ flag: 'reve-dame' }] }],
 		lines: [
 			{ who: 'ossian', text: 'Des pas jeunes… et un peu mouillés. Asseyez-vous, voyageurs. Mes yeux ne voient plus rien, mais mes oreilles voient tout.', if: [{ notVisited: 'ossian-legende' }] },
 			{ who: 'ossian', text: 'Ah, vous revoilà. Que puis-je pour vous ?', if: [{ visited: 'ossian-legende' }] },
@@ -319,7 +319,7 @@ export const CH1_AUBERGE: Scene[] = [
 			{ who: 'ossian', text: 'Elle venait souvent m’écouter, la petite. Il y a trois jours, je lui ai raconté la Dame Grise, qui s’endort quand sa lumière s’éteint.' },
 			{ who: 'ossian', text: 'Elle m’a demandé : « Et si quelqu’un lui apportait de la lumière, elle ne serait plus triste ? » Ah… Si un feu-follet est venu la chercher, elle l’a suivi de bon cœur. Pour consoler la Dame.' },
 		],
-		onEnter: [{ setFlag: 'indice-legende' }, { xp: 1 }],
+		onEnter: [{ clue: 'legende' }, { xp: 1 }],
 		choices: [{ label: '« Racontez-nous la légende de la Grise. »', to: 'ossian-legende' }],
 		next: AUTOUR,
 	},
@@ -336,7 +336,7 @@ export const CH1_AUBERGE: Scene[] = [
 			{ who: 'ossian', text: 'Et la gardienne du sanctuaire, la Dame Grise, veillait sur ce Cœur. On dit qu’elle s’endort quand la lumière s’éteint… et que ses feux-follets bleus vont chercher des enfants pour lui tenir compagnie dans son rêve.' },
 			{ who: 'ossian', text: 'Si la Grise monte, c’est que quelqu’un a touché au Cœur. Et si la petite Lisette a disparu… cherchez du côté du sanctuaire. Au-delà du gué du Héron.' },
 		],
-		onEnter: [{ setFlag: 'indice-legende' }, { clue: 'legende' }, { quest: 'q-coeur', status: 'active' }],
+		onEnter: [{ clue: 'legende' }, { quest: 'q-coeur', status: 'active' }],
 		choices: [
 			{ label: '« Comment trouver ce sanctuaire ? »', to: 'ossian-chemin' },
 		],
@@ -381,7 +381,7 @@ export const CH1_AUBERGE: Scene[] = [
 			{ who: 'ossian', text: 'Un temple blanc et un loup de cendre, dites-vous ? Alors c’est bien le Sanctuaire de l’Aube. Et si la petite dort, c’est qu’on peut encore la réveiller.', if: [{ flag: 'vision-sanctuaire' }] },
 		],
 		// La mission du tableau : Ossian paie qui lui rapporte sa carte.
-		onEnter: [{ removeItem: 'fragment-carte' }, { addItem: 'carte-ossian' }, { gold: 3 }],
+		onEnter: [{ removeItem: 'fragment-carte' }, { addItem: 'carte-ossian' }, { gold: 3 }, { quest: 'q-puits', status: 'done' }],
 		next: AUTOUR,
 	},
 	{
@@ -411,14 +411,19 @@ export const CH1_AUBERGE: Scene[] = [
 			{ who: 'gaspard', text: 'Ah, vous encore… Vous ne voulez toujours pas d’amulette ?', if: [{ flag: 'gaspard-mefiant' }, { notFlag: 'coeur-force' }] },
 			{ who: 'gaspard', text: 'Vous… Mon coffret a été ouvert, je le sais ! Si c’est vous qui avez la pierre… gardez-la. Elle me donne des cauchemars. Une dame grise qui pleure, toutes les nuits.', if: [{ flag: 'coeur-force' }, { notFlag: 'gaspard-avoue' }] },
 			// L'échoppe : la pierre dorée n'est à vendre qu'une fois qu'on sait qu'elle existe. Chère : il faudra des missions.
-			{ who: 'gaspard', text: 'Et pour les vrais connaisseurs… une pierre dorée, très rare, tiède comme une main. Quinze pièces. Pas une de moins.', if: [{ flag: 'indice-gaspard' }, { notItem: 'coeur-aube' }, { notFlag: 'gaspard-avoue' }] },
+			{ who: 'gaspard', text: 'Et pour les vrais connaisseurs… une pierre dorée, très rare, tiède comme une main. Quinze pièces. Pas une de moins.', if: [{ any: [{ clue: 'coffret' }, { clue: 'pierre-gaspard' }] }, { notItem: 'coeur-aube' }, { notFlag: 'gaspard-avoue' }] },
 			{ who: 'gaspard', text: 'Une affaire, mes amis, une affaire ! …Et entre nous, je dormirai mieux sans elle.', if: [{ item: 'coeur-aube' }, { notFlag: 'coeur-force' }, { notFlag: 'gaspard-avoue' }] },
 		],
 		shop: {
 			items: [
 				{ id: 'amulette', price: 5, if: [{ notItem: 'amulette' }] },
 				{ id: 'potion', price: 4 },
-				{ id: 'coeur-aube', price: 15, if: [{ flag: 'indice-gaspard' }, { notItem: 'coeur-aube' }, { notFlag: 'gaspard-avoue' }, { notFlag: 'coeur-force' }] },
+				{
+					id: 'coeur-aube',
+					price: 15,
+					if: [{ any: [{ clue: 'coffret' }, { clue: 'pierre-gaspard' }] }, { notItem: 'coeur-aube' }, { notFlag: 'gaspard-avoue' }, { notFlag: 'coeur-force' }],
+					effects: [{ quest: 'q-coeur', status: 'active' }],
+				},
 			],
 		},
 		choices: [
@@ -446,11 +451,11 @@ export const CH1_AUBERGE: Scene[] = [
 			},
 			{
 				label: '« Vous êtes arrivé quand, à Combeloup ? »',
-				if: [{ notFlag: 'indice-gaspard' }],
+				if: [{ notClue: 'pierre-gaspard' }],
 				check: {
 					stat: 'charme',
 					difficulty: 'moyen',
-					success: { to: 'gaspard-gaffe', effects: [{ setFlag: 'indice-gaspard' }] },
+					success: { to: 'gaspard-gaffe' },
 					failure: {
 						to: 'gaspard',
 						text: 'Gaspard éclate de rire et change de sujet : « Moi ? Je suis de partout et de nulle part ! Un ruban ? »',
@@ -517,8 +522,8 @@ export const CH1_AUBERGE: Scene[] = [
 		onEnter: [
 			{ addItem: 'coeur-aube' },
 			{ setFlag: 'gaspard-avoue' },
-			{ setFlag: 'indice-gaspard' },
 			{ clue: 'pierre-gaspard' },
+			{ quest: 'q-coeur', status: 'active' },
 			{ quest: 'q-gaspard', status: 'done' },
 		],
 		next: AUTOUR,
@@ -810,7 +815,7 @@ export const CH1_AUBERGE: Scene[] = [
 			{ who: 'pff', text: 'Sur la route, c’était Pff ! Pff vous a suivis jusqu’ici. Pff a eu peur de la grosse dame à la porte, alors Pff est passé par le soupirail.', if: [{ flag: 'vu-brumelin' }] },
 			{ who: 'narrateur', text: 'Sans attendre la réponse, Pff saute dans votre sac et ne laisse dépasser que ses deux oreilles. Là-haut, Berthe n’en revient pas : plus un rat ne bouge. Elle vous glisse les quatre pièces promises.' },
 		],
-		onEnter: [{ setFlag: 'pff-ami' }, { setFlag: 'indice-pff' }, { clue: 'pff' }, { quest: 'q-cave', status: 'done' }, { setFlag: 'cave-finie' }, { gold: 4 }],
+		onEnter: [{ setFlag: 'pff-ami' }, { clue: 'pff' }, { quest: 'q-cave', status: 'done' }, { setFlag: 'cave-finie' }, { gold: 4 }],
 		next: AUTOUR,
 	},
 
@@ -833,6 +838,7 @@ export const CH1_AUBERGE: Scene[] = [
 				label: '🐀 « Quelque chose fait peur aux rats de ma cave. Qui ira voir ? » — Berthe',
 				reward: 4,
 				to: 'cuisine',
+				effects: [{ quest: 'q-cave', status: 'active' }],
 				if: [{ notFlag: 'cave-finie' }],
 				text: 'Vous décrochez le papier. Berthe pousse la porte de la cuisine pour vous : « Par la trappe, au fond. Moi, je n’y descends plus ! »',
 			},
@@ -840,6 +846,7 @@ export const CH1_AUBERGE: Scene[] = [
 				label: '🐈‍⬛ « Perdu : chat noir aux yeux d’or, répond (rarement) au nom de Minuit. » — Corvine, la hutte de la lisière',
 				reward: 4,
 				to: 'hutte',
+				effects: [{ quest: 'q-minuit', status: 'active' }],
 				if: [{ notFlag: 'minuit-rendu' }, { notItem: 'minuit' }],
 				text: 'Vous décrochez le papier, qui sent l’ortie et la menthe, et partez vers la lisière.',
 			},
@@ -847,6 +854,7 @@ export const CH1_AUBERGE: Scene[] = [
 				label: '🗺️ « Récompense à qui me rapportera ma vieille carte, tombée au fond du puits. » — Ossian',
 				reward: 3,
 				to: 'puits',
+				effects: [{ quest: 'q-puits', status: 'active' }],
 				if: [{ notFlag: 'puits-fini' }],
 				text: 'Vous décrochez le papier, écrit d’une main tremblante, et descendez jusqu’au vieux puits de la place.',
 			},
@@ -854,6 +862,7 @@ export const CH1_AUBERGE: Scene[] = [
 				label: '🐔 « Des brumelins volent mes œufs toutes les nuits ! Chassez-les ! » — Berthe',
 				reward: 5,
 				to: 'poulailler',
+				effects: [{ quest: 'q-poulailler', status: 'active' }],
 			},
 			{
 				label: '🍽️ « Cherche des bras : vaisselle et épluchures. Soupe offerte. » — Berthe',

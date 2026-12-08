@@ -23,6 +23,8 @@ export function validateCampaign(campaign: Campaign, common: MediaAsset[]): stri
 			if ('notMet' in c) need(Boolean(campaign.npcs[c.notMet]), `${where} : personnage inconnu « ${c.notMet} »`);
 			if ('clue' in c) need(Boolean(campaign.clues?.[c.clue]), `${where} : indice inconnu « ${c.clue} »`);
 			if ('notClue' in c) need(Boolean(campaign.clues?.[c.notClue]), `${where} : indice inconnu « ${c.notClue} »`);
+			if ('cluesAmong' in c) for (const id of c.cluesAmong) need(Boolean(campaign.clues?.[id]), `${where} : indice inconnu « ${id} »`);
+			if ('any' in c) checkConds(where, c.any);
 		}
 	};
 	const checkEffects = (where: string, effects?: Effect[]) => {
@@ -38,6 +40,16 @@ export function validateCampaign(campaign: Campaign, common: MediaAsset[]): stri
 
 	need(sceneIds.has(campaign.startScene), `Scène de départ inconnue « ${campaign.startScene} »`);
 	for (const id of Object.keys(campaign.startItems ?? {})) need(Boolean(campaign.items[id]), `Sac de départ : objet inconnu « ${id} »`);
+	for (const q of Object.values(campaign.quests)) {
+		if (q.giver) need(Boolean(campaign.npcs[q.giver]), `Quête « ${q.id} » : personnage inconnu « ${q.giver} »`);
+		for (const st of q.steps ?? []) {
+			checkConds(`Quête « ${q.id} », étape « ${st.text} »`, st.done);
+			checkConds(`Quête « ${q.id} », étape « ${st.text} »`, st.if);
+			for (const id of st.count?.clues ?? []) need(Boolean(campaign.clues?.[id]), `Quête « ${q.id} » : indice inconnu « ${id} »`);
+			need(Boolean(st.done || st.count), `Quête « ${q.id} », étape « ${st.text} » : rien ne dit quand elle est faite (done ou count)`);
+		}
+	}
+	for (const [id, c] of Object.entries(campaign.clues ?? {})) checkConds(`Indice « ${id} »`, c.then?.done);
 	for (const zone of Object.values(campaign.zones))
 		for (const r of zone.recalls ?? []) need(sceneIds.has(r), `Zone ${zone.id} : rappel inconnu « ${r} »`);
 
@@ -78,6 +90,7 @@ export function validateCampaign(campaign: Campaign, common: MediaAsset[]): stri
 			need(Boolean(campaign.items[o.id]), `${w} : échoppe, objet inconnu « ${o.id} »`);
 			need(o.price > 0, `${w} : échoppe, prix à zéro pour « ${o.id} »`);
 			checkConds(`${w}, échoppe`, o.if);
+			checkEffects(`${w}, échoppe`, o.effects);
 		}
 		if (s.search) {
 			need(media.has(s.search.image), `${w} : image de fouille inconnue « ${s.search.image} »`);
@@ -179,6 +192,7 @@ export function deadFlags(campaign: Campaign): string[] {
 			if ('flag' in c) used.add(c.flag);
 			if ('notFlag' in c) used.add(c.notFlag);
 			if ('of' in c) c.of.forEach((f) => used.add(f));
+			if ('any' in c) conds(c.any);
 		}
 	};
 	const effects = (es?: Effect[]) => {
@@ -188,10 +202,14 @@ export function deadFlags(campaign: Campaign): string[] {
 		}
 	};
 	for (const z of Object.values(campaign.zones)) if (z.leashUntil) used.add(z.leashUntil);
+	// Le journal relit aussi des drapeaux (étapes des quêtes, pistes des indices), et l'échoppe en pose.
+	for (const q of Object.values(campaign.quests)) q.steps?.forEach((st) => (conds(st.done), conds(st.if)));
+	for (const c of Object.values(campaign.clues ?? {})) conds(c.then?.done);
 	for (const s of Object.values(campaign.scenes)) {
 		s.lines.forEach((l) => conds(l.if));
 		effects(s.onEnter);
 		s.redirects?.forEach((r) => conds(r.if));
+		s.shop?.items.forEach((o) => (conds(o.if), effects(o.effects)));
 		for (const c of s.choices ?? []) {
 			conds(c.if);
 			effects(c.effects);

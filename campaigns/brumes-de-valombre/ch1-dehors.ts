@@ -162,7 +162,7 @@ export const CH1_DEHORS: Scene[] = [
 			{ who: 'tilo', text: 'Elle a dit « Elle est si jolie, je veux voir où elle va. » Je lui ai dit non ! Mais elle l’a suivie jusqu’à la lisière du Bois-Noir. Moi… moi j’ai eu peur, je suis resté.' },
 			{ who: 'tilo', text: 'Tenez. C’est ma lanterne. Sa flamme ne s’éteint jamais, même dans la Grise. Ramenez-la, d’accord ? Et ramenez Lisette.' },
 		],
-		onEnter: [{ setFlag: 'indice-lumiere' }, { clue: 'lumiere-bleue' }, { addItem: 'lanterne' }],
+		onEnter: [{ clue: 'lumiere-bleue' }, { addItem: 'lanterne' }],
 		choices: [
 			{ label: '« Promis, Tilo. »', to: 'cour' },
 			{ label: 'Grimper au grenier voir ce qui miaule', to: 'grenier', if: [{ notItem: 'minuit' }, { notFlag: 'minuit-rendu' }] },
@@ -259,7 +259,7 @@ export const CH1_DEHORS: Scene[] = [
 		lines: [
 			{ who: 'narrateur', text: 'Des rubans, des peignes, des cailloux peints… et au fond, un petit coffret de bois fermé par un cadenas. C’est de là que vient la lumière dorée. Elle pulse doucement, comme si elle respirait.' },
 		],
-		onEnter: [{ setFlag: 'indice-gaspard' }, { clue: 'coffret' }],
+		onEnter: [{ clue: 'coffret' }],
 		// Le cadenas : la Guerrière l'arrache, le mage le fait sauter ; sinon un jet difficile, ou faire parler Gaspard.
 		talents: {
 			guerrier: { to: 'roulotte-coeur', text: 'Force : vous prenez le cadenas à pleine main et tirez. CRAC ! L’anneau de fer cède comme une brindille.' },
@@ -292,7 +292,7 @@ export const CH1_DEHORS: Scene[] = [
 			{ who: 'narrateur', text: 'Clac ! Le couvercle s’ouvre. Une pierre dorée, tiède comme une main, bat tout doucement dans la paille. Vous sentez que la brume autour de vous recule d’un pas.' },
 			{ who: 'narrateur', text: 'Ce n’est pas un caillou ordinaire. C’est quelque chose de très ancien… et qui n’a rien à faire dans une roulotte.' },
 		],
-		onEnter: [{ addItem: 'coeur-aube' }, { setFlag: 'coeur-force' }],
+		onEnter: [{ addItem: 'coeur-aube' }, { setFlag: 'coeur-force' }, { quest: 'q-coeur', status: 'active' }],
 		choices: [{ label: 'Montrer la pierre au vieil Ossian', to: 'ossian' }],
 		next: 'cour',
 	},
@@ -330,7 +330,7 @@ export const CH1_DEHORS: Scene[] = [
 				{ name: 'le brumelin guetteur', hearts: 3 },
 				{ name: 'le brumelin gobeur', hearts: 3 },
 			],
-			victory: { to: 'poulailler-fin', effects: [{ xp: 1 }] },
+			victory: { to: 'poulailler-fin' },
 			defeat: { to: 'defaite-auberge' },
 			talk: {
 				label: 'Leur proposer un marché : un œuf chacun, et ils s’en vont',
@@ -358,7 +358,7 @@ export const CH1_DEHORS: Scene[] = [
 			{ who: 'narrateur', text: 'Les brumelins détalent dans la brume. Les poules se remettent à couver en grommelant. Depuis le seuil de l’auberge, sans oser faire un pas dehors, Berthe applaudit à tout rompre.' },
 			{ who: 'berthe', text: 'Bravo, mes poussins ! Attrapez : cinq pièces, comme promis. Et revenez quand vous voulez, ils reviennent toujours, ces chapardeurs.' },
 		],
-		onEnter: [{ gold: 5 }],
+		onEnter: [{ gold: 5 }, { quest: 'q-poulailler', status: 'done' }],
 		choices: [AUBERGE, { label: 'Retourner dans la cour', to: 'cour' }],
 	},
 
@@ -453,7 +453,7 @@ export const CH1_DEHORS: Scene[] = [
 					r: 8,
 					label: 'la poussière bleue',
 					text: 'Elle est froide, et elle sent la pluie. Ce n’est pas de la poussière : c’est de la brume devenue lumière. Un feu-follet est passé par là.',
-					effects: [{ setFlag: 'indice-lumiere' }, { clue: 'lumiere-bleue' }],
+					effects: [{ clue: 'lumiere-bleue' }],
 				},
 				{
 					id: 'oreiller',
@@ -613,7 +613,6 @@ export const CH1_DEHORS: Scene[] = [
 			{ addItem: 'fragment-carte', if: [{ notFlag: 'puits-fini' }] },
 			{ gold: 3, if: [{ notFlag: 'puits-fini' }] },
 			{ setFlag: 'puits-fini' },
-			{ quest: 'q-puits', status: 'done' },
 		],
 		choices: [{ label: 'Coller l’oreille contre la pierre qui chante', to: 'puits-vision', if: [{ notFlag: 'vision-sanctuaire' }] }, ...REMONTER_DU_PUITS],
 	},
@@ -633,7 +632,7 @@ export const CH1_DEHORS: Scene[] = [
 			{ who: 'narrateur', text: 'Et sur les marches du temple, couché comme un chien de garde, un grand loup fait de cendre et de braises lève la tête… et vous regarde.' },
 			{ who: 'narrateur', text: 'Plouf ! L’image se brouille. Il ne reste que l’eau froide et la berceuse. Mais maintenant, vous savez : Lisette est vivante. Elle dort, quelque part dans le Bois-Noir.' },
 		],
-		onEnter: [{ setFlag: 'vision-sanctuaire' }, { setFlag: 'indice-vision' }, { clue: 'vision' }, { clue: 'berceuse' }, { xp: 1 }],
+		onEnter: [{ setFlag: 'vision-sanctuaire' }, { clue: 'vision' }, { clue: 'berceuse' }, { xp: 1 }],
 		choices: REMONTER_DU_PUITS,
 	},
 
@@ -744,7 +743,7 @@ export const CH1_DEHORS: Scene[] = [
 					success: {
 						to: 'sous-bois',
 						text: 'Accrochée à une ronce, une écharpe rouge ! Lisette est bien passée par ici.',
-						effects: [{ addItem: 'echarpe-rouge' }, { setFlag: 'indice-lumiere' }, { clue: 'lumiere-bleue' }],
+						effects: [{ addItem: 'echarpe-rouge' }, { clue: 'lumiere-bleue' }],
 					},
 					failure: { to: 'sous-bois-profond', text: 'Rien… à part de la boue. Et la lumière bleue qui s’éloigne. Vous la suivez sans réfléchir.' },
 				},
@@ -756,7 +755,7 @@ export const CH1_DEHORS: Scene[] = [
 			rodeur: {
 				if: [{ notItem: 'echarpe-rouge' }],
 				text: 'Œil de lynx : là, accrochée à une ronce, une tache rouge ! Une écharpe. Lisette est bien passée par ici.',
-				effects: [{ addItem: 'echarpe-rouge' }, { setFlag: 'indice-lumiere' }, { clue: 'lumiere-bleue' }],
+				effects: [{ addItem: 'echarpe-rouge' }, { clue: 'lumiere-bleue' }],
 			},
 		},
 	},
@@ -961,7 +960,7 @@ export const CH1_DEHORS: Scene[] = [
 					success: {
 						to: 'lisiere',
 						text: 'Hop ! Vous attrapez l’écharpe au vol. Les brumelins s’éparpillent en sifflant comme des bouilloires.',
-						effects: [{ addItem: 'echarpe-rouge' }, { setFlag: 'indice-lumiere' }, { clue: 'lumiere-bleue' }],
+						effects: [{ addItem: 'echarpe-rouge' }, { clue: 'lumiere-bleue' }],
 					},
 					failure: { to: 'combat-rappel', text: 'Vous glissez sur la mousse ! Les brumelins vous ont vus. Ils vous sautent dessus en ricanant !' },
 				},
@@ -974,7 +973,7 @@ export const CH1_DEHORS: Scene[] = [
 					success: {
 						to: 'lisiere',
 						text: 'Les brumelins éclatent de rire et vous font tourner avec eux. Quand la chanson s’arrête, ils vous laissent leur trésor en cadeau, et filent dans les arbres.',
-						effects: [{ addItem: 'echarpe-rouge', if: [{ notItem: 'echarpe-rouge' }] }, { setFlag: 'indice-lumiere' }, { clue: 'lumiere-bleue' }, { xp: 1 }],
+						effects: [{ addItem: 'echarpe-rouge', if: [{ notItem: 'echarpe-rouge' }] }, { clue: 'lumiere-bleue' }, { xp: 1 }],
 					},
 					failure: { to: 'combat-rappel', text: 'Vous chantez faux. Très faux. Les brumelins se bouchent les oreilles… et vous attaquent !' },
 				},

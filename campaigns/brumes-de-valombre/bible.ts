@@ -19,7 +19,7 @@ import type { Campaign, Item, Npc, Place, Quest, Zone } from '@/engine/types';
  *   Chapitre 1 (Combeloup, l'auberge du Chaudron Fêlé) : pivot = la salle commune.
  *     On explore librement auberge, cour, village, lisière. Une « laisse » ramène le groupe
  *     à l'auberge (tempête, loups, cloche de Berthe, sergent Brac) s'il s'éloigne trop.
- *     Il faut 2 indices sur 4 pour pouvoir partir. 4 quêtes secondaires.
+ *     Il faut 2 pistes sur Lisette (LEADS, indices du journal) pour pouvoir partir. Missions du tableau.
  *     Façon escape game (docs/mecaniques-aventure.md) : le sac de départ (corde, briquet, pain)
  *     ne sert que si l'on y pense ; chaque classe a son talent hors combat, jamais indispensable ;
  *     la chambre de Lisette se fouille (dans le noir sans lumière) ; la pierre du puits chante
@@ -239,21 +239,37 @@ export const ITEMS: Record<string, Item> = {
 	},
 };
 
+/** Les pistes sur Lisette (indices du journal) : il en faut 2 pour partir au chapitre 2. Les autres indices ouvrent des conversations. */
+export const LEADS = ['lumiere-bleue', 'legende', 'pierre-gaspard', 'pff', 'vision'];
+
+/**
+ * Chaque étape dit un BUT, jamais la solution : le journal et le bandeau 🎯 disent quoi faire, les joueurs trouvent comment.
+ */
 export const QUESTS: Record<string, Quest> = {
 	'q-lisette': {
 		id: 'q-lisette',
 		title: 'Où est Lisette ?',
 		kind: 'principale',
-		description:
-			'La fille du meunier a disparu dans la brume. Rassemblez au moins deux indices à Combeloup avant de partir à sa recherche.',
+		description: 'La fille du meunier a disparu dans la brume. Elle a des nattes brunes et une écharpe rouge.',
 		xp: 6,
+		steps: [
+			{ text: 'Trouver des pistes sur Lisette, à Combeloup : interroger les gens, fouiller, écouter', count: { clues: LEADS, need: 2 } },
+			{ text: 'Partir à sa recherche dans le Bois-Noir : tout le monde attend dans la salle commune', done: [{ visited: 'depart' }] },
+			{ text: 'Trouver le sanctuaire, au cœur du Bois-Noir', if: [{ visited: 'depart' }], done: [{ visited: 'sanctuaire' }] },
+			{ text: 'Réveiller Lisette', if: [{ visited: 'sanctuaire' }], done: [{ quest: 'q-lisette', status: 'done' }] },
+		],
 	},
 	'q-coeur': {
 		id: 'q-coeur',
 		title: 'Le Cœur de l’Aube',
 		kind: 'principale',
-		description: 'La pierre dorée volée au sanctuaire doit retrouver sa place sur l’autel.',
+		description: 'Une pierre dorée, le Cœur de l’Aube, a été prise au sanctuaire. Tant qu’elle n’y est pas, la Grise monte.',
 		xp: 6,
+		steps: [
+			{ text: 'Découvrir qui a pris la pierre du sanctuaire', done: [{ any: [{ clue: 'pierre-gaspard' }, { clue: 'coffret' }, { item: 'coeur-aube' }] }] },
+			{ text: 'Récupérer la pierre dorée', done: [{ any: [{ item: 'coeur-aube' }, { visited: 'coeur-rendu' }] }] },
+			{ text: 'La rendre à la Dame Grise, au sanctuaire', done: [{ visited: 'coeur-rendu' }] },
+		],
 	},
 	'q-cave': {
 		id: 'q-cave',
@@ -261,6 +277,9 @@ export const QUESTS: Record<string, Quest> = {
 		kind: 'secondaire',
 		description: 'Quelque chose effraie les rats de la cave de Berthe, qui envahissent la cuisine.',
 		xp: 3,
+		giver: 'berthe',
+		reward: 4,
+		steps: [{ text: 'Descendre à la cave, par la cuisine, et découvrir ce qui fait peur aux rats', done: [{ flag: 'cave-finie' }] }],
 	},
 	'q-minuit': {
 		id: 'q-minuit',
@@ -268,20 +287,34 @@ export const QUESTS: Record<string, Quest> = {
 		kind: 'secondaire',
 		description: 'Minuit, le chat noir de l’herboriste, n’est pas rentré depuis que la brume est montée.',
 		xp: 3,
+		giver: 'corvine',
+		reward: 4,
+		steps: [
+			{ text: 'Trouver Minuit, le chat noir aux yeux d’or', done: [{ any: [{ item: 'minuit' }, { flag: 'minuit-rendu' }] }] },
+			{ text: 'Le ramener à Dame Corvine, dans sa hutte de la lisière', if: [{ any: [{ item: 'minuit' }, { flag: 'minuit-rendu' }] }], done: [{ flag: 'minuit-rendu' }] },
+		],
 	},
 	'q-puits': {
 		id: 'q-puits',
 		title: 'Le puits qui chante',
 		kind: 'secondaire',
-		description: 'Une berceuse monte du vieux puits de la place. Qui chante au fond de l’eau ? Ossian a perdu sa carte là-dedans.',
+		description: 'Une berceuse monte du vieux puits de la place. Ossian y a perdu sa carte, il y a bien longtemps.',
 		xp: 3,
+		giver: 'ossian',
+		reward: 3,
+		steps: [
+			{ text: 'Trouver un moyen de descendre au fond du vieux puits', done: [{ visited: 'fond-puits' }] },
+			{ text: 'Découvrir d’où vient la berceuse', if: [{ visited: 'fond-puits' }], done: [{ flag: 'puits-fini' }] },
+			{ text: 'Rapporter la carte à Ossian, près du feu de l’auberge', if: [{ flag: 'puits-fini' }], done: [{ visited: 'ossian-carte' }] },
+		],
 	},
 	'q-gaspard': {
 		id: 'q-gaspard',
 		title: 'Les amulettes de Gaspard',
 		kind: 'secondaire',
-		description: 'Le colporteur vend des « amulettes anti-brume ». Et s’il cachait quelque chose ?',
+		description: 'Les « amulettes anti-brume » du colporteur sont des cailloux peints. Et s’il cachait autre chose ?',
 		xp: 2,
+		steps: [{ text: 'Faire avouer Gaspard', done: [{ any: [{ flag: 'gaspard-avoue' }, { flag: 'gaspard-sauve' }] }] }],
 	},
 	'q-heron': {
 		id: 'q-heron',
@@ -289,6 +322,18 @@ export const QUESTS: Record<string, Quest> = {
 		kind: 'secondaire',
 		description: 'L’Esprit du Héron ne laisse passer que ceux qui résolvent son énigme.',
 		xp: 2,
+		steps: [{ text: 'Répondre à l’énigme du Héron', done: [{ quest: 'q-heron', status: 'done' }] }],
+	},
+	'q-poulailler': {
+		id: 'q-poulailler',
+		title: 'Les voleurs d’œufs',
+		kind: 'secondaire',
+		description: 'Des brumelins volent les œufs de Berthe toutes les nuits. Ils reviennent toujours : on peut les chasser encore et encore.',
+		xp: 1,
+		giver: 'berthe',
+		reward: 5,
+		repeatable: true,
+		steps: [{ text: 'Chasser les brumelins du poulailler, derrière l’écurie', done: [{ quest: 'q-poulailler', status: 'done' }] }],
 	},
 };
 
@@ -298,19 +343,51 @@ export const START_ITEMS: Campaign['startItems'] = { corde: 1, briquet: 1, pain:
 /** Les indices notés dans le journal. Certains ouvrent une conversation ailleurs (condition `clue`). */
 export const JOURNAL_CLUES: Campaign['clues'] = {
 	'lumiere-bleue': { title: 'La lumière bleue', text: 'Lisette a suivi une petite lumière bleue, un feu-follet, jusqu’à la lisière du Bois-Noir.' },
-	'lettre-lisette': { title: 'Le mot de Lisette', text: 'Sous son oreiller : « Tilo, ce soir je suis la lumière bleue. Ne dis rien à personne, promis ! » Tilo en sait plus qu’il ne le dit.' },
-	'dessin-lisette': { title: 'Le dessin de Lisette', text: 'Une grande dame grise qui pleure, une lanterne vide, et écrit en gros : « Ossian dit qu’elle est triste. » Ossian lui a raconté quelque chose…' },
+	'lettre-lisette': {
+		title: 'Le mot de Lisette',
+		text: 'Sous son oreiller : « Tilo, ce soir je suis la lumière bleue. Ne dis rien à personne, promis ! »',
+		then: { text: 'Tilo, le garçon d’écurie, en sait plus qu’il ne le dit.', done: [{ visited: 'tilo-raconte' }] },
+	},
+	'dessin-lisette': {
+		title: 'Le dessin de Lisette',
+		text: 'Une grande dame grise qui pleure, une lanterne vide, et écrit en gros : « Ossian dit qu’elle est triste. »',
+		then: { text: 'Qu’est-ce qu’Ossian a bien pu raconter à Lisette ?', done: [{ visited: 'ossian-dessin' }] },
+	},
 	legende: { title: 'La Lanterne d’Aube', text: 'Au sanctuaire du Bois-Noir, la Dame Grise veillait sur le Cœur de l’Aube. Si la Grise monte, c’est que quelqu’un a touché au Cœur.' },
-	coffret: { title: 'Le coffret de Gaspard', text: 'Sous la bâche de sa roulotte, Gaspard cache un coffret cadenassé d’où sort une lumière dorée, qui bat comme un cœur.' },
-	'pierre-gaspard': { title: 'La pierre de Gaspard', text: 'Il y a sept jours, Gaspard a ramassé une pierre qui brillait sur un autel, dans des ruines du Bois-Noir. Le jour où la Grise a commencé à monter.' },
-	pff: { title: 'Ce que dit Pff', text: 'Quelqu’un a volé la pierre qui brille de la Dame Grise. Pff connaît un chemin secret sous les racines.' },
-	berceuse: { title: 'Les mots de la berceuse', text: '« Dors, petite… je ne serai plus seule… » La Dame Grise chante pour ne pas rester seule.' },
+	coffret: {
+		title: 'Le coffret de Gaspard',
+		text: 'Sous la bâche de sa roulotte, Gaspard cache un coffret cadenassé d’où sort une lumière dorée, qui bat comme un cœur.',
+		then: {
+			text: 'Un sergent qui n’aime pas les voleurs aimerait sûrement savoir ça… à moins d’ouvrir ce coffret soi-même.',
+			done: [{ any: [{ visited: 'brac-gaspard' }, { flag: 'gaspard-avoue' }, { item: 'coeur-aube' }, { visited: 'coeur-rendu' }] }],
+		},
+	},
+	'pierre-gaspard': {
+		title: 'La pierre de Gaspard',
+		text: 'Il y a sept jours, Gaspard a ramassé une pierre qui brillait sur un autel, dans des ruines du Bois-Noir. Le jour où la Grise a commencé à monter.',
+		then: {
+			text: 'Un sergent qui n’aime pas les voleurs aimerait sûrement savoir ça.',
+			done: [{ any: [{ visited: 'brac-gaspard' }, { flag: 'gaspard-avoue' }, { item: 'coeur-aube' }, { visited: 'coeur-rendu' }] }],
+		},
+	},
+	pff: {
+		title: 'Ce que dit Pff',
+		text: 'Quelqu’un a volé la pierre qui brille de la Dame Grise. Pff connaît un chemin secret sous les racines.',
+		then: { text: 'Dans le Bois-Noir, Pff saura montrer son chemin.', done: [{ any: [{ visited: 'terriers' }, { visited: 'sanctuaire' }] }] },
+	},
+	berceuse: {
+		title: 'Les mots de la berceuse',
+		text: '« Dors, petite… je ne serai plus seule… » La Dame Grise chante pour ne pas rester seule.',
+		then: { text: 'Une chanson qu’on connaît par cœur, on peut la chanter avec quelqu’un…', done: [{ visited: 'autel' }] },
+	},
 	vision: { title: 'La vision du puits', text: 'Lisette dort dans un temple blanc, au cœur du Bois-Noir, gardée par un grand loup de cendre.' },
-	'loup-maison': { title: 'Le Loup de Cendre', text: 'Selon Corvine, il garde, il ne hait pas, et il aime ce qui sent bon la maison et le foyer.' },
+	'loup-maison': {
+		title: 'Le Loup de Cendre',
+		text: 'Selon Corvine, il garde, il ne hait pas, et il aime ce qui sent bon la maison et le foyer.',
+		then: { text: 'Devant le Loup, se souvenir de ce qui sent bon la maison.', done: [{ any: [{ flag: 'loup-ami' }, { flag: 'louveteau' }] }] },
+	},
 };
 
-/** Drapeaux d'indices : il en faut 2 pour lancer le chapitre 2. */
-export const CLUES = ['indice-lumiere', 'indice-legende', 'indice-gaspard', 'indice-pff', 'indice-vision'];
 
 /**
  * Trajets d'une zone à l'autre : on ne change jamais de lieu sans le raconter (voir docs/conventions.md).
