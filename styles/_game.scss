@@ -1,29 +1,63 @@
 @use 'tokens' as *;
 
 /* ============ Écran de jeu ============ */
+/*
+ * Hors combat (.game--cinema) : l'image de la scène en plein écran, et par-dessus, en haut au centre le titre,
+ * le chapitre et l'objectif 🎯 ; à gauche les héros ; au centre le récit qui remonte en s'effaçant, puis
+ * « Que faites-vous ? » et les choix ; en bas à droite le dock (talents, sac, journal) ; en bas à gauche l'accueil.
+ * En combat (.game--fight) : une barre en haut, puis le plateau.
+ */
 .game {
+	--game-gutter: clamp(12px, 2.4vw, 32px);
+
 	min-height: 100vh;
 
 	&__bar {
 		position: sticky;
 		top: 0;
 		z-index: 20;
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, auto) minmax(0, 1fr);
+		align-items: start;
 		gap: 8px 16px;
-		padding: 10px var(--gutter);
+		padding: 10px var(--game-gutter);
 		background: rgb(13 17 27 / 88%);
 		backdrop-filter: blur(8px);
 		border-bottom: 1px solid rgb(213 219 230 / 8%);
 	}
 
-	&__back {
-		color: var(--mist-300);
+	&__home {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px;
+	}
+
+	/* La bulle « ← Accueil » (en bas à gauche, hors combat). */
+	&__home-link {
+		display: inline-flex;
+		align-items: center;
+		min-height: 40px;
+		padding: 6px 16px;
+		border-radius: 999px;
+		border: 1px solid rgb(205 184 139 / 35%);
+		background: rgb(13 17 27 / 80%);
+		color: var(--parchment-200);
+		font-family: var(--font-title);
+		font-size: 0.85rem;
+		letter-spacing: 0.06em;
 		text-decoration: none;
-		font-size: 0.95rem;
-		font-family: var(--font-ui);
-		font-weight: 600;
+		transition: border-color 0.15s, color 0.15s;
+
+		&:hover {
+			border-color: var(--ember-400);
+			color: var(--parchment-100);
+		}
+
+		&:focus-visible {
+			outline: none;
+			box-shadow: var(--focus);
+		}
 	}
 
 	&__sandbox {
@@ -38,106 +72,87 @@
 
 	&__titles {
 		display: grid;
-		flex: 1;
-		min-width: 180px;
+		justify-items: center;
+		gap: 4px;
+		text-align: center;
 		line-height: 1.2;
 	}
 
-	&__campaign {
+	&__scene-title {
+		margin: 0;
 		font-family: var(--font-title);
+		font-size: clamp(1.1rem, 2vw, 1.45rem);
+		font-variant: small-caps;
+		letter-spacing: 0.04em;
 		color: var(--parchment-100);
+		text-shadow: 0 2px 12px rgb(0 0 0 / 80%);
 	}
 
 	&__chapter {
-		font-size: 0.85rem;
-		font-family: var(--font-ui);
-		font-weight: 600;
-		color: var(--mist-400);
+		margin: 0;
+		font-size: 0.9rem;
+		color: var(--parchment-300);
+		text-shadow: 0 1px 6px rgb(0 0 0 / 80%);
 	}
 
-	&__tools {
+	&__corner {
 		display: flex;
-		flex-wrap: wrap;
+		align-items: center;
+		justify-content: flex-end;
 		gap: 6px;
 	}
 
-	/*
-	 * Toute la largeur, coupée en deux (grand écran) : à gauche l'image de la scène (ou le plateau en combat),
-	 * à droite la boîte de dialogue. Chaque colonne prend la hauteur de l'écran sous la barre : le récit défile
-	 * dans sa colonne, les choix restent en bas. Sur un écran plus étroit : l'image, puis le dialogue, l'un sous l'autre.
-	 */
-	&__layout {
-		--layout-h: calc(100dvh - var(--game-bar, 64px));
+	/* Petits boutons ronds du coin (imprimer, réglages), comme le son. */
+	&__icon-btn {
+		display: grid;
+		place-items: center;
+		width: 40px;
+		height: 40px;
+		border-radius: 50%;
+		border: 1px solid transparent;
+		background: transparent;
+		color: var(--parchment-200);
+		font-size: 1.15rem;
+		text-decoration: none;
+		cursor: pointer;
+		transition: border-color 0.15s, background 0.15s;
 
+		&:hover {
+			border-color: rgb(205 184 139 / 35%);
+			background: rgb(13 17 27 / 60%);
+		}
+
+		&:focus-visible {
+			outline: none;
+			box-shadow: var(--focus);
+		}
+	}
+
+	&__layout {
 		display: grid;
 		gap: 20px;
-		padding: 16px var(--gutter) 64px;
-
-		@media (min-width: $bp-l) {
-			grid-template-columns: minmax(0, 11fr) minmax(380px, 9fr);
-			gap: 24px;
-			height: var(--layout-h);
-			padding-bottom: 16px;
-			overflow: hidden;
-		}
+		padding: 16px var(--game-gutter) 64px;
 	}
 
 	&__visual {
 		min-width: 0;
-
-		@media (min-width: $bp-l) {
-			height: 100%;
-			min-height: 0;
-		}
 	}
-
 
 	&__dialog {
 		display: grid;
 		align-content: start;
-		gap: 20px;
+		gap: 16px;
 		min-width: 0;
 		outline: none;
-
-		@media (min-width: $bp-l) {
-			display: flex;
-			flex-direction: column;
-			height: 100%;
-			min-height: 0;
-
-			/* Le récit défile ; les choix restent visibles en bas. */
-			.story {
-				flex: 1 1 auto;
-				min-height: 0;
-				overflow-y: auto;
-				overscroll-behavior: contain;
-				padding-right: 6px;
-				scrollbar-gutter: stable;
-			}
-
-			.decide,
-			.ending {
-				flex: 0 0 auto;
-				max-height: 58%;
-				overflow-y: auto;
-			}
-		}
 	}
 
 	&__stage {
 		position: relative;
-		border-radius: var(--radius-l);
 		overflow: hidden;
-		box-shadow: var(--shadow-l);
 		/* Le cadre 16:9 de l'image se dimensionne sur la scène (comme une couverture). */
 		container-type: size;
-		aspect-ratio: 16 / 9;
 		width: 100%;
-
-		@media (min-width: $bp-l) {
-			aspect-ratio: auto;
-			height: 100%;
-		}
+		height: 100%;
 	}
 
 	/* L'image et ses lumières, en 16:9 : la scène la recadre en la couvrant entièrement, les lumières restent calées. */
@@ -167,46 +182,6 @@
 		mix-blend-mode: screen;
 	}
 
-	&__scene-title {
-		position: absolute;
-		left: 0;
-		right: 0;
-		bottom: 0;
-		margin: 0;
-		padding: 40px 24px 16px;
-		font-size: clamp(1.3rem, 3.5vw, 2rem);
-		background: linear-gradient(180deg, transparent, rgb(13 17 27 / 85%));
-		text-shadow: 0 2px 10px rgb(0 0 0 / 70%);
-	}
-
-	&__party {
-		display: grid;
-		gap: 12px;
-	}
-
-	/* Un point sur un bouton d'outil : rouge quand un héros est blessé, doré quand le journal a du nouveau. */
-	&__tool-btn {
-		position: relative;
-	}
-
-	&__dot {
-		position: absolute;
-		top: -3px;
-		right: -3px;
-		width: 11px;
-		height: 11px;
-		border-radius: 50%;
-		background: var(--blood-400);
-		box-shadow: 0 0 0 2px rgb(13 17 27), 0 0 8px var(--blood-400);
-
-		&--news {
-			background: var(--ember-400);
-			box-shadow: 0 0 0 2px rgb(13 17 27), 0 0 8px var(--ember-400);
-			animation: news-pulse 1.6s ease-in-out infinite;
-		}
-	}
-
-	&__gold,
 	&__hint,
 	&__save {
 		margin: 0;
@@ -216,35 +191,158 @@
 		color: var(--mist-400);
 	}
 
+	&__save {
+		text-shadow: 0 1px 6px rgb(0 0 0 / 80%);
+	}
+
 	&__save.is-error {
 		color: var(--blood-400);
 	}
 }
 
-/* ---- Texte de la scène ---- */
+/* ---- Hors combat : tout par-dessus l'image, plein écran ---- */
+.game--cinema {
+	position: relative;
+	height: 100dvh;
+	min-height: 0;
+	overflow: hidden;
+
+	.game__bar {
+		position: absolute;
+		inset: 0 0 auto;
+		padding-top: 14px;
+		background: linear-gradient(180deg, rgb(8 11 18 / 70%), transparent);
+		backdrop-filter: none;
+		border: 0;
+	}
+
+	/* L'accueil descend en bas à gauche, en bulle. */
+	.game__home {
+		position: fixed;
+		left: var(--game-gutter);
+		bottom: 20px;
+		z-index: 21;
+	}
+
+	.game__layout {
+		position: absolute;
+		inset: 0;
+		display: block;
+		padding: 0;
+	}
+
+	.game__visual {
+		position: absolute;
+		inset: 0;
+
+		/* Le bas de l'image s'assombrit : le récit et les choix s'y lisent bien. */
+		&::after {
+			content: '';
+			position: absolute;
+			inset: 0;
+			pointer-events: none;
+			background: linear-gradient(0deg, rgb(8 11 18 / 92%) 0%, rgb(8 11 18 / 70%) 32%, rgb(8 11 18 / 0%) 62%);
+		}
+	}
+
+	/* Les héros, à gauche, à mi-hauteur. */
+	.game__party {
+		position: absolute;
+		left: var(--game-gutter);
+		top: 50%;
+		translate: 0 -50%;
+		z-index: 2;
+	}
+
+	/* Au centre, en bas : le récit (qui prend la place libre), puis les choix. */
+	.game__dialog {
+		position: absolute;
+		left: 50%;
+		translate: -50% 0;
+		top: var(--game-bar, 120px);
+		bottom: 0;
+		z-index: 1;
+		width: min(780px, calc(100% - 2 * 270px));
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+		padding-bottom: 20px;
+	}
+
+	.story {
+		flex: 1 1 0;
+		min-height: 0;
+	}
+
+	.decide,
+	.ending {
+		flex: 0 0 auto;
+		max-height: 62%;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		scrollbar-width: none;
+
+		&::-webkit-scrollbar {
+			display: none;
+		}
+	}
+
+	/* Écran moyen ou étroit : les héros en rangée sous le titre, le dialogue sur toute la largeur. */
+	@media (max-width: $bp-l - 1px) {
+		.game__party {
+			top: var(--game-bar, 110px);
+			translate: none;
+		}
+
+		.game__dialog {
+			top: calc(var(--game-bar, 110px) + 76px);
+			left: var(--game-gutter);
+			right: var(--game-gutter);
+			translate: none;
+			width: auto;
+			padding-bottom: 76px;
+		}
+	}
+}
+
+/* ---- Texte de la scène : les répliques remontent et s'effacent ; on fait défiler pour relire ---- */
 .story {
-	display: grid;
-	gap: 12px;
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	scrollbar-width: none;
+	/* Plus une réplique est haut, plus elle s'efface. */
+	mask-image: linear-gradient(180deg, transparent 0%, #000 55%);
+
+	&::-webkit-scrollbar {
+		display: none;
+	}
+
+	/* Les répliques se posent en bas, juste au-dessus des choix. */
+	> :first-child {
+		margin-top: auto;
+	}
 
 	&__line {
 		display: flex;
 		gap: 14px;
 		align-items: flex-start;
-		padding: 14px 18px;
+		padding: 4px 8px;
 		border-radius: var(--radius-m);
-		transition: background 0.2s, box-shadow 0.2s;
+		text-shadow: 0 2px 10px rgb(0 0 0 / 90%);
+		transition: opacity 0.3s;
 
 		&--narr {
 			font-size: 1.2rem;
-			color: var(--parchment-200);
+			color: var(--parchment-100);
 		}
 
 		&--npc {
-			background: var(--night-700);
-			border-left: 4px solid var(--npc, var(--ember-500));
+			font-size: 1.15rem;
+			color: var(--parchment-100);
 		}
-
-		/* Trajet ou résultat d'un choix : c'est le conteur qui parle, comme le reste du récit. */
 
 		/* Déjà entendue : reste lisible, mais passe au second plan. */
 		&.is-heard {
@@ -259,75 +357,16 @@
 
 		&.is-speaking {
 			opacity: 1;
-			box-shadow: 0 0 0 2px rgb(246 194 127 / 50%);
-			background: rgb(246 194 127 / 8%);
 		}
-	}
-
-	/* Ce qu'on a déjà lu (en revenant quelque part) : replié, on le rouvre si on veut. */
-	&__heard {
-		border-radius: var(--radius-m);
-		background: rgb(255 255 255 / 3%);
-		border: 1px dashed rgb(205 184 139 / 25%);
-
-		&[open] {
-			padding-bottom: 8px;
-		}
-	}
-
-	&__heard-toggle {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-		min-height: 44px;
-		padding: 8px 16px;
-		font-family: var(--font-ui);
-		font-weight: 700;
-		color: var(--parchment-300);
-		cursor: pointer;
-		list-style: none;
-
-		&::-webkit-details-marker {
-			display: none;
-		}
-
-		&::after {
-			content: '▸';
-			margin-left: auto;
-			transition: transform 0.2s;
-		}
-
-		&:hover {
-			color: var(--parchment-100);
-		}
-
-		&:focus-visible {
-			outline: 3px solid var(--ember-300);
-			outline-offset: 2px;
-		}
-	}
-
-	&__heard[open] &__heard-toggle::after {
-		transform: rotate(90deg);
-	}
-
-	&__heard-count {
-		font-weight: 600;
-		opacity: 0.8;
-	}
-
-	&__heard-lines {
-		display: grid;
-		gap: 10px;
-		padding: 0 8px;
 	}
 
 	&__portrait {
-		width: 56px;
-		height: 56px;
+		width: 52px;
+		height: 52px;
 		border-radius: 50%;
 		flex: none;
 		border: 2px solid var(--npc, var(--ember-500));
+		box-shadow: 0 2px 10px rgb(0 0 0 / 60%);
 	}
 
 	&__body {
@@ -339,30 +378,29 @@
 	&__replay {
 		flex: none;
 		align-self: center;
-		width: 34px;
-		height: 34px;
+		width: 32px;
+		height: 32px;
 		border: 1px solid rgb(246 194 127 / 25%);
 		border-radius: 50%;
 		background: transparent;
 		color: var(--ember-300);
-		font-size: 0.8rem;
-		font-family: var(--font-ui);
-		font-weight: 600;
+		font-size: 0.75rem;
 		cursor: pointer;
-		opacity: 0.55;
+		opacity: 0;
 		transition: opacity 0.2s, background 0.2s;
 
-		&:hover,
 		&:focus-visible {
 			opacity: 1;
-			background: rgb(246 194 127 / 10%);
 		}
 	}
 
+	&__line:hover &__replay {
+		opacity: 0.7;
+	}
+
 	&__who {
-		font-family: var(--font-ui);
+		font-family: var(--font-title);
 		font-size: 0.9rem;
-		font-weight: 600;
 		color: var(--npc, var(--ember-300));
 	}
 
@@ -373,21 +411,41 @@
 	&__tools {
 		display: flex;
 		flex-wrap: wrap;
-		align-items: center;
-		gap: 8px;
+		justify-content: center;
+		gap: 6px;
+		min-height: 0;
+
+		&:empty {
+			display: none;
+		}
 	}
 
-	&__hint {
-		font-size: 0.85rem;
+	&__tool {
+		padding: 4px 12px;
+		border-radius: 999px;
+		border: 1px solid rgb(205 184 139 / 25%);
+		background: rgb(13 17 27 / 65%);
+		color: var(--parchment-200);
 		font-family: var(--font-ui);
+		font-size: 0.85rem;
 		font-weight: 600;
-		color: var(--parchment-300);
+		cursor: pointer;
+
+		&:hover {
+			border-color: var(--ember-400);
+			color: var(--parchment-100);
+		}
+
+		&:focus-visible {
+			outline: none;
+			box-shadow: var(--focus);
+		}
 	}
 }
 
 /* ---- Choix ---- */
 .choices-group + .choices-group {
-	margin-top: 18px;
+	margin-top: 14px;
 }
 
 .choices-group__title {
@@ -398,15 +456,21 @@
 	color: var(--parchment-300);
 }
 
-.decide__title {
-	font-family: var(--font-body);
-	font-size: 1.15rem;
-	font-weight: 500;
-	color: var(--parchment-200);
+.decide {
+	display: grid;
+	gap: 12px;
+}
 
-	strong {
-		color: var(--ember-300);
-	}
+.decide__title {
+	margin: 4px 0 2px;
+	text-align: center;
+	font-family: var(--font-title);
+	font-variant: small-caps;
+	font-size: clamp(1.4rem, 2.6vw, 2rem);
+	font-weight: 500;
+	letter-spacing: 0.03em;
+	color: var(--parchment-100);
+	text-shadow: 0 2px 14px rgb(0 0 0 / 90%);
 }
 
 .choices {
@@ -416,28 +480,25 @@
 
 .choice {
 	display: flex;
-	flex-wrap: wrap;
 	align-items: center;
-	gap: 8px 14px;
+	gap: 16px;
 	width: 100%;
-	min-height: 60px;
-	padding: 12px 18px;
-	/* Une tablette de pierre gravée, cerclée de laiton : on sent qu'on peut appuyer dessus. */
+	min-height: 64px;
+	padding: 12px 20px;
+	/* Une tablette de nuit cerclée de laiton : on sent qu'on peut appuyer dessus. */
 	position: relative;
 	border-radius: var(--radius-m);
-	border: 1px solid rgb(205 184 139 / 35%);
+	border: 1px solid rgb(205 184 139 / 30%);
 	background:
-		radial-gradient(120% 80% at 50% -20%, rgb(255 255 255 / 7%), transparent 60%),
-		linear-gradient(180deg, #232d44, var(--night-800));
+		radial-gradient(120% 80% at 50% -20%, rgb(255 255 255 / 6%), transparent 60%),
+		linear-gradient(180deg, rgb(27 36 54 / 94%), rgb(13 17 27 / 94%));
 	color: var(--parchment-100);
 	text-align: left;
 	font-size: 1.1rem;
 	cursor: pointer;
 	box-shadow:
-		inset 0 1px 0 rgb(255 255 255 / 10%),
-		inset 0 -2px 0 rgb(0 0 0 / 30%),
-		0 3px 0 #070a12,
-		0 6px 14px rgb(0 0 0 / 35%);
+		inset 0 1px 0 rgb(255 255 255 / 8%),
+		0 6px 18px rgb(0 0 0 / 40%);
 	transition: border-color 0.15s, transform 0.12s, box-shadow 0.12s, background 0.15s;
 
 	/* Au survol, la gravure s'allume (liseré doré). */
@@ -453,111 +514,86 @@
 
 	&:hover {
 		border-color: var(--ember-400);
-		transform: translate(4px, -1px);
+		transform: translateY(-1px);
 
 		&::after {
-			border-color: rgb(246 194 127 / 60%);
-			box-shadow: 0 0 14px rgb(246 194 127 / 30%), inset 0 0 10px rgb(246 194 127 / 18%);
+			border-color: rgb(246 194 127 / 45%);
+			box-shadow: 0 0 14px rgb(246 194 127 / 22%), inset 0 0 10px rgb(246 194 127 / 12%);
 		}
 	}
 
 	&:active {
-		transform: translate(4px, 2px);
-		box-shadow: inset 0 2px 5px rgb(0 0 0 / 40%), 0 1px 0 #070a12;
+		transform: translateY(1px);
 	}
 
+	&:focus-visible {
+		outline: none;
+		box-shadow: var(--focus);
+	}
+
+	/* Le numéro, cerclé de laiton : la touche du clavier qui fait ce choix. */
 	&__key {
 		display: grid;
 		place-items: center;
-		width: 30px;
-		height: 30px;
+		width: 36px;
+		height: 36px;
 		border-radius: 50%;
-		background: rgb(224 138 60 / 18%);
+		border: 1px solid rgb(205 184 139 / 55%);
 		color: var(--ember-300);
-		font-family: var(--font-ui);
-		font-size: 0.9rem;
-		font-weight: 600;
+		font-family: var(--font-title);
+		font-size: 1rem;
 		flex: none;
 	}
 
-	&__label {
+	&__body {
+		display: grid;
+		gap: 3px;
 		flex: 1;
-		min-width: 200px;
+		min-width: 0;
+	}
+
+	&__label {
+		font-weight: 700;
+	}
+
+	&__sub {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px 12px;
+		font-family: var(--font-ui);
+		font-size: 0.9rem;
+		font-weight: 600;
 	}
 
 	&__tag {
-		font-size: 0.85rem;
-		font-family: var(--font-ui);
-		font-weight: 600;
-		padding: 2px 10px;
-		border-radius: 999px;
-		background: rgb(127 182 230 / 14%);
-		color: #bcdaf3;
+		color: var(--mist-300);
 	}
 
 	&--main {
 		border-color: var(--ember-500);
-		background: linear-gradient(180deg, rgb(224 138 60 / 22%), rgb(224 138 60 / 8%));
-	}
-
-	&--power {
-		border-color: rgb(127 179 138 / 50%);
+		background: linear-gradient(180deg, rgb(66 46 30 / 92%), rgb(13 17 27 / 94%));
 	}
 
 	/* Rien de neuf là-bas : le bouton passe au second plan (on peut toujours y aller). */
 	&--seen {
-		opacity: 0.72;
-		min-height: 48px;
+		opacity: 0.75;
+		min-height: 52px;
 		padding-block: 8px;
 		font-size: 1rem;
 	}
 
-	/* L'étiquette « ce que ça donnera » : ✨ nouveau, 💬 du neuf, ✓ déjà vu. */
+	/* Ce que ça donnera : ✨ nouveau, 💬 du neuf, ✓ déjà vu. */
 	&__hint {
-		flex: none;
-		padding: 2px 10px;
-		border-radius: 999px;
-		font-family: var(--font-ui);
-		font-size: 0.85rem;
-		font-weight: 700;
-
 		&--new {
-			background: rgb(246 194 127 / 18%);
 			color: var(--ember-300);
 		}
 
 		&--news {
-			background: rgb(127 182 230 / 16%);
-			color: #bcdaf3;
+			color: var(--wisp-400);
 		}
 
 		&--seen {
-			background: rgb(255 255 255 / 6%);
-			color: var(--parchment-300);
-		}
-	}
-
-	&--alt {
-		border-style: dashed;
-	}
-
-	/* Impossible à lancer maintenant (personne à portée, ou pas encore prête) : en rouge. */
-	&.is-blocked {
-		border-color: rgb(232 87 74 / 70%);
-		background: linear-gradient(180deg, rgb(120 30 30 / 45%), rgb(60 14 18 / 55%));
-		cursor: not-allowed;
-
-		&:hover {
-			transform: none;
-		}
-
-		.choice__label {
-			color: #ffb3a6;
-		}
-
-		.choice__tag {
-			background: rgb(232 87 74 / 22%);
-			color: #ffc2b8;
+			color: var(--mist-400);
 		}
 	}
 }
@@ -785,151 +821,128 @@
 	display: grid;
 }
 
-/* ---- Groupe ---- */
+/* ---- Les héros (à gauche de l'écran) : toucher un héros ouvre sa fiche ---- */
 .party {
 	list-style: none;
 	padding: 0;
 	margin: 0;
 	display: grid;
-	gap: 10px;
-
-	&__hero {
-		display: grid;
-		gap: 8px;
-		padding: 12px;
-		border-radius: var(--radius-m);
-		background: var(--night-700);
-		border: 1px solid rgb(213 219 230 / 10%);
-		transition: border-color 0.2s, box-shadow 0.2s, background 0.2s, translate 0.2s ease;
-
-		/* Toute la carte réagit quand on survole son bouton : on sent qu'elle s'ouvre. */
-		&:has(.party__main:hover) {
-			border-color: rgb(246 194 127 / 55%);
-			background: var(--night-600);
-			translate: -3px 0;
-		}
-
-		/* En combat : le héros qui joue. */
-		&.is-active {
-			border-color: var(--ember-400);
-			box-shadow: 0 0 0 3px rgb(224 138 60 / 25%);
-		}
-
-		/* Sa fiche est ouverte à côté. */
-		&.is-open {
-			border-color: var(--parchment-200);
-			box-shadow: -4px 0 0 var(--parchment-200);
-			translate: -3px 0;
-		}
-
-		&.is-down {
-			opacity: 0.6;
-			filter: grayscale(0.6);
-		}
-	}
+	gap: 12px;
 
 	&__main {
 		display: flex;
-		gap: 10px;
 		align-items: center;
-		width: 100%;
-		padding: 0;
-		border: 0;
-		border-radius: var(--radius-m);
-		background: none;
+		gap: 12px;
+		min-width: 200px;
+		padding: 7px 18px 7px 7px;
+		border-radius: 999px;
+		border: 1px solid rgb(205 184 139 / 22%);
+		background: rgb(13 17 27 / 78%);
+		box-shadow: 0 6px 18px rgb(0 0 0 / 40%);
 		color: inherit;
 		text-align: left;
 		cursor: pointer;
+		transition: border-color 0.15s, translate 0.15s;
+
+		&:hover {
+			border-color: var(--ember-400);
+			translate: 3px 0;
+		}
 
 		&:focus-visible {
-			outline: 3px solid var(--ember-300);
-			outline-offset: 4px;
-		}
-
-		&:hover .party__chevron,
-		&:focus-visible .party__chevron,
-		&[aria-expanded='true'] .party__chevron {
-			translate: -4px 0;
+			outline: none;
+			box-shadow: var(--focus);
 		}
 	}
 
-	/* « Fiche › » : on voit que la carte s'ouvre. */
-	&__open {
-		margin-left: auto;
-		padding: 4px 10px;
-		border-radius: 999px;
-		background: rgb(246 194 127 / 12%);
-		color: var(--ember-300);
-		font-size: 0.85rem;
-		font-family: var(--font-ui);
-		font-weight: 600;
-		white-space: nowrap;
-	}
-
-	&__chevron {
-		display: inline-block;
-		/* La fiche s'ouvre à gauche : la flèche y pointe. */
-		rotate: 180deg;
-		transition: translate 0.2s ease;
+	&__hero.is-down &__main {
+		opacity: 0.6;
+		filter: grayscale(0.6);
 	}
 
 	&__portrait {
-		width: 48px;
-		height: 48px;
+		width: 52px;
+		height: 52px;
 		border-radius: 50%;
 		flex: none;
+		border: 2px solid rgb(205 184 139 / 45%);
+		overflow: hidden;
 	}
 
 	&__text {
 		display: grid;
-		line-height: 1.25;
+		gap: 5px;
+		flex: 1;
+		min-width: 0;
 	}
 
 	&__name {
 		font-family: var(--font-title);
+		font-size: 1.05rem;
+		font-variant: small-caps;
 		color: var(--parchment-100);
 	}
 
-	&__sub {
-		font-size: 0.85rem;
-		font-family: var(--font-ui);
-		font-weight: 600;
-		color: var(--mist-400);
+	&__row {
+		display: flex;
+		align-items: center;
+		gap: 10px;
 	}
 
 	&__pv {
 		position: relative;
-		height: 22px;
+		flex: 1;
+		min-width: 50px;
+		height: 6px;
 		border-radius: 999px;
-		background: rgb(0 0 0 / 35%);
+		background: rgb(0 0 0 / 45%);
 		overflow: hidden;
 	}
 
 	&__pv-bar {
 		position: absolute;
 		inset: 0 auto 0 0;
+		border-radius: inherit;
 		background: linear-gradient(90deg, #a8423a, var(--blood-400));
 		transition: width 0.4s ease;
 	}
 
-	&__pv-text {
-		position: relative;
-		display: block;
-		padding: 0 10px;
-		font-size: 0.8rem;
-		font-family: var(--font-ui);
-		font-weight: 600;
-		line-height: 22px;
-		color: #fff;
+	&__hero.is-hurt &__pv-bar {
+		animation: news-pulse-bar 1.6s ease-in-out infinite;
 	}
 
-	&__power {
+	&__class {
+		font-family: var(--font-ui);
+		font-size: 0.85rem;
+		font-weight: 600;
+		color: var(--mist-300);
+		white-space: nowrap;
+	}
+
+	/* Écran moyen ou étroit : une rangée de pastilles (portrait et PV). */
+	@media (max-width: $bp-l - 1px) {
 		display: flex;
 		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: 6px;
+		gap: 8px;
+
+		&__main {
+			min-width: 0;
+			padding-right: 12px;
+		}
+
+		&__portrait {
+			width: 40px;
+			height: 40px;
+		}
+
+		&__class {
+			display: none;
+		}
 	}
+}
+
+@keyframes news-pulse-bar {
+	50% { opacity: 0.55; }
 }
 
 /* ---- Fenêtres ---- */
@@ -1035,34 +1048,12 @@
 	}
 }
 
-/* Le tiroir et, à sa gauche, le panneau qui en coulisse (la fiche d'un héros, à côté du groupe). */
+/* Le tiroir (journal, fiche d'un héros, réglages). */
 .drawer-wrap {
 	position: relative;
 	display: flex;
 	height: 100%;
 	max-width: 100vw;
-}
-
-.drawer-aside {
-	position: absolute;
-	top: 0;
-	right: 100%;
-	z-index: 0;
-	width: min(560px, calc(100vw - min(520px, 100vw)));
-	height: 100%;
-	overflow-y: auto;
-	overscroll-behavior: contain;
-	background: var(--night-900);
-	border-left: 1px solid rgb(213 219 230 / 12%);
-	box-shadow: -18px 0 40px rgb(0 0 0 / 45%);
-	animation: aside-out 0.32s cubic-bezier(0.22, 0.8, 0.3, 1);
-
-	/* Pas la place à côté : il passe par-dessus le tiroir. */
-	@media (max-width: 1000px) {
-		right: 0;
-		z-index: 2;
-		width: 100%;
-	}
 }
 
 /* Le rondin cloué sur le bord gauche du tiroir, par-dessus son ombre. */
@@ -1075,25 +1066,6 @@
 .drawer-wrap .drawer {
 	position: relative;
 	z-index: 1;
-}
-
-/* Il glisse de derrière le tiroir, vers la gauche. */
-@keyframes aside-out {
-	from {
-		translate: 40% 0;
-		opacity: 0;
-	}
-}
-
-@media (prefers-reduced-motion: reduce) {
-	.drawer-aside {
-		animation: fade-in 0.2s ease;
-	}
-
-	.party__hero,
-	.party__chevron {
-		transition: none;
-	}
 }
 
 @keyframes slide-in {
@@ -1506,23 +1478,27 @@
 	}
 }
 
-/* ---- Le bandeau 🎯 : l'objectif du moment, toujours au-dessus du récit ---- */
+/* ---- L'objectif 🎯, sous le titre de la scène : un clic ouvre le journal ---- */
 .goal {
-	display: flex;
+	display: inline-flex;
 	align-items: center;
-	gap: 12px;
-	width: 100%;
-	padding: 10px 14px;
-	border-radius: var(--radius-m);
-	border: 1px solid rgb(240 164 87 / 55%);
-	background: linear-gradient(90deg, rgb(224 138 60 / 20%), rgb(224 138 60 / 5%));
+	gap: 8px;
+	max-width: min(640px, 92vw);
+	margin-top: 4px;
+	padding: 5px 14px;
+	border-radius: 999px;
+	border: 1px solid rgb(240 164 87 / 45%);
+	background: rgb(13 17 27 / 72%);
 	color: var(--parchment-100);
-	text-align: left;
+	font-family: var(--font-ui);
+	font-size: 0.95rem;
+	font-weight: 700;
 	cursor: pointer;
 	transition: border-color 0.15s, background 0.15s;
 
 	&:hover {
 		border-color: var(--ember-400);
+		background: rgb(13 17 27 / 88%);
 	}
 
 	&:focus-visible {
@@ -1531,55 +1507,33 @@
 	}
 
 	&__icon {
-		font-size: 1.6rem;
-		line-height: 1;
-	}
-
-	&__body {
-		display: grid;
-		gap: 2px;
-		flex: 1;
-		min-width: 0;
-	}
-
-	&__quest {
-		font-family: var(--font-ui);
-		font-size: 0.8rem;
-		font-weight: 700;
-		text-transform: uppercase;
-		letter-spacing: 0.06em;
-		color: var(--ember-300);
+		flex: none;
 	}
 
 	&__step {
-		font-weight: 700;
-		font-size: 1.02rem;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 
-	&__open {
+	&__new {
 		flex: none;
-		padding: 4px 10px;
+		padding: 1px 8px;
 		border-radius: 999px;
-		background: rgb(255 255 255 / 8%);
-		font-family: var(--font-ui);
-		font-size: 0.85rem;
-		font-weight: 700;
-		color: var(--parchment-200);
+		background: var(--ember-500);
+		color: var(--ink-900);
+		font-size: 0.8rem;
 	}
 
-	/* Du nouveau : le bandeau s'allume doucement jusqu'à ce qu'on ouvre le journal. */
+	/* Du nouveau : la pastille s'allume doucement jusqu'à ce qu'on ouvre le journal. */
 	&.is-fresh {
 		border-color: var(--ember-400);
 		animation: news-glow 1.6s ease-in-out infinite;
-
-		.goal__open {
-			background: var(--ember-500);
-			color: var(--ink-900);
-		}
 	}
 
 	.journal__count {
-		font-size: 0.9rem;
+		font-size: 0.85rem;
 	}
 }
 
@@ -1592,43 +1546,180 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.game__dot--news,
-	.goal.is-fresh {
+	.dock__dot,
+	.goal.is-fresh,
+	.party__hero.is-hurt .party__pv-bar {
 		animation: none;
 	}
 }
 
-.bag {
-	list-style: none;
-	padding: 0;
+/* ---- Le sac : une popin, un vrai sac de cuir dessiné, les objets posés dedans ---- */
+.bagpop {
 	display: grid;
-	gap: 10px;
+	gap: 14px;
+	width: min(600px, 100%);
+	max-height: calc(100dvh - 32px);
+	overflow-y: auto;
+	padding: 18px 20px 20px;
+	border-radius: var(--radius-l);
+	border: 1px solid rgb(205 184 139 / 40%);
+	background: linear-gradient(180deg, var(--night-700), var(--night-900));
+	box-shadow: var(--shadow-l);
+	animation: line-in 0.25s ease-out;
 
-	&__gold {
-		font-size: 1.1rem;
-	}
+	&__head {
+		display: flex;
+		align-items: center;
+		gap: 12px;
 
-	&__item {
-		display: grid;
-		gap: 8px;
-		padding: 12px;
-		border-radius: var(--radius-m);
-		background: var(--night-700);
-
-		p {
-			margin: 4px 0 0;
-			font-size: 0.95rem;
-			font-family: var(--font-ui);
-			font-weight: 600;
-			color: var(--mist-300);
+		h2 {
+			margin: 0;
+			flex: 1;
+			font-family: var(--font-title);
+			font-variant: small-caps;
+			color: var(--parchment-100);
 		}
 	}
 
-	&__targets {
+	&__purse {
+		padding: 4px 12px;
+		border-radius: 999px;
+		background: rgb(224 138 60 / 18%);
+		color: var(--ember-300);
+		font-family: var(--font-ui);
+		font-weight: 700;
+	}
+
+	/* Le dessin donne la forme ; les objets se posent dans son creux (calé sur le viewBox 400 × 360). */
+	&__bag {
+		position: relative;
+		width: 100%;
+		aspect-ratio: 400 / 360;
+	}
+
+	&__art {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		filter: drop-shadow(0 12px 24px rgb(0 0 0 / 55%));
+	}
+
+	&__items,
+	&__empty {
+		position: absolute;
+		left: 15%;
+		right: 15%;
+		top: 31%;
+		bottom: 13%;
+	}
+
+	&__items {
+		list-style: none;
+		margin: 0;
+		padding: 4px;
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+		align-content: start;
+		gap: 8px;
+		overflow-y: auto;
+		scrollbar-width: thin;
+	}
+
+	&__item {
+		position: relative;
+		display: grid;
+		justify-items: center;
+		gap: 4px;
+		width: 100%;
+		padding: 10px 6px 8px;
+		border-radius: var(--radius-m);
+		border: 1px solid rgb(225 189 127 / 25%);
+		background: rgb(255 240 210 / 6%);
+		color: var(--parchment-100);
+		cursor: pointer;
+		transition: border-color 0.15s, background 0.15s, translate 0.15s;
+
+		&:hover {
+			border-color: var(--ember-400);
+			translate: 0 -2px;
+		}
+
+		&.is-selected {
+			border-color: var(--ember-300);
+			background: rgb(246 194 127 / 16%);
+			box-shadow: 0 0 14px rgb(246 194 127 / 25%);
+		}
+
+		&:focus-visible {
+			outline: none;
+			box-shadow: var(--focus);
+		}
+	}
+
+	&__icon {
+		font-size: 2rem;
+		line-height: 1;
+		filter: drop-shadow(0 3px 4px rgb(0 0 0 / 60%));
+	}
+
+	&__name {
+		font-family: var(--font-ui);
+		font-size: 0.85rem;
+		font-weight: 700;
+		line-height: 1.15;
+		text-align: center;
+	}
+
+	&__count {
+		position: absolute;
+		top: 4px;
+		right: 6px;
+		font-family: var(--font-ui);
+		font-size: 0.8rem;
+		font-weight: 800;
+		color: var(--ember-300);
+	}
+
+	&__empty {
+		display: grid;
+		place-items: center;
+		margin: 0;
+		color: var(--parchment-300);
+		font-style: italic;
+	}
+
+	&__detail {
+		display: grid;
+		gap: 8px;
+		padding: 14px 16px;
+		border-radius: var(--radius-m);
+		border: 1px solid rgb(205 184 139 / 25%);
+		background: rgb(255 255 255 / 4%);
+	}
+
+	&__detail-name {
+		margin: 0;
+		font-family: var(--font-title);
+		color: var(--parchment-100);
+	}
+
+	&__detail-text {
+		margin: 0;
+		color: var(--mist-200);
+	}
+
+	&__actions {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 6px;
+		gap: 8px;
+	}
+
+	&__for {
+		font-family: var(--font-ui);
+		font-weight: 700;
+		color: var(--parchment-200);
 	}
 }
 
@@ -1727,7 +1818,7 @@
 .toasts {
 	position: fixed;
 	right: 16px;
-	bottom: 16px;
+	top: 76px;
 	z-index: 60;
 	display: grid;
 	gap: 8px;
@@ -3104,14 +3195,18 @@
 .game__layout--fight {
 	@media (min-width: $bp-l) {
 		grid-template-columns: minmax(0, 1fr);
+		height: calc(100dvh - var(--game-bar, 64px));
 		padding: 0;
 		gap: 0;
+		overflow: hidden;
 
 		.game__visual {
+			height: 100%;
+			min-height: 0;
 			overflow: hidden;
 		}
 
-		/* La boîte de dialogue n'a rien à montrer en combat (elle garde le titre pour les lecteurs d'écran). */
+		/* La boîte de dialogue n'a rien à montrer en combat. */
 		.game__dialog {
 			position: absolute;
 			width: 1px;
@@ -4599,38 +4694,49 @@ $dice-colors: (
 }
 
 /* ================================================================== */
-/* Aventure : objets et talents, fouille, échoppe, tableau des missions */
+/* Aventure : le dock (talents, sac, journal), fouille, échoppe, tableau des missions */
 /* ================================================================== */
 
-.tools {
-	display: grid;
-	gap: 10px;
-	margin-top: 6px;
-	padding-top: 12px;
-	border-top: 1px dashed rgb(205 184 139 / 25%);
+/* En bas à droite : des boutons qui ont l'allure des choix (tablettes de nuit cerclées de laiton). */
+.dock {
+	position: absolute;
+	right: var(--game-gutter);
+	bottom: 20px;
+	z-index: 3;
+	display: flex;
+	gap: 8px;
 
-	&__bar {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 8px;
+	/* En combat : petit, dans le coin de la barre. */
+	&--fight {
+		position: static;
+
+		.dock__btn {
+			min-height: 40px;
+			padding: 4px 12px;
+		}
 	}
 
 	&__btn {
-		padding: 8px 14px;
-		border-radius: 999px;
-		border: 1px solid rgb(205 184 139 / 35%);
-		background: var(--night-800);
-		color: var(--parchment-200);
-		font-family: var(--font-ui);
-		font-size: 0.98rem;
+		position: relative;
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		min-height: 48px;
+		padding: 8px 16px;
+		border-radius: var(--radius-m);
+		border: 1px solid rgb(205 184 139 / 30%);
+		background: linear-gradient(180deg, rgb(27 36 54 / 94%), rgb(13 17 27 / 94%));
+		box-shadow: inset 0 1px 0 rgb(255 255 255 / 8%), 0 6px 18px rgb(0 0 0 / 40%);
+		color: var(--parchment-100);
+		font-family: var(--font-title);
+		font-size: 0.95rem;
 		cursor: pointer;
-		transition: border-color 0.15s, background 0.15s;
+		transition: border-color 0.15s, transform 0.12s;
 
 		&:hover,
 		&.is-open {
 			border-color: var(--ember-400);
-			background: var(--night-700);
-			color: var(--parchment-100);
+			transform: translateY(-1px);
 		}
 
 		&:focus-visible {
@@ -4639,13 +4745,39 @@ $dice-colors: (
 		}
 	}
 
+	&__icon {
+		font-size: 1.25rem;
+		line-height: 1;
+	}
+
+	&__dot {
+		position: absolute;
+		top: -4px;
+		right: -4px;
+		width: 12px;
+		height: 12px;
+		border-radius: 50%;
+		background: var(--ember-400);
+		box-shadow: 0 0 0 2px var(--night-900), 0 0 8px var(--ember-400);
+		animation: news-pulse 1.6s ease-in-out infinite;
+	}
+
+	/* La liste des talents s'ouvre au-dessus du dock. */
 	&__tray {
+		position: absolute;
+		right: 0;
+		bottom: calc(100% + 10px);
+		width: min(380px, calc(100vw - 2 * var(--game-gutter)));
 		list-style: none;
 		margin: 0;
-		padding: 0;
+		padding: 8px;
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-		gap: 8px;
+		gap: 6px;
+		border-radius: var(--radius-m);
+		border: 1px solid rgb(205 184 139 / 35%);
+		background: var(--night-800);
+		box-shadow: var(--shadow-l);
+		animation: line-in 0.2s ease-out;
 	}
 
 	&__pick {
@@ -4653,10 +4785,9 @@ $dice-colors: (
 		grid-template-columns: auto 1fr;
 		gap: 2px 10px;
 		width: 100%;
-		height: 100%;
 		padding: 10px 12px;
-		border-radius: var(--radius-m);
-		border: 1px solid rgb(205 184 139 / 25%);
+		border-radius: var(--radius-s);
+		border: 1px solid transparent;
 		background: rgb(255 255 255 / 4%);
 		color: var(--parchment-100);
 		text-align: left;
@@ -4672,25 +4803,32 @@ $dice-colors: (
 		}
 	}
 
-	&__icon {
+	&__pick-icon {
 		grid-row: span 2;
-		font-size: 1.6rem;
+		font-size: 1.5rem;
 		line-height: 1;
 	}
 
-	&__name {
+	&__pick-name {
 		font-weight: 700;
 	}
 
-	&__text {
+	&__pick-text {
 		color: var(--mist-300);
 		font-family: var(--font-ui);
 		font-size: 0.9rem;
 	}
 
-	&__empty {
-		margin: 0;
-		color: var(--mist-300);
+	/* Écran étroit : des icônes seules. */
+	@media (max-width: $bp-m - 1px) {
+		&__text {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+			white-space: nowrap;
+		}
 	}
 }
 

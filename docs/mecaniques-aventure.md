@@ -5,7 +5,7 @@ Décidé le 2026-12-08. Le but : que les **idées des enfants** comptent, pas se
 ## Règles validées
 
 - Les objets ne s'affichent **jamais** en choix tout prêt : il faut penser à les utiliser
-  (bouton « 🎒 Utiliser un objet »). Au bout de quelques essais ratés, un **indice de secours**
+  (🎒 Sac, puis « Utiliser ici »). Au bout de quelques essais ratés, un **indice de secours**
   arrive (une réplique `if: [{ tries: 2 }]`).
 - On peut être bloqué par l'argent, mais on peut **toujours** regagner de l'or au tableau des
   missions de l'auberge.
@@ -16,7 +16,7 @@ Décidé le 2026-12-08. Le but : que les **idées des enfants** comptent, pas se
 | Mécanique | Dans une scène | Côté joueur |
 |---|---|---|
 | Sac de départ | `campaign.startItems` | Le groupe commence avec corde, briquet, craie… |
-| Utiliser un objet | `scene.uses[objet]` | Bouton 🎒 : on choisit un objet du sac. Sans usage ici : une phrase drôle, et un essai de plus |
+| Utiliser un objet | `scene.uses[objet]` | Popin 🎒 Sac : on choisit un objet, puis « Utiliser ici ». Sans usage ici : une phrase drôle, et un essai de plus |
 | Talents de classe | `scene.talents[classe]` | Bouton ✋ : on choisit un héros. Barde l'oreille, Rôdeur l'œil, Mage la magie, Guerrier la force, Cœur-sauvage les bêtes et l'escalade |
 | Indice de secours | `{ tries: n }` dans une condition | Après n essais ratés (ou n retours dans la scène) |
 | Échoppe | `scene.shop` | Des objets à acheter ; parfois indispensables |

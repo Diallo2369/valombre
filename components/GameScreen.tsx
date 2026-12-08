@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { saveGameAction, saveNotesAction, setTutorialDoneAction } from '@/app/actions/game';
 import {
-	activeHeroes,
 	combatTurn,
 	currentGoal,
 	getScene,
@@ -35,9 +34,9 @@ import { mediaVariants, type MediaMap } from '@/lib/media-types';
 import { DEFAULT_PREFS, fxLevel, loadPrefs, savePrefs, type Prefs } from '@/lib/prefs';
 import { VoicePlayer, speechSupported, type PlayerState, type VoiceItem } from '@/lib/voice';
 import { voiceHash, voiceIndex, voiceKey } from '@/engine/voices';
-import { SceneTools, SearchView, ShopView } from './AdventureTools';
+import { ActionDock, BagPopin, SearchView, ShopView } from './AdventureTools';
 import { CharacterSheet } from './CharacterSheet';
-import { BagContent, Drawer, SettingsContent, SidePanel } from './Drawers';
+import { Drawer, SettingsContent } from './Drawers';
 import { GoalBanner, JournalContent } from './Journal';
 import { SoundMenu } from './SoundMenu';
 import { STORY_START_EVENT } from './SiteMusic';
@@ -75,8 +74,8 @@ type PendingRoll =
 	| { kind: 'talk'; request: RollRequest }
 	| { kind: 'flee'; request: RollRequest };
 
-/** Le volet ouvert ; pour le groupe, la fiche du héros ouverte à côté (à gauche). */
-type Panel = null | 'groupe' | 'journal' | 'sac' | 'reglages' | { sheet: string };
+/** Le volet ouvert : journal, sac, réglages, ou la fiche d'un héros. */
+type Panel = null | 'journal' | 'sac' | 'reglages' | { sheet: string };
 
 
 let toastSeq = 0;
@@ -86,19 +85,6 @@ const SETTLE_MS = 1200;
 const HINT_LABEL = { new: '✨ Nouveau', news: '💬 Du neuf', seen: '✓ Déjà vu' } as const;
 const readMs = (text: string) => Math.max(2200, text.length * 55);
 const NO_LIGHTS: never[] = [];
-
-/** Vrai à partir de la largeur où le jeu affiche sa colonne du groupe ($bp-l). */
-function useWideScreen() {
-	const [wide, setWide] = useState(false);
-	useEffect(() => {
-		const mq = window.matchMedia('(min-width: 1100px)');
-		const update = () => setWide(mq.matches);
-		update();
-		mq.addEventListener('change', update);
-		return () => mq.removeEventListener('change', update);
-	}, []);
-	return wide;
-}
 
 export function GameScreen({ adventureId, adventureName, campaign, initial, media, voices, sandbox = false, tutorial: tutorialTodo = false }: Props) {
 	const [game, setGame] = useState<Game>(initial);
@@ -115,7 +101,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 	const [diving, setDiving] = useState(false);
 	const [speaking, setSpeaking] = useState<number | null>(null);
 	/**
-	 * Jonctions entre scènes : le texte s'affiche d'un coup ; seule la voix fait attendre les choix.
+	 * Jonctions entre scènes : les répliques nouvelles apparaissent une à une, au rythme du conteur ; ce qu'on a déjà lu s'affiche tout de suite.
 	 * `revealed` = nombre de répliques lues par le conteur. Les choix apparaissent quand il a fini (ou qu'on passe),
 	 * tout de suite s'il n'y a rien de nouveau à dire : on ne fait jamais attendre pour ce qu'on a déjà lu.
 	 */
@@ -129,7 +115,6 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 	/** Événements de la dernière étape, pour mettre en scène le combat (coups, tour du monstre, tour suivant). */
 	const [step, setStep] = useState<{ events: GameEvent[]; seq: number }>({ events: [], seq: 0 });
 	const [save, setSave] = useState<'idle' | 'saving' | 'saved' | 'error' | 'stale'>('idle');
-	const wide = useWideScreen();
 	/** Héros dont on regarde les compétences en combat (null : celui qui joue). On revient à lui à chaque étape. */
 	const [viewId, setViewId] = useState<string | null>(null);
 	/**
@@ -188,22 +173,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 	);
 	const isFresh = (i: number) => fresh === 'all' || fresh.has(voiceHashes[i]);
 
-	/**
-	 * Le récit par blocs : ce qui a déjà été lu (en revenant quelque part) se replie dans « Déjà lu »,
-	 * pour qu'on voie tout de suite ce qui est nouveau, puis les choix.
-	 */
-	const segments = useMemo(() => {
-		const out: { heard: boolean; from: number; items: [typeof lines[number], number][] }[] = [];
-		lines.forEach((l, i) => {
-			const heard = !isFresh(i);
-			const last = out[out.length - 1];
-			if (last && last.heard === heard) last.items.push([l, i]);
-			else out.push({ heard, from: i, items: [[l, i]] });
-		});
-		return out;
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [lines, fresh, voiceHashes]);
-	const renderLine = ([l, i]: [typeof lines[number], number]) => {
+	const renderLine = (l: (typeof lines)[number], i: number) => {
 		const npc = campaign.npcs[l.who];
 		const isNarr = l.who === 'narrateur';
 		return (
@@ -323,18 +293,18 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 	}, [started, settling, playerState, revealed, lines]);
 	const allRevealed = revealed >= lines.length;
 
-	// Sur grand écran, le récit défile dans sa colonne : on suit la réplique lue (ou la dernière arrivée), puis les choix.
+	// Le récit défile au-dessus des choix : on suit la réplique lue (ou la dernière arrivée) ; les anciennes remontent et s'effacent.
 	const storyRef = useRef<HTMLElement>(null);
 	const barRef = useRef<HTMLElement>(null);
 	useEffect(() => {
 		const box = storyRef.current;
-		if (!wide || !box) return;
+		if (!box) return;
 		const items = box.querySelectorAll<HTMLElement>('.story__line');
 		const target = speaking !== null ? items[speaking] : undefined;
 		const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 		if (target) target.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
 		else box.scrollTo({ top: box.scrollHeight, behavior: reduce ? 'auto' : 'smooth' });
-	}, [wide, speaking, revealed, lines.length]);
+	}, [speaking, revealed, lines.length]);
 	// La hauteur de la barre du haut (elle passe sur deux lignes sur un écran étroit) : les colonnes prennent le reste.
 	useEffect(() => {
 		const bar = barRef.current;
@@ -388,6 +358,8 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 		const changedScene = result.state.turn !== game.state.turn;
 		setGame({ state: result.state, party: result.party });
 		if (changedScene) {
+			// Les répliques de la nouvelle scène arrivent une à une (avec la voix) : rien ne s'affiche avant.
+			setRevealed(0);
 			setNarration(
 				result.events.flatMap((e) => (e.kind === 'narration' ? [{ who: e.who ?? 'narrateur', text: e.text }] : [])),
 			);
@@ -475,100 +447,72 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 		return () => window.removeEventListener('keydown', onKey);
 	});
 
-	/** Objets et talents : sous les choix (et sous un mini-jeu, où un talent peut aider). */
-	const tools = (
-		<SceneTools
-			campaign={campaign}
-			state={state}
-			party={party}
-			onItem={(id) => apply(tryItem(campaign, game, id))}
-			onTalent={(id) => apply(tryTalent(campaign, game, id))}
-		/>
-	);
-
 	const sheetHero = panel && typeof panel === 'object' ? party.find((c) => c.id === panel.sheet) : undefined;
-	const groupOpen = panel === 'groupe' || Boolean(sheetHero);
 	const stageImage = combat && combatDef?.enemy.image ? combatDef.enemy.image : scene.media?.image;
 	// L'écran de chargement : la carte du monde, et la position du groupe dessus (sa zone).
 	const mapUrl = campaign.map ? media[campaign.map.image] : undefined;
 	const mapAt = campaign.map?.zones[scene.zone ?? ''];
 	const mapFocus: [number, number] = mapAt ? [mapAt[0] / 100, mapAt[1] / 100] : [0.5, 0.5];
 
-	/** Héros blessés (moins de la moitié de leurs PV) ou épuisés : un point rouge sur le bouton du groupe. */
-	const hurtCount = party.filter((c) => c.pv < c.pvMax / 2).length;
 	/** Du nouveau dans le journal (quête, étape, indice) depuis la dernière fois qu'on l'a ouvert : le bouton et le bandeau le signalent. */
 	const journalNews = JSON.stringify([state.quests, state.clues, currentGoal(campaign, game)?.step?.step.text]);
 	const [journalSeen, setJournalSeen] = useState(journalNews);
 	const journalFresh = journalNews !== journalSeen;
+	const closePanel = useCallback(() => setPanel(null), []);
 	const openJournal = () => {
 		playSfx('sfx-page');
 		setJournalSeen(journalNews);
 		setPanel('journal');
 	};
-	const partyPanel = (
-		<PartyPanel
+	const dock = (
+		<ActionDock
 			party={party}
-			media={media}
-			activeId={actor?.id}
-			openId={sheetHero?.id}
-			onOpenSheet={(id) => setPanel(sheetHero?.id === id ? 'groupe' : { sheet: id })}
-			onBardSong={(id) => apply(bardSong(game, id))}
+			fight={fighting}
+			journalFresh={journalFresh}
+			onTalent={(id) => apply(tryTalent(campaign, game, id))}
+			onBag={() => setPanel('sac')}
+			onJournal={openJournal}
 		/>
 	);
 
 	/* ---------------- Rendu ---------------- */
 	return (
-		<div className="game">
+		<div className={`game${fighting ? ' game--fight' : ' game--cinema'}`}>
+			{/* En haut, au centre : où l'on est, et ce qu'on cherche (🎯). Dans le coin : le son et les réglages. */}
 			<header className="game__bar" ref={barRef}>
-				<Link href={sandbox ? '/atelier/test' : '/portail'} className="game__back">
-					{sandbox ? '← Tests' : '← Portail'}
-				</Link>
-				{sandbox ? <span className="game__sandbox">🧪 Mode test : rien n’est sauvegardé</span> : null}
-				<div className="game__titles">
-					<span className="game__campaign">{campaign.title}</span>
-					<span className="game__chapter">
-						{chapter ? `Chapitre ${chapter.n} · ${chapter.title}` : adventureName}
-					</span>
+				<div className="game__home">
+					<Link href={sandbox ? '/atelier/test' : '/portail'} className="game__home-link">
+						← {sandbox ? 'Tests' : 'Accueil'}
+					</Link>
+					{sandbox ? <span className="game__sandbox">🧪 Mode test : rien n’est sauvegardé</span> : null}
 				</div>
-				<p className={`game__save is-${save}`} role="status">
-					{save === 'saving' ? 'Sauvegarde…' : save === 'saved' ? '✓ Sauvegardé' : save === 'error' ? '⚠ Sauvegarde impossible' : save === 'stale' ? '⚠ Aventure recommencée : rechargez la page.' : ''}
-				</p>
-				<nav className="game__tools" aria-label="Outils de jeu">
-					<button
-						type="button"
-						className="btn btn--small btn--ghost game__tool-btn"
-						onClick={() => setPanel('groupe')}
-						aria-label={`Le groupe${hurtCount ? ` (${hurtCount} blessé${hurtCount > 1 ? 's' : ''})` : ''}`}
-					>
-						👥 Le groupe
-						{hurtCount ? <span className="game__dot" aria-hidden="true" /> : null}
-					</button>
-					<button
-						type="button"
-						className="btn btn--small btn--ghost game__tool-btn"
-						onClick={openJournal}
-						aria-label={`Journal${journalFresh ? ' (du nouveau)' : ''}`}
-					>
-						📜 Journal
-						{journalFresh ? <span className="game__dot game__dot--news" aria-hidden="true" /> : null}
-					</button>
-					<button type="button" className="btn btn--small btn--ghost" onClick={() => setPanel('sac')}>
-						🎒 Sac
-					</button>
+				<div className="game__titles">
+					<h1 id="scene-title" className="game__scene-title">
+						{scene.title}
+					</h1>
+					<p className="game__chapter">{chapter ? `Chapitre ${chapter.n} · ${chapter.title}` : adventureName}</p>
+					{fighting ? null : <GoalBanner campaign={campaign} game={game} onOpen={openJournal} fresh={journalFresh} />}
+				</div>
+				<div className="game__corner">
+					{/* En combat, le sac et le journal restent à portée, dans le coin. */}
+					{fighting ? dock : null}
+					<p className={`game__save is-${save}`} role="status">
+						{save === 'saving' ? 'Sauvegarde…' : save === 'saved' ? '✓ Sauvegardé' : save === 'error' ? '⚠ Sauvegarde impossible' : save === 'stale' ? '⚠ Aventure recommencée : rechargez la page.' : ''}
+					</p>
 					{sandbox ? null : (
-						<Link className="btn btn--small btn--ghost" href={`/aventure/${adventureId}/fiches`} target="_blank">
-							🖨 Fiches
+						<Link className="game__icon-btn" href={`/aventure/${adventureId}/fiches`} target="_blank" aria-label="Imprimer les fiches" title="Imprimer les fiches">
+							🖨
 						</Link>
 					)}
 					<SoundMenu prefs={prefs} onChange={updatePrefs} />
-					<button type="button" className="btn btn--small btn--ghost" onClick={() => setPanel('reglages')} aria-label="Réglages">
+					<button type="button" className="game__icon-btn" onClick={() => setPanel('reglages')} aria-label="Réglages" title="Réglages">
 						⚙︎
 					</button>
-				</nav>
+				</div>
 			</header>
 
 			<div className={`game__layout${fighting ? ' game__layout--fight' : ''}`}>
-				{/* À gauche, collé à l'écran : l'image de la scène, ou le plateau en combat. */}
+				{/* Derrière tout : l'image de la scène en plein écran, ou le plateau en combat. */}
 				<div className="game__visual">
 					{fighting && combat && combatDef && actor ? (
 						<CombatPanel
@@ -619,75 +563,63 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 						/>
 					) : (
 						<div className="game__stage">
-							{/* L'image remplit la colonne (recadrée comme une couverture) : le cadre 16:9 garde les lumières calées. */}
+							{/* L'image remplit l'écran (recadrée comme une couverture) : le cadre 16:9 garde les lumières calées. */}
 							<div className="game__frame">
 								<MediaView
 									className="game__media"
 									media={media}
 									image={stageImage}
 									video={combat ? undefined : scene.media?.video}
-									alt={scene.title}
+									alt=""
 									placeholder={scene.title}
 								/>
 								<LightLayer key={stageImage} lights={(stageImage && campaign.lights?.[stageImage]) || NO_LIGHTS} />
 							</div>
-							<h1 id="scene-title" className="game__scene-title">
-								{scene.title}
-							</h1>
 						</div>
 					)}
 				</div>
 
-				{/* À droite : la boîte de dialogue (le récit, puis les choix). */}
+				{fighting ? null : (
+					<div className="game__party">
+						<PartyPanel party={party} media={media} onOpenSheet={(id) => setPanel({ sheet: id })} />
+					</div>
+				)}
+
+				{/* Au centre : le récit qui remonte en s'effaçant, puis « Que faites-vous ? » et les choix. */}
 				<main className="game__dialog" ref={mainRef} tabIndex={-1} aria-labelledby="scene-title">
-					{fighting ? (
-						<h1 id="scene-title" className="visually-hidden">
-							{scene.title}
-						</h1>
-					) : (
+					{fighting ? null : (
 						<>
-						<GoalBanner campaign={campaign} game={game} onOpen={openJournal} fresh={journalFresh} />
-						<section className="story" aria-live="polite" ref={storyRef}>
-							{segments.map((seg) =>
-								seg.heard ? (
-									<details key={`${state.turn}-h${seg.from}`} className="story__heard">
-										<summary className="story__heard-toggle">
-											📜 Déjà lu <span className="story__heard-count">({seg.items.length} réplique{seg.items.length > 1 ? 's' : ''})</span>
-										</summary>
-										<div className="story__heard-lines">{seg.items.map(renderLine)}</div>
-									</details>
-								) : (
-									seg.items.map(renderLine)
-								),
-							)}
-							{lines.length && !lines.some((_, i) => isFresh(i)) ? (
-								<div className="story__line story__line--narr story__line--return">
-									<div className="story__body">
-										<p className="story__text">Vous revoilà : {campaign.places?.[placeOf(scene)]?.name ?? scene.title}.</p>
+							<section className="story" aria-live="polite" ref={storyRef}>
+								{lines.map((l, i) => (i < revealed ? renderLine(l, i) : null))}
+								{lines.length && !lines.some((_, i) => isFresh(i)) ? (
+									<div className="story__line story__line--narr story__line--return">
+										<div className="story__body">
+											<p className="story__text">Vous revoilà : {campaign.places?.[placeOf(scene)]?.name ?? scene.title}.</p>
+										</div>
 									</div>
-								</div>
-							) : null}
+								) : null}
+							</section>
 							<div className="story__tools" role="group" aria-label="Lecture à voix haute">
 								{playerState === 'idle' ? (
-									<button type="button" className="btn btn--small btn--ghost" onClick={() => speakScene()} disabled={!canSpeak}>
-										🔊 {canSpeak ? 'Relire' : 'Pas encore de voix pour cette scène'}
-									</button>
+									canSpeak ? (
+										<button type="button" className="story__tool" onClick={() => speakScene()}>
+											🔊 Relire
+										</button>
+									) : null
 								) : (
 									<>
-										<button type="button" className="btn btn--small" onClick={() => player.current?.toggle()} aria-keyshortcuts="Space">
+										<button type="button" className="story__tool" onClick={() => player.current?.toggle()} aria-keyshortcuts="Space">
 											{playerState === 'paused' ? '▶ Reprendre' : '⏸ Pause'}
 										</button>
-										<button type="button" className="btn btn--small btn--ghost" onClick={() => player.current?.next()}>
-											⏭ Réplique suivante
+										<button type="button" className="story__tool" onClick={() => player.current?.next()}>
+											⏭ Suivante
 										</button>
-										<button type="button" className="btn btn--small btn--ghost" onClick={() => player.current?.stop()}>
-											⏩ Passer
+										<button type="button" className="story__tool" onClick={showAll}>
+											⏩ Tout afficher
 										</button>
-										<span className="story__hint">Barre d’espace : pause</span>
 									</>
 								)}
 							</div>
-						</section>
 						</>
 					)}
 					{/* Les choix (ou le combat, ou la fin) n'arrivent qu'une fois le récit dévoilé. */}
@@ -699,40 +631,28 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 								Retour au portail
 							</Link>
 						</section>
-					) : fighting ? null : scene.puzzle ? (
-						// Un mini-jeu : on le résout en groupe (ou on laisse tomber) ; les choix éventuels restent dessous.
-						<>
-							<PuzzleBoard
-								key={scene.id}
-								puzzle={scene.puzzle}
-								tries={state.puzzleTries?.[scene.id] ?? 0}
-								lastWrong={step.events.find((e): e is Extract<GameEvent, { kind: 'puzzle-wrong' }> => e.kind === 'puzzle-wrong') ?? null}
-								onSubmit={(answer) => apply(solvePuzzle(campaign, game, answer))}
-								onGiveUp={() => apply(giveUpPuzzle(campaign, game))}
-								volume={prefs.audio.muted ? 0 : prefs.audio.sfx}
-								slow={Boolean(scene.puzzle.slowIf && hasFlag(state, scene.puzzle.slowIf))}
-							/>
-							{choices.length ? (
-								<div className="choices">
-									{choices.map(({ choice, index }) => (
-										<button key={index} type="button" className="choice" onClick={() => choose(index)}>
-											<span className="choice__label">{choice.label}</span>
-										</button>
-									))}
-								</div>
-							) : null}
-							{tools}
-						</>
-					) : (
-						<>
-						{scene.search ? (
-							<SearchView scene={scene} media={media} spots={searchSpots(game, scene)} onSearch={(id) => apply(searchSpot(campaign, game, id))} />
-						) : null}
-						{scene.shop ? <ShopView campaign={campaign} items={shopItems(game, scene)} gold={state.gold} onBuy={(id) => apply(buyItem(campaign, game, id))} /> : null}
+					) : fighting ? null : (
 						<section className={`decide${scene.board ? ' decide--board' : ''}`} aria-labelledby="decide-title">
+							{scene.puzzle ? (
+								// Un mini-jeu : on le résout en groupe (ou on laisse tomber) ; les choix éventuels restent dessous.
+								<PuzzleBoard
+									key={scene.id}
+									puzzle={scene.puzzle}
+									tries={state.puzzleTries?.[scene.id] ?? 0}
+									lastWrong={step.events.find((e): e is Extract<GameEvent, { kind: 'puzzle-wrong' }> => e.kind === 'puzzle-wrong') ?? null}
+									onSubmit={(answer) => apply(solvePuzzle(campaign, game, answer))}
+									onGiveUp={() => apply(giveUpPuzzle(campaign, game))}
+									volume={prefs.audio.muted ? 0 : prefs.audio.sfx}
+									slow={Boolean(scene.puzzle.slowIf && hasFlag(state, scene.puzzle.slowIf))}
+								/>
+							) : null}
+							{scene.search ? (
+								<SearchView scene={scene} media={media} spots={searchSpots(game, scene)} onSearch={(id) => apply(searchSpot(campaign, game, id))} />
+							) : null}
+							{scene.shop ? <ShopView campaign={campaign} items={shopItems(game, scene)} gold={state.gold} onBuy={(id) => apply(buyItem(campaign, game, id))} /> : null}
 							<h2 id="decide-title" className="decide__title">
-								{/* On s'adresse à la table, sans nommer personne : « vous » à plusieurs, « toi » seul. */}
-								{scene.board ? `📜 ${scene.board.title}` : party.length > 1 ? 'À vous de choisir :' : 'À toi de choisir :'}
+								{/* On s'adresse à la table, sans nommer personne : « vous » à plusieurs, « tu » seul. */}
+								{scene.board ? `📜 ${scene.board.title}` : party.length > 1 ? 'Que faites-vous ?' : 'Que fais-tu ?'}
 							</h2>
 							{[ownChoices, aroundChoices].map((group, g) =>
 								group.length ? (
@@ -752,14 +672,22 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 														<span className="choice__key" aria-hidden="true">
 															{n + 1}
 														</span>
-														<span className="choice__label">{choice.label}</span>
-														{hint ? <span className={`choice__hint choice__hint--${hint}`}>{HINT_LABEL[hint]}</span> : null}
-														{choice.reward ? <span className="choice__reward">🪙 {choice.reward} pièces</span> : null}
-														{choice.check ? (
-															<span className="choice__tag">
-																🎲 {STAT_LABEL[choice.check.stat]} : il faut {DIFFICULTY[choice.check.difficulty].target} ou plus
-															</span>
-														) : null}
+														<span className="choice__body">
+															<span className="choice__label">{choice.label}</span>
+															{choice.check || hint || choice.reward ? (
+																<span className="choice__sub">
+																	{choice.check ? (
+																		<span className="choice__tag">
+																			🎲 Jet {/^[AEÉIOU]/.test(STAT_LABEL[choice.check.stat]) ? 'd’' : 'de '}
+																			{STAT_LABEL[choice.check.stat]} · {DIFFICULTY[choice.check.difficulty].label.toLowerCase()} · il faut{' '}
+																			{DIFFICULTY[choice.check.difficulty].target} ou plus
+																		</span>
+																	) : null}
+																	{hint ? <span className={`choice__hint choice__hint--${hint}`}>{HINT_LABEL[hint]}</span> : null}
+																	{choice.reward ? <span className="choice__reward">🪙 {choice.reward} pièces</span> : null}
+																</span>
+															) : null}
+														</span>
 													</button>
 												);
 											})}
@@ -767,11 +695,11 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 									</div>
 								) : null,
 							)}
-							{tools}
 						</section>
-						</>
 					)}
 				</main>
+
+				{fighting ? null : dock}
 			</div>
 
 			{trophies[0] && campaign.items[trophies[0]] ? (
@@ -798,51 +726,44 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 			) : null}
 
 			{panel === 'journal' ? (
-				<Drawer title="Journal de l’aventure" onClose={() => setPanel(null)}>
+				<Drawer title="Journal de l’aventure" onClose={closePanel}>
 					<JournalContent campaign={campaign} game={game} />
 				</Drawer>
 			) : null}
 			{panel === 'sac' ? (
-				<Drawer title="Le sac du groupe" onClose={() => setPanel(null)}>
-					<BagContent campaign={campaign} state={state} party={party} onUse={(itemId, target) => apply(consumeItem(campaign, game, itemId, target))} />
-				</Drawer>
+				<BagPopin
+					campaign={campaign}
+					state={state}
+					party={party}
+					fight={fighting}
+					onClose={closePanel}
+					onTry={(id) => apply(tryItem(campaign, game, id))}
+					onUse={(itemId, target) => apply(consumeItem(campaign, game, itemId, target))}
+				/>
 			) : null}
-			{groupOpen ? (
-				<Drawer
-					title="Le groupe"
-					onClose={() => setPanel(null)}
-					onAsideClose={() => setPanel('groupe')}
-					aside={
-						sheetHero ? (
-							<SidePanel key={sheetHero.id} title={`Fiche de ${sheetHero.name}`} onClose={() => setPanel('groupe')}>
-								{/* On rouvre sur le premier onglet ; en combat, sur ses compétences. */}
-								<CharacterSheet character={sheetHero} media={media} tabs initialTab={fighting ? 'competences' : 'carac'}>
-									<NotesField
-										key={sheetHero.id}
-										initial={sheetHero.notes}
-										onSave={(notes) => {
-											setGame((g) => ({ ...g, party: g.party.map((c) => (c.id === sheetHero.id ? { ...c, notes } : c)) }));
-											if (!sandbox) void saveNotesAction(adventureId, sheetHero.id, notes);
-										}}
-									/>
-								</CharacterSheet>
-							</SidePanel>
-						) : undefined
-					}
-				>
-					<div className="game__party">
-						{partyPanel}
-						<p className="game__gold">
-							🪙 {state.gold} · 🎒 {Object.values(state.bag).reduce((a, b) => a + b, 0)} objet(s)
-						</p>
-						{activeHeroes(party).length < party.length ? (
-							<p className="game__hint">Un héros épuisé ne peut plus agir en combat. Une potion, un chant ou un repos le remettra sur pied.</p>
+			{sheetHero ? (
+				<Drawer title={`Fiche de ${sheetHero.name}`} onClose={closePanel}>
+					{/* En combat, on ouvre sur ses compétences. */}
+					<CharacterSheet key={sheetHero.id} character={sheetHero} media={media} tabs initialTab={fighting ? 'competences' : 'carac'}>
+						{sheetHero.classId === 'barde' && sheetHero.powerReady && !fighting ? (
+							<button type="button" className="btn btn--small" onClick={() => apply(bardSong(game, sheetHero.id))}>
+								🎵 Chanter pour soigner le groupe
+							</button>
 						) : null}
-					</div>
+						{sheetHero.pv === 0 ? <p className="game__hint">Épuisé : une potion, un chant ou un repos le remettra sur pied.</p> : null}
+						<NotesField
+							key={sheetHero.id}
+							initial={sheetHero.notes}
+							onSave={(notes) => {
+								setGame((g) => ({ ...g, party: g.party.map((c) => (c.id === sheetHero.id ? { ...c, notes } : c)) }));
+								if (!sandbox) void saveNotesAction(adventureId, sheetHero.id, notes);
+							}}
+						/>
+					</CharacterSheet>
 				</Drawer>
 			) : null}
 			{panel === 'reglages' ? (
-				<Drawer title="Réglages" onClose={() => setPanel(null)}>
+				<Drawer title="Réglages" onClose={closePanel}>
 					<SettingsContent
 						prefs={prefs}
 						onChange={updatePrefs}

@@ -174,23 +174,26 @@ function Count({ view }: { view?: StepView }) {
 	);
 }
 
-/** Le bandeau toujours visible au-dessus du récit : l'objectif du moment. Un clic ouvre le journal. */
+/** L'objectif du moment, en haut sous le titre de la scène. Un clic ouvre le journal. */
 export function GoalBanner({ campaign, game, onOpen, fresh }: { campaign: Campaign; game: Game; onOpen: () => void; fresh: boolean }) {
 	const goal = currentGoal(campaign, game);
 	if (!goal) return null;
 	return (
-		<button type="button" className={`goal${fresh ? ' is-fresh' : ''}`} onClick={onOpen}>
+		<button
+			type="button"
+			className={`goal${fresh ? ' is-fresh' : ''}`}
+			onClick={onOpen}
+			title={`${goal.quest.title} : ouvrir le journal`}
+			aria-label={`Objectif, ${goal.quest.title} : ${goal.step?.step.text ?? goal.quest.description}. Ouvrir le journal${fresh ? ' (du nouveau)' : ''}`}
+		>
 			<span className="goal__icon" aria-hidden="true">
 				🎯
 			</span>
-			<span className="goal__body">
-				<span className="goal__quest">{goal.quest.title}</span>
-				<span className="goal__step">
-					{goal.step?.step.text ?? goal.quest.description}
-					<Count view={goal.step} />
-				</span>
+			<span className="goal__step">
+				{goal.step?.step.text ?? goal.quest.description}
+				<Count view={goal.step} />
 			</span>
-			<span className="goal__open">{fresh ? 'Nouveau !' : 'Journal'}</span>
+			{fresh ? <span className="goal__new">Nouveau</span> : null}
 		</button>
 	);
 }

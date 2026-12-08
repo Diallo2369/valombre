@@ -93,8 +93,8 @@ déclaré dans `PLACES` (`bible.ts`). Quand on change de lieu, le Conteur encha�
 Détail et tableau des mécaniques : `docs/mecaniques-aventure.md`.
 
 - **Un objet n'est jamais un choix tout prêt.** On écrit `scene.uses[objet]` et ce sont les joueurs qui pensent à ouvrir
-  « 🎒 Utiliser un objet » (la corde au puits). Un objet sans usage ici : une phrase drôle, et un essai de plus.
-- **Chaque classe a un talent hors combat** (`scene.talents[classe]`, bouton « ✋ Utiliser un talent ») : Guerrière la force,
+  le 🎒 Sac (en bas à droite) et à choisir « Utiliser ici » (la corde au puits). Un objet sans usage ici : une phrase drôle, et un essai de plus.
+- **Chaque classe a un talent hors combat** (`scene.talents[classe]`, bouton ✋ Talents, en bas à droite) : Guerrière la force,
   Cœur-sauvage l'instinct (grimper, flairer, les bêtes), Rôdeur l'œil de lynx, Mage la magie (allumer, éclairer),
   Barde l'oreille fine (un `puzzle.slowIf` ralentit les sons et fait briller les pièces). Chaque héros doit avoir son moment.
 - **Un objet ou un talent ne déplace jamais le groupe** : il montre son effet sur place (la créature croque le pain),
@@ -127,7 +127,7 @@ Détail et tableau des mécaniques : `docs/mecaniques-aventure.md`.
 
 - Chaque quête a des **étapes** (`quest.steps`), cochées dans le journal. Une étape dit un **but**, jamais la solution :
   « Trouver un moyen de descendre au fond du puits », pas « Utiliser la corde ». On comprend quoi faire, on réfléchit au comment.
-- Le **bandeau 🎯**, au-dessus du récit, montre la première étape à faire de la quête principale en cours. Il s'allume
+- Le **bandeau 🎯**, en haut sous le titre de la scène, montre la première étape à faire de la quête principale en cours. Il s'allume
   (« Nouveau ! ») quand une quête, une étape ou un indice change ; le bouton Journal a alors un point doré.
 - Une étape qui attend des indices a un compteur (`count`) : « Trouver des pistes sur Lisette (1 / 2) ».
   Ces indices-là sont marqués « piste » dans le journal. **Une seule liste** : ce qui compte pour avancer, c'est ce que le journal montre.

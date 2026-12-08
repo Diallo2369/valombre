@@ -1,51 +1,27 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import type { Campaign, Character, GameState } from '@/engine/types';
+import { useEffect, useRef } from 'react';
 import type { Prefs } from '@/lib/prefs';
 
 /* ------------------------------------------------------------------ */
 /* Tiroir générique (dialogue latéral)                                 */
 /* ------------------------------------------------------------------ */
 
-export function Drawer({
-	title,
-	onClose,
-	aside,
-	onAsideClose,
-	children,
-}: {
-	title: string;
-	onClose: () => void;
-	/** Un panneau qui coulisse à gauche du tiroir (la fiche d'un héros, à côté du groupe). */
-	aside?: React.ReactNode;
-	onAsideClose?: () => void;
-	children: React.ReactNode;
-}) {
+export function Drawer({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
 	const ref = useRef<HTMLDivElement>(null);
-	// Échap ferme d'abord le panneau de gauche, puis le tiroir.
-	const asideOpen = useRef(false);
-	asideOpen.current = Boolean(aside);
-	const closeAside = useRef(onAsideClose);
-	closeAside.current = onAsideClose;
 	useEffect(() => {
 		const previous = document.activeElement as HTMLElement | null;
 		ref.current?.querySelector<HTMLElement>('.drawer button, .drawer [href], .drawer input, .drawer textarea, .drawer select')?.focus();
-		const onKey = (e: KeyboardEvent) => {
-			if (e.key !== 'Escape') return;
-			if (asideOpen.current && closeAside.current) closeAside.current();
-			else onClose();
-		};
+		const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
 		window.addEventListener('keydown', onKey);
 		return () => {
 			window.removeEventListener('keydown', onKey);
-			previous?.focus();
+			if (previous?.isConnected) previous.focus();
 		};
 	}, [onClose]);
 	return (
 		<div className="overlay overlay--side" onClick={(e) => e.target === e.currentTarget && onClose()} role="presentation">
 			<div className="drawer-wrap" role="dialog" aria-modal="true" aria-labelledby="drawer-title" ref={ref}>
-				{aside}
 				{/* Un rondin de bois cloué sur le bord du tiroir. */}
 				<span className="wood-log wood-log--left drawer__log" aria-hidden="true" />
 				<div className="drawer">
@@ -59,108 +35,6 @@ export function Drawer({
 				</div>
 			</div>
 		</div>
-	);
-}
-
-/**
- * Le panneau qui coulisse à gauche d'un tiroir (dans son dialogue) : il prend le focus en s'ouvrant,
- * et le rend à ce qui l'a ouvert en se fermant.
- */
-export function SidePanel({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
-	const ref = useRef<HTMLElement>(null);
-	useEffect(() => {
-		const previous = document.activeElement as HTMLElement | null;
-		ref.current?.querySelector<HTMLElement>('button')?.focus();
-		return () => {
-			if (previous?.isConnected) previous.focus();
-		};
-	}, []);
-	return (
-		<section className="drawer-aside" aria-labelledby="drawer-aside-title" ref={ref}>
-			<header className="drawer__head">
-				<h2 id="drawer-aside-title">{title}</h2>
-				<button type="button" className="wood-close wood-close--inline" onClick={onClose} aria-label={`Fermer : ${title}`} title="Fermer">
-					✕
-				</button>
-			</header>
-			<div className="drawer__body">{children}</div>
-		</section>
-	);
-}
-
-/* ------------------------------------------------------------------ */
-/* Sac commun                                                          */
-/* ------------------------------------------------------------------ */
-
-export function BagContent({
-	campaign,
-	state,
-	party,
-	onUse,
-}: {
-	campaign: Campaign;
-	state: GameState;
-	party: Character[];
-	onUse: (itemId: string, targetId?: string) => void;
-}) {
-	const [targeting, setTargeting] = useState<string | null>(null);
-	const items = Object.entries(state.bag).filter(([, n]) => n > 0);
-	return (
-		<>
-			<p className="bag__gold">🪙 {state.gold} pièces d’argent</p>
-			{items.length ? (
-				<ul className="bag">
-					{items.map(([id, qty]) => {
-						const item = campaign.items[id];
-						if (!item) return null;
-						return (
-							<li key={id} className="bag__item">
-								<div>
-									<strong>
-										{item.name}
-										{qty > 1 ? ` ×${qty}` : ''}
-									</strong>
-									<p>{item.description}</p>
-								</div>
-								{item.use ? (
-									targeting === id ? (
-										<div className="bag__targets">
-											<span>Pour qui ?</span>
-											{party.map((c) => (
-												<button
-													key={c.id}
-													type="button"
-													className="btn btn--small"
-													onClick={() => {
-														onUse(id, c.id);
-														setTargeting(null);
-													}}
-												>
-													{c.name} ({c.pv}/{c.pvMax})
-												</button>
-											))}
-											<button type="button" className="btn btn--small btn--ghost" onClick={() => setTargeting(null)}>
-												Annuler
-											</button>
-										</div>
-									) : (
-										<button
-											type="button"
-											className="btn btn--small"
-											onClick={() => (item.use?.target === 'all' ? onUse(id) : setTargeting(id))}
-										>
-											{item.use.label}
-										</button>
-									)
-								) : null}
-							</li>
-						);
-					})}
-				</ul>
-			) : (
-				<p>Le sac est vide.</p>
-			)}
-		</>
 	);
 }
 
