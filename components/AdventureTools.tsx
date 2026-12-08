@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { TALENTS } from '@/engine/rules';
 import type { Campaign, Character, GameState, Scene, SearchSpot } from '@/engine/types';
 import type { MediaMap } from '@/lib/media-types';
+import { GameIcon } from './GameIcon';
 
 /* ------------------------------------------------------------------ */
 /* Le dock, en bas à droite : talents, sac, journal                    */
@@ -74,22 +75,16 @@ export function ActionDock({
 			) : null}
 			{fight ? null : (
 				<button type="button" className={`dock__btn${open ? ' is-open' : ''}`} aria-expanded={open} aria-controls="dock-talents" onClick={() => setOpen((o) => !o)}>
-					<span className="dock__icon" aria-hidden="true">
-						✋
-					</span>
+					<GameIcon name="talent" className="dock__icon" />
 					<span className="dock__text">Talents</span>
 				</button>
 			)}
 			<button type="button" className="dock__btn" onClick={onBag}>
-				<span className="dock__icon" aria-hidden="true">
-					🎒
-				</span>
+				<GameIcon name="bag" className="dock__icon" />
 				<span className="dock__text">Sac</span>
 			</button>
 			<button type="button" className="dock__btn" onClick={onJournal} aria-label={`Journal${journalFresh ? ' (du nouveau)' : ''}`}>
-				<span className="dock__icon" aria-hidden="true">
-					📜
-				</span>
+				<GameIcon name="journal" className="dock__icon" />
 				<span className="dock__text">Journal</span>
 				{journalFresh ? <span className="dock__dot" aria-hidden="true" /> : null}
 			</button>

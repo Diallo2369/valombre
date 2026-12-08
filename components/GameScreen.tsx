@@ -39,6 +39,7 @@ import { CharacterSheet } from './CharacterSheet';
 import { Drawer, SettingsContent } from './Drawers';
 import { GoalBanner, JournalContent } from './Journal';
 import { SoundMenu } from './SoundMenu';
+import { GameIcon } from './GameIcon';
 import { STORY_START_EVENT } from './SiteMusic';
 import { CombatPanel } from './CombatPanel';
 import { LightLayer } from './LightLayer';
@@ -482,7 +483,8 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 			<header className="game__bar" ref={barRef}>
 				<div className="game__home">
 					<Link href={sandbox ? '/atelier/test' : '/portail'} className="game__home-link">
-						← {sandbox ? 'Tests' : 'Accueil'}
+						<GameIcon name="back" />
+						{sandbox ? 'Tests' : 'Accueil'}
 					</Link>
 					{sandbox ? <span className="game__sandbox">🧪 Mode test : rien n’est sauvegardé</span> : null}
 				</div>
@@ -501,12 +503,12 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 					</p>
 					{sandbox ? null : (
 						<Link className="game__icon-btn" href={`/aventure/${adventureId}/fiches`} target="_blank" aria-label="Imprimer les fiches" title="Imprimer les fiches">
-							🖨
+							<GameIcon name="print" />
 						</Link>
 					)}
 					<SoundMenu prefs={prefs} onChange={updatePrefs} />
 					<button type="button" className="game__icon-btn" onClick={() => setPanel('reglages')} aria-label="Réglages" title="Réglages">
-						⚙︎
+						<GameIcon name="settings" />
 					</button>
 				</div>
 			</header>

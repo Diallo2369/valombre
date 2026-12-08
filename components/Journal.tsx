@@ -2,6 +2,7 @@
 
 import { currentGoal, evalAll, questSteps, type StepView } from '@/engine/engine';
 import type { Campaign, Game, Quest, QuestStatus } from '@/engine/types';
+import { GameIcon } from './GameIcon';
 
 /**
  * Le journal de l'aventure : d'abord ce qu'il faut faire MAINTENANT, puis les quêtes et leurs étapes cochées,
@@ -186,9 +187,7 @@ export function GoalBanner({ campaign, game, onOpen, fresh }: { campaign: Campai
 			title={`${goal.quest.title} : ouvrir le journal`}
 			aria-label={`Objectif, ${goal.quest.title} : ${goal.step?.step.text ?? goal.quest.description}. Ouvrir le journal${fresh ? ' (du nouveau)' : ''}`}
 		>
-			<span className="goal__icon" aria-hidden="true">
-				🎯
-			</span>
+			<GameIcon name="target" className="goal__icon" />
 			<span className="goal__step">
 				{goal.step?.step.text ?? goal.quest.description}
 				<Count view={goal.step} />

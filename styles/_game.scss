@@ -33,10 +33,11 @@
 		gap: 8px;
 	}
 
-	/* La bulle « ← Accueil » (en bas à gauche, hors combat). */
+	/* La bulle « Accueil » (en bas à gauche, hors combat). */
 	&__home-link {
 		display: inline-flex;
 		align-items: center;
+		gap: 6px;
 		min-height: 40px;
 		padding: 6px 16px;
 		border-radius: 999px;
@@ -70,7 +71,9 @@
 		font-weight: 600;
 	}
 
+	/* Colonne du milieu, même quand la bulle « Accueil » sort de la grille (hors combat). */
 	&__titles {
+		grid-column: 2;
 		display: grid;
 		justify-items: center;
 		gap: 4px;
@@ -96,30 +99,33 @@
 	}
 
 	&__corner {
+		grid-column: 3;
 		display: flex;
 		align-items: center;
 		justify-content: flex-end;
 		gap: 6px;
 	}
 
-	/* Petits boutons ronds du coin (imprimer, réglages), comme le son. */
+	/* Petits boutons ronds du coin (son, imprimer, réglages) : une icône au trait, cerclée de laiton. */
 	&__icon-btn {
 		display: grid;
 		place-items: center;
 		width: 40px;
 		height: 40px;
+		padding: 0;
 		border-radius: 50%;
-		border: 1px solid transparent;
-		background: transparent;
+		border: 1px solid rgb(205 184 139 / 28%);
+		background: rgb(13 17 27 / 55%);
 		color: var(--parchment-200);
-		font-size: 1.15rem;
 		text-decoration: none;
 		cursor: pointer;
-		transition: border-color 0.15s, background 0.15s;
+		transition: border-color 0.15s, color 0.15s, background 0.15s;
 
-		&:hover {
-			border-color: rgb(205 184 139 / 35%);
-			background: rgb(13 17 27 / 60%);
+		&:hover,
+		&[aria-expanded='true'] {
+			border-color: var(--ember-400);
+			background: rgb(13 17 27 / 80%);
+			color: var(--ember-300);
 		}
 
 		&:focus-visible {
@@ -198,6 +204,13 @@
 	&__save.is-error {
 		color: var(--blood-400);
 	}
+}
+
+/* Les icônes au trait (components/GameIcon.tsx). */
+.game-icon {
+	width: 18px;
+	height: 18px;
+	flex: none;
 }
 
 /* ---- Hors combat : tout par-dessus l'image, plein écran ---- */
@@ -334,14 +347,21 @@
 		text-shadow: 0 2px 10px rgb(0 0 0 / 90%);
 		transition: opacity 0.3s;
 
+		/* Le conteur : du texte posé sur l'image. */
 		&--narr {
 			font-size: 1.2rem;
 			color: var(--parchment-100);
 		}
 
+		/* Un personnage : un encadré liseré de sa couleur, avec son portrait et son nom. */
 		&--npc {
+			padding: 12px 16px;
 			font-size: 1.15rem;
 			color: var(--parchment-100);
+			background: rgb(27 36 54 / 88%);
+			border-left: 4px solid var(--npc, var(--ember-500));
+			box-shadow: 0 6px 18px rgb(0 0 0 / 35%);
+			text-shadow: none;
 		}
 
 		/* Déjà entendue : reste lisible, mais passe au second plan. */
@@ -357,6 +377,10 @@
 
 		&.is-speaking {
 			opacity: 1;
+		}
+
+		&--npc.is-speaking {
+			box-shadow: 0 0 0 2px rgb(246 194 127 / 45%), 0 6px 18px rgb(0 0 0 / 35%);
 		}
 	}
 
@@ -1508,6 +1532,7 @@
 
 	&__icon {
 		flex: none;
+		color: var(--ember-300);
 	}
 
 	&__step {
@@ -4746,8 +4771,9 @@ $dice-colors: (
 	}
 
 	&__icon {
-		font-size: 1.25rem;
-		line-height: 1;
+		width: 20px;
+		height: 20px;
+		color: var(--ember-300);
 	}
 
 	&__dot {

@@ -3,9 +3,10 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { Prefs } from '@/lib/prefs';
 import { VolumeControls } from './Drawers';
+import { GameIcon } from './GameIcon';
 
 /**
- * Bouton « 🔊 Son » de la barre de jeu : ouvre un petit panneau de volumes (voix, musique,
+ * Bouton « Son » de l'écran de jeu : ouvre un petit panneau de volumes (voix, musique,
  * ambiance, bruitages) qui agit en direct, sans quitter la partie.
  * Motif « disclosure » : bouton aria-expanded, Échap ou un clic ailleurs referme.
  */
@@ -39,12 +40,14 @@ export function SoundMenu({ prefs, onChange }: { prefs: Prefs; onChange: (p: Pre
 			<button
 				ref={button}
 				type="button"
-				className="btn btn--small btn--ghost"
+				className="game__icon-btn"
+				aria-label={prefs.audio.muted ? 'Son (coupé)' : 'Son'}
+				title="Son"
 				aria-expanded={open}
 				aria-controls={id}
 				onClick={() => setOpen((o) => !o)}
 			>
-				{prefs.audio.muted ? '🔇' : '🔊'} Son
+				<GameIcon name={prefs.audio.muted ? 'mute' : 'sound'} />
 			</button>
 			<div id={id} className="sound-menu__panel" hidden={!open}>
 				<p className="sound-menu__title">Volumes</p>
