@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { getCampaign } from '@/campaigns';
 import { startGame } from '@/engine/engine';
-import { computePvMax, withStats } from '@/engine/rules';
+import { CLASS_LIST, computePvMax, withStats } from '@/engine/rules';
 import type { Character, GameState } from '@/engine/types';
 import { requireUser } from '@/lib/auth';
 import { newId } from '@/lib/ids';
@@ -24,7 +24,8 @@ import {
 	updateAdventureState,
 } from '@/lib/repo';
 
-const MAX_HEROES = 6;
+/** Un héros par classe, toujours tous : les classes sans joueur sont des compagnons. */
+const MAX_HEROES = CLASS_LIST.length;
 
 function sanitizeCharacter(c: Character): Character {
 	const clampStat = (n: number) => Math.max(1, Math.min(12, Math.round(Number(n) || 1)));
@@ -44,6 +45,7 @@ function sanitizeCharacter(c: Character): Character {
 		name: String(c.name ?? '').slice(0, 40) || 'Héros',
 		player: String(c.player ?? '').slice(0, 40),
 		...(c.gender === 'f' || c.gender === 'm' ? { gender: c.gender } : {}),
+		...(c.companion ? { companion: true } : {}),
 		classId: c.classId,
 		stats,
 		pvMax,
@@ -68,20 +70,27 @@ export async function createAdventureAction(input: {
 	name: string;
 	newHeroes: Character[];
 	reuseIds: string[];
+	/** Qui fait jouer chaque compagnon repris (id → prénom du joueur). */
+	players?: Record<string, string>;
 }): Promise<{ error?: string }> {
 	const user = requireUser();
 	const campaign = getCampaign(input.campaignId);
 	if (!campaign || !campaign.playable) return { error: 'Campagne introuvable.' };
 	if (!isUnlocked(user.id, campaign)) return { error: 'Cette campagne est encore verrouillée.' };
 
-	const reused = getCharacters(user.id, input.reuseIds).map((c) => ({ ...c, pv: c.pvMax, powerReady: true }));
+	const reused = getCharacters(user.id, input.reuseIds).map((c) => {
+		const player = input.players?.[c.id];
+		return { ...c, pv: c.pvMax, powerReady: true, ...(player !== undefined ? { player: String(player).slice(0, 40) } : {}) };
+	});
 	const created = input.newHeroes.map((h) => {
 		const c = sanitizeCharacter({ ...h, id: newId('h') });
 		const portrait = h.portrait?.startsWith('data:') ? savePortrait(c.id, h.portrait) : null;
 		return portrait ? { ...c, portrait } : c;
 	});
 	const party = [...reused, ...created].slice(0, MAX_HEROES);
-	if (!party.length) return { error: 'Il faut au moins un héros pour partir à l’aventure.' };
+	if (!party.some((c) => !c.companion)) return { error: 'Il faut au moins un héros pour partir à l’aventure.' };
+	if (new Set(party.map((c) => c.classId)).size !== party.length) return { error: 'Chaque classe ne peut être prise qu’une fois.' };
+	if (party.length !== MAX_HEROES) return { error: 'Le groupe doit compter un héros de chaque classe.' };
 
 	for (const c of party) saveCharacter(user.id, c);
 	const start = startGame(campaign, party);

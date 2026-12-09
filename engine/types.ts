@@ -23,6 +23,11 @@ export interface Character {
 	name: string;
 	/** Prénom du joueur ou de la joueuse autour de la table. */
 	player: string;
+	/**
+	 * Un compagnon : la classe que personne n'a prise, pour que le groupe soit toujours complet
+	 * (un héros par classe). Un des joueurs le fait jouer (`player`).
+	 */
+	companion?: boolean;
 	/** Une héroïne (f) ou un héros (m) : accorde le nom de classe et choisit le portrait. */
 	gender?: Gender;
 	/**

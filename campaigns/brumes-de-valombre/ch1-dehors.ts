@@ -414,9 +414,8 @@ export const CH1_DEHORS: Scene[] = [
 			{ who: 'narrateur', text: 'Sur le plancher, quelque chose scintille faiblement, en bleu.', if: [{ notFlag: 'moulin-eclaire' }] },
 			// Le faux chemin du poème : la roue grince bien, mais l'eau du moulin court.
 			{ who: 'narrateur', text: 'Par la fenêtre, la grande roue grince dans le vent, comme dans le poème… Mais en bas, l’eau court sous la roue et file sans s’arrêter. Pas une lune ne s’y regarde.', if: [{ item: 'poeme-veilleurs' }, { notItem: 'parchemin-veilleurs' }] },
-			// Indice de secours, adapté au groupe : sans mage, on pense au sac.
-			{ who: 'narrateur', text: 'Impossible de fouiller dans ce noir. Il faudrait une flamme… Il y a peut-être de quoi faire du feu, au fond du sac ?', if: [{ tries: 2 }, { notFlag: 'moulin-eclaire' }, { notClass: 'mage' }] },
-			{ who: 'narrateur', text: 'Impossible de fouiller dans ce noir. Il faudrait de la lumière… et si le mage essayait un peu de magie ?', if: [{ tries: 2 }, { notFlag: 'moulin-eclaire' }, { hasClass: 'mage' }] },
+			// Indice de secours : le groupe est toujours complet, il y a toujours un mage.
+			{ who: 'narrateur', text: 'Impossible de fouiller dans ce noir. Il faudrait de la lumière… et si le mage essayait un peu de magie ?', if: [{ tries: 2 }, { notFlag: 'moulin-eclaire' }] },
 			{ who: 'narrateur', text: 'À la lumière, la chambre apparaît : le lit défait, une poupée de chiffon tombée par terre, et une traînée de poussière bleue qui file jusqu’à la fenêtre.', if: [{ flag: 'moulin-eclaire' }] },
 		],
 		uses: {
@@ -532,7 +531,7 @@ export const CH1_DEHORS: Scene[] = [
 			{ who: 'narrateur', text: 'Autour de la pierre gravée, quatre cailloux dépassent du mur. Quand on les touche, ils chantent, chacun sa note. On dirait que la pierre attend qu’on lui rechante sa berceuse… mais à ce rythme-là ?' },
 			{ who: 'narrateur', text: '« Compte les pierres, une à une, en bas »… Vous repensez au poème des veilleurs, et vous regardez les quatre cailloux.', if: [{ item: 'poeme-veilleurs' }] },
 			// Le barde reconnaît la mélodie : c'est l'indice vers la boîte de Gaspard.
-			{ who: 'narrateur', text: 'Le barde fronce les sourcils. Cette mélodie, il l’a déjà entendue quelque part… toute petite, comme sortie d’une boîte à musique.', if: [{ hasClass: 'barde' }, { notItem: 'boite-musique' }] },
+			{ who: 'narrateur', text: 'Le barde fronce les sourcils. Cette mélodie, il l’a déjà entendue quelque part… toute petite, comme sortie d’une boîte à musique.', if: [{ notItem: 'boite-musique' }] },
 			{ who: 'narrateur', text: 'Vous bâillez sans le vouloir. Cette chanson donne terriblement sommeil… Mieux vaut ne pas rester là trop longtemps.' },
 		],
 		uses: {
@@ -563,9 +562,9 @@ export const CH1_DEHORS: Scene[] = [
 			listen: { label: '👂 Écouter la berceuse', sequence: ['cloche-moyenne', 'cloche-petite', 'clochette', 'cloche-grave'] },
 			ring: '🎵 Faire chanter les cailloux',
 			rush: true,
-			// La boîte ouverte, et le barde qui joue avec elle (sans barde dans le groupe, la boîte seule suffit).
+			// La boîte ouverte, et le barde qui joue avec elle : le groupe est toujours complet, il y a toujours un barde.
 			help: {
-				if: [{ flag: 'boite-ouverte' }, { any: [{ flag: 'barde-joue' }, { notClass: 'barde' }] }],
+				if: [{ flag: 'boite-ouverte' }, { flag: 'barde-joue' }],
 				text: 'La boîte à musique joue : la berceuse s’est calmée, et chaque caillou brille quand il chante.',
 			},
 			mystery: 'Cette berceuse court, folle comme un fleuve en crue : personne ne pourrait la suivre. Il faudrait une musique pour la calmer… celle que la Dame a perdue, peut-être. Qui, à Combeloup, vend des choses venues de très loin ?',

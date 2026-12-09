@@ -178,10 +178,10 @@ Détail et tableau des mécaniques : `docs/mecaniques-aventure.md`.
 - **Un talent marche partout où sa description colle à la situation.** Si une bête est là, le Cœur-sauvage peut lui
   parler ; s'il y a quelque chose à voir, le Rôdeur le voit ; à entendre, le Barde l'entend. Sinon les joueurs se
   sentent trahis par le jeu (« pourquoi mon talent ne marche pas ici ? »). Relire chaque scène avec la liste des talents.
-- **Un talent n'est jamais indispensable** : on joue à 1, 2 ou 3 héros, donc tout ce qu'ouvre un talent s'ouvre aussi
-  autrement (un objet du sac, un jet de dé, un indice, un détour, un mini-jeu qu'on peut abandonner). Le talent rend
-  juste les choses plus faciles, plus riches, ou donne une réplique en plus. L'indice de secours s'adapte au groupe
-  (`{ hasClass }` / `{ notClass }` : sans mage, on parle du briquet).
+- **Le groupe est toujours complet : un héros par classe**, comme dans Hero Quest. Chaque joueur choisit sa classe (une
+  classe ne se prend qu'une fois) ; les classes sans joueur deviennent des **compagnons** (`companion`), qu'un des joueurs
+  fait jouer. Une énigme peut donc compter sur une classe précise (le barde et la boîte au puits) : **pas de solution de
+  secours « sans barde, alors… »**. Les `{ hasClass }` / `{ notClass }` ne servent plus qu'aux vieilles parties.
 - **Toujours un indice de secours** : une réplique `if: [{ tries: 2 }]` (essais ratés ou retours dans la scène) qui met
   sur la piste, sans donner la réponse (« Ce puits est profond… il faudrait de quoi descendre. »).
 - **Une fouille** (`scene.search`) : une illustration, des endroits invisibles à cliquer (`x`, `y`, `r` en %). `lit` la garde

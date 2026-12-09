@@ -37,7 +37,28 @@ interface Draft {
 }
 
 const EMPTY: Draft = { player: '', gender: null, name: '', classId: null, rolls: STATS.map(() => null), rerolls: 0, swap: null };
-const MAX = 6;
+/** Un héros par classe : jamais plus de joueurs que de classes. */
+const MAX = CLASS_LIST.length;
+
+/**
+ * Les compagnons : les classes que personne n'a prises. Le groupe est toujours complet (un héros
+ * par classe, comme dans Hero Quest) ; un des joueurs fait jouer chaque compagnon.
+ */
+const COMPANIONS: Record<ClassId, { name: string; gender: Gender }> = {
+	guerrier: { name: 'Bertille', gender: 'f' },
+	danseur: { name: 'Torvald', gender: 'm' },
+	rodeur: { name: 'Aubin', gender: 'm' },
+	mage: { name: 'Ombeline', gender: 'f' },
+	barde: { name: 'Colin', gender: 'm' },
+};
+/** Des compagnons solides, sans éclat : un 4 partout. */
+const COMPANION_ROLLS = STATS.map(() => 4);
+
+function makeCompanion(classId: ClassId): Character {
+	const { name, gender } = COMPANIONS[classId];
+	const base = Object.fromEntries(STATS.map((s, i) => [s.key, statFromDie(COMPANION_ROLLS[i])])) as Stats;
+	return { ...makeCharacter({ id: newId('tmp'), name, player: '', gender, classId, base, rolls: COMPANION_ROLLS }), companion: true };
+}
 /** À la création, on peut relancer deux dés (un mauvais tirage, ça arrive). */
 const MAX_REROLLS = 2;
 
@@ -75,6 +96,24 @@ export function PartyCreator({ campaignId, campaignTitle, existing, media, mapUr
 
 	const total = heroes.length + reuse.length;
 	const preview = draft ? draftToCharacter(draft) : null;
+
+	/** Les héros des joueurs : ceux qu'on reprend (sauf les compagnons) et les nouveaux. */
+	const players = existing.filter((c) => !c.companion);
+	const chosen = [...players.filter((c) => reuse.includes(c.id)), ...heroes];
+	/** Qui a déjà pris chaque classe. */
+	const takenBy = new Map<ClassId, Character>(chosen.map((c) => [c.classId, c]));
+	const playerNames = [...new Set(chosen.map((c) => c.player.trim()).filter(Boolean))];
+
+	/** Les classes restantes : un compagnon déjà connu (il garde son expérience), sinon un nouveau. */
+	const [fresh] = useState(() => Object.fromEntries(CLASS_LIST.map((c) => [c.id, makeCompanion(c.id)])) as Record<ClassId, Character>);
+	const companions = CLASS_LIST.filter((c) => !takenBy.has(c.id)).map((c) => existing.find((e) => e.companion && e.classId === c.id) ?? fresh[c.id]);
+	/** Qui fait jouer chaque compagnon (par classe) ; par défaut, chacun son tour. */
+	const [pilots, setPilots] = useState<Partial<Record<ClassId, string>>>({});
+	const pilotOf = (c: Character, i: number) => {
+		const picked = pilots[c.classId];
+		if (picked && playerNames.includes(picked)) return picked;
+		return playerNames.length ? playerNames[i % playerNames.length] : '';
+	};
 
 	const startDraft = () => {
 		setDraft({ ...EMPTY });
@@ -121,8 +160,16 @@ export function PartyCreator({ campaignId, campaignTitle, existing, media, mapUr
 	const launch = () => {
 		setError(null);
 		setLeaving(true);
+		const team = companions.map((c, i) => ({ ...c, player: pilotOf(c, i) }));
+		const known = new Set(existing.map((c) => c.id));
 		startTransition(async () => {
-			const res = await createAdventureAction({ campaignId, name, newHeroes: heroes, reuseIds: reuse });
+			const res = await createAdventureAction({
+				campaignId,
+				name,
+				newHeroes: [...heroes, ...team.filter((c) => !known.has(c.id))],
+				reuseIds: [...reuse, ...team.filter((c) => known.has(c.id)).map((c) => c.id)],
+				players: Object.fromEntries(team.filter((c) => known.has(c.id)).map((c) => [c.id, c.player])),
+			});
 			if (res?.error) {
 				setError(res.error);
 				setLeaving(false);
@@ -134,20 +181,21 @@ export function PartyCreator({ campaignId, campaignTitle, existing, media, mapUr
 		<div className="creator">
 			{leaving ? <div className="map-cover" style={mapUrl ? ({ '--map': `url(${mapUrl})` } as React.CSSProperties) : undefined} aria-hidden="true" /> : null}
 			{/* ---------- Héros déjà existants ---------- */}
-			{existing.length ? (
+			{players.length ? (
 				<section className="card creator__block">
 					<h2>Reprendre des héros</h2>
-					<p>Vos héros gardent leur niveau et leur expérience d’une campagne à l’autre.</p>
+					<p>Vos héros gardent leur niveau et leur expérience d’une campagne à l’autre. Chaque classe ne se prend qu’une fois.</p>
 					<ul className="creator__reuse">
-						{existing.map((c) => {
+						{players.map((c) => {
 							const on = reuse.includes(c.id);
+							const rival = takenBy.get(c.classId);
 							return (
 								<li key={c.id}>
 									<label className={`creator__reuse-item${on ? ' is-on' : ''}`}>
 										<input
 											type="checkbox"
 											checked={on}
-											disabled={!on && total >= MAX}
+											disabled={!on && (total >= MAX || Boolean(rival))}
 											onChange={() => setReuse((r) => (on ? r.filter((x) => x !== c.id) : [...r, c.id]))}
 										/>
 										<HeroPortrait className="creator__mini" character={c} media={media} />
@@ -155,6 +203,7 @@ export function PartyCreator({ campaignId, campaignTitle, existing, media, mapUr
 											<strong>{c.name}</strong>
 											<small>
 												{className(c)} · {c.player || '—'} · {c.xp} XP
+												{!on && rival ? ` · classe déjà prise par ${rival.name}` : ''}
 											</small>
 										</span>
 									</label>
@@ -240,12 +289,15 @@ export function PartyCreator({ campaignId, campaignTitle, existing, media, mapUr
 						<>
 							<h2 id="wizard-title">Quel genre d’aventurier est {draft.name} ?</h2>
 							<div className="classes">
-								{CLASS_LIST.map((c) => (
+								{CLASS_LIST.map((c) => {
+									const rival = takenBy.get(c.id);
+									return (
 									<button
 										key={c.id}
 										type="button"
-										className={`class-card${draft.classId === c.id ? ' is-on' : ''}`}
+										className={`class-card${draft.classId === c.id ? ' is-on' : ''}${rival ? ' is-taken' : ''}`}
 										aria-pressed={draft.classId === c.id}
+										disabled={Boolean(rival)}
 										onClick={() => setDraft({ ...draft, classId: c.id })}
 									>
 										<MediaView
@@ -266,8 +318,10 @@ export function PartyCreator({ campaignId, campaignTitle, existing, media, mapUr
 										<span className="class-card__power">
 											<strong>En combat :</strong> {c.abilities.filter((id) => !ABILITIES[id].passive).map((id) => `${ABILITIES[id].icon} ${ABILITIES[id].name}`).join(' · ')}
 										</span>
+										{rival ? <span className="class-card__taken">Déjà prise par {rival.name}</span> : null}
 									</button>
-								))}
+									);
+								})}
 							</div>
 							<div className="creator__nav">
 								<button type="button" className="btn btn--ghost" onClick={() => setStep('qui')}>
@@ -404,11 +458,50 @@ export function PartyCreator({ campaignId, campaignTitle, existing, media, mapUr
 			) : null}
 
 			{/* ---------- Départ ---------- */}
+			{/* ---------- Les compagnons : les classes que personne n'a prises ---------- */}
+			{!draft && total > 0 && companions.length ? (
+				<section className="card creator__block">
+					<h2>Vos compagnons</h2>
+					<p>
+						Le groupe compte toujours un héros de chaque classe. Ceux que personne n’a pris vous accompagnent : choisissez qui les fait jouer.
+					</p>
+					<ul className="creator__companions">
+						{companions.map((c, i) => (
+							<li key={c.classId} className="creator__companion">
+								<HeroPortrait className="creator__mini" character={c} media={media} />
+								<span className="creator__companion-who">
+									<strong>{c.name}</strong>
+									<small>
+										{className(c)}
+										{c.xp ? ` · ${c.xp} XP` : ''}
+									</small>
+								</span>
+								{playerNames.length > 1 ? (
+									<label className="creator__companion-pilot">
+										<span>Joué par</span>
+										<select className="field__input" value={pilotOf(c, i)} onChange={(e) => setPilots((p) => ({ ...p, [c.classId]: e.target.value }))}>
+											{playerNames.map((n) => (
+												<option key={n} value={n}>
+													{n}
+												</option>
+											))}
+										</select>
+									</label>
+								) : playerNames.length ? (
+									<small className="creator__companion-pilot">Joué par {playerNames[0]}</small>
+								) : null}
+							</li>
+						))}
+					</ul>
+				</section>
+			) : null}
+
 			{!draft && total > 0 ? (
 				<section className="card creator__block">
 					<h2>Prêts à partir ?</h2>
 					<p>
-						{total} héros dans le groupe. Donnez un nom à cette aventure pour la retrouver sur le portail.
+						{total} héros {total > 1 ? 'joués' : 'joué'}
+						{companions.length ? ` et ${companions.length} compagnon${companions.length > 1 ? 's' : ''}` : ''}. Donnez un nom à cette aventure pour la retrouver sur le portail.
 					</p>
 					<div className="field">
 						<label className="field__label" htmlFor="advname">

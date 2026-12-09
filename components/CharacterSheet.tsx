@@ -47,6 +47,7 @@ export function CharacterSheet({ character: c, media, print = false, tabs = fals
 				<h3 className="sheet__name">{c.name}</h3>
 				<p className="sheet__meta">
 					{className(c)} · niveau {level}
+					{c.companion ? ' · compagnon' : null}
 					{c.player ? <> · joué par <strong>{c.player}</strong></> : null}
 				</p>
 				<p className="sheet__tagline">{cls.tagline}</p>
