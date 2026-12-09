@@ -703,14 +703,16 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 		if (shut && (shut !== scene.id || helpedNow)) setShut(undefined);
 	}, [shut, scene.id, helpedNow]);
 	const mystery = () => {
-		// Le jeu se referme d'abord ; puis le conteur dit l'intrigue, comme d'habitude, et vient « Que faites-vous ? ».
+		// La vue se dé-zoome jusqu'à la scène ; à la fin, le conteur dit l'intrigue comme d'habitude (dans la boîte de
+		// dialogue), puis vient « Que faites-vous ? ».
 		const id = scene.id;
+		const before = game;
 		setLeavingPz(true);
+		window.setTimeout(() => apply(askMystery(campaign, before)), 1000);
 		window.setTimeout(() => {
 			setLeavingPz(false);
 			setShut(id);
-			apply(askMystery(campaign, game));
-		}, 700);
+		}, 1500);
 	};
 	const puzzleOpen = Boolean(
 		scene.puzzle && started && shut !== scene.id && (scene.puzzle.secret ? secretUp === scene.id : allRevealed || puzzleUp === scene.id),

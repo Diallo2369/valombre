@@ -4710,6 +4710,37 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 	animation: stage-leave 0.7s ease-in both;
 }
 
+/*
+ * Dans le décor, on ressort à reculons : le jeu s'efface, la vue se dé-zoome doucement jusqu'à l'image de la scène
+ * (la même, au même cadrage), l'ombre autour se lève, et seulement à la fin la couche disparaît : aucun saut.
+ */
+.puzzle-stage--focus.is-leaving {
+	animation: stage-leave 0.35s ease-in 1.15s both;
+
+	.puzzle-stage__inner {
+		animation: fade-out 0.4s ease-in both;
+	}
+
+	.puzzle-zoom {
+		animation: zoom-back 1.4s cubic-bezier(0.45, 0, 0.25, 1) both;
+	}
+
+	.puzzle-spot {
+		opacity: 1;
+		animation: fade-out 1.2s ease-in-out both;
+	}
+}
+
+@keyframes zoom-back {
+	from {
+		transform: translate(var(--tx, 0), var(--ty, 0)) scale(var(--z, 2));
+	}
+
+	to {
+		transform: none;
+	}
+}
+
 @keyframes stage-leave {
 	to {
 		opacity: 0;
