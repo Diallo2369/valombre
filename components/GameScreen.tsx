@@ -205,7 +205,8 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 
 	const lines = useMemo(() => {
 		const result = (list: StoryLine[]) => list.map((n) => ({ ...n, result: true }));
-		if (narration.bare) return [...result(narration.before), ...result(narration.after)];
+		// Seules ces répliques, présentées comme celles de la scène (même boîte, même style).
+		if (narration.bare) return [...narration.before, ...narration.after].map((l) => ({ ...l, result: false }));
 		return [...result(narration.before), ...visibleLines(game, scene).map((l) => ({ ...l, result: false })), ...result(narration.after)];
 	}, [narration, game, scene]);
 	/**
@@ -746,7 +747,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 
 	/* ---------------- Rendu ---------------- */
 	return (
-		<div className={`game${fighting ? ' game--fight' : ' game--cinema'}${puzzleOpen ? ' is-puzzle' : ''}${puzzleOpen && questPop ? ' is-announcing' : ''}`}>
+		<div className={`game${fighting ? ' game--fight' : ' game--cinema'}${puzzleOpen ? ' is-puzzle' : ''}${puzzleOpen && questPop ? ' is-announcing' : ''}${telling === scene.id ? ' is-telling' : ''}`}>
 			{/* En haut, au centre : où l'on est, et ce qu'on cherche (🎯). Dans le coin : le son et les réglages. */}
 			<header className="game__bar" ref={barRef}>
 				<div className="game__home">
@@ -1083,12 +1084,6 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 										/>
 										<div className="puzzle-spot" aria-hidden="true" />
 									</>
-								) : null}
-								{telling === scene.id ? (
-									// L'intrigue du « ? », dite sur le gros plan, comme dans la boîte de dialogue.
-									<section className="story puzzle-tell" aria-live="polite">
-										{lines.map((l, i) => (i < revealed ? renderLine(l, i) : null))}
-									</section>
 								) : null}
 								<div className="puzzle-stage__inner">
 									<PuzzleView
