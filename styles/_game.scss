@@ -380,6 +380,11 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 		z-index: 2;
 	}
 
+	/* Pendant un mini-jeu, les héros restent visibles à gauche, par-dessus la scène floutée. */
+	&.is-puzzle .game__party {
+		z-index: 46;
+	}
+
 	/* Au centre, en bas : le récit (qui prend la place libre), puis les choix. */
 	.game__dialog {
 		position: absolute;
@@ -4384,6 +4389,11 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 		display: grid;
 		gap: 14px;
 		width: min(100%, 1200px);
+
+		/* Grand écran : place pour les héros, à gauche (et autant à droite, pour rester centré). */
+		@media (min-width: $bp-l) {
+			width: min(100%, 1200px, calc(100vw - 2 * (var(--game-gutter, 24px) + 250px)));
+		}
 		animation: orb-in 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
 
 	}
@@ -5122,6 +5132,35 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 	}
 }
 
+@keyframes vertex-in {
+	from {
+		opacity: 0;
+		scale: 0.2;
+	}
+}
+
+@keyframes vertex-flicker {
+	0%,
+	100% {
+		scale: 1 1;
+		opacity: 1;
+	}
+
+	30% {
+		scale: 0.86 1.12;
+		opacity: 0.85;
+	}
+
+	55% {
+		scale: 1.08 0.92;
+	}
+
+	80% {
+		scale: 0.94 1.06;
+		opacity: 0.92;
+	}
+}
+
 @keyframes rune-draw {
 	to {
 		stroke-dashoffset: 0;
@@ -5223,9 +5262,24 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 		inset 0 0 40px rgb(0 0 0 / 70%),
 		0 8px 24px rgb(0 0 0 / 55%);
 
+	/* L'aide : les sommets de la rune, de petites flammes bleues qui vacillent. */
+	&__vertex {
+		position: absolute;
+		width: 16px;
+		height: 22px;
+		translate: -50% -60%;
+		border-radius: 50% 50% 45% 45% / 62% 62% 38% 38%;
+		background: radial-gradient(circle at 50% 70%, #ffffff 0 18%, #aee6ff 34%, rgb(90 180 255 / 70%) 60%, transparent 72%);
+		filter: drop-shadow(0 0 6px rgb(120 200 255 / 95%)) drop-shadow(0 0 14px rgb(80 170 255 / 70%));
+		pointer-events: none;
+		animation:
+			vertex-in 0.5s ease-out calc(var(--i, 0) * 80ms) backwards,
+			vertex-flicker 1.3s ease-in-out calc(var(--i, 0) * 170ms) infinite;
+	}
+
 	/* Le modèle runique : il se dessine trait après trait, brille un instant, puis disparaît vite. */
 	&__model {
-		line {
+		path {
 			fill: none;
 			stroke-linecap: round;
 		}
@@ -5248,9 +5302,9 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 			opacity: 1;
 			transition: none;
 
-			line {
-				stroke-dasharray: calc(var(--len) * 1px) 1000px;
-				stroke-dashoffset: calc(var(--len) * 1px);
+			path {
+				stroke-dasharray: 1 2;
+				stroke-dashoffset: 1;
 				animation: rune-draw var(--draw) ease-in-out var(--delay) forwards;
 			}
 		}
@@ -5272,7 +5326,8 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 	.trace__glow,
 	.trace__aura,
 	.trace__flow,
-	.dots__model line {
+	.dots__model path,
+	.dots__vertex {
 		animation: none;
 		transition: none;
 	}

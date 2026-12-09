@@ -661,9 +661,11 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 		}, 500);
 	};
 
+	const puzzleOpen = Boolean(scene.puzzle && started && (scene.puzzle.secret ? secretUp === scene.id : allRevealed || puzzleUp === scene.id));
+
 	/* ---------------- Rendu ---------------- */
 	return (
-		<div className={`game${fighting ? ' game--fight' : ' game--cinema'}`}>
+		<div className={`game${fighting ? ' game--fight' : ' game--cinema'}${puzzleOpen ? ' is-puzzle' : ''}`}>
 			{/* En haut, au centre : où l'on est, et ce qu'on cherche (🎯). Dans le coin : le son et les réglages. */}
 			<header className="game__bar" ref={barRef}>
 				<div className="game__home">
@@ -983,7 +985,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 				{fighting ? null : dock}
 				{/* Le mini-jeu, posé sur la scène qui se floute peu à peu : pas de changement d'écran, on reste dans le lieu.
 				    Une fois ouvert, il reste là jusqu'à la scène suivante. */}
-				{scene.puzzle && started && (scene.puzzle.secret ? secretUp === scene.id : allRevealed || puzzleUp === scene.id)
+				{puzzleOpen && scene.puzzle
 					? createPortal(
 							<div className={`puzzle-stage${scene.puzzle.focus ? ' puzzle-stage--focus' : ''}`}>
 								{/* Le jeu dans le décor : la vue plonge d'abord dans l'image, jusqu'à la zone du jeu. */}
