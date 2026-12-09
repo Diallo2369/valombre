@@ -692,7 +692,28 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 		}, 500);
 	};
 
-	const puzzleOpen = Boolean(scene.puzzle && started && (scene.puzzle.secret ? secretUp === scene.id : allRevealed || puzzleUp === scene.id));
+	/*
+	 * Le « ? » d'un jeu sans son aide : l'intrigue s'affiche et sa quête s'ouvre, puis le jeu se referme et l'on
+	 * revient à la scène (on n'y arrivera pas sans l'objet). Il se rouvre quand on revient, ou quand l'aide arrive.
+	 */
+	const [shut, setShut] = useState<string>();
+	const [leavingPz, setLeavingPz] = useState(false);
+	const helpedNow = Boolean(scene.puzzle && puzzleHelped(game, scene.puzzle));
+	useEffect(() => {
+		if (shut && (shut !== scene.id || helpedNow)) setShut(undefined);
+	}, [shut, scene.id, helpedNow]);
+	const mystery = () => {
+		apply(askMystery(campaign, game));
+		const id = scene.id;
+		window.setTimeout(() => setLeavingPz(true), 4200);
+		window.setTimeout(() => {
+			setLeavingPz(false);
+			setShut(id);
+		}, 4900);
+	};
+	const puzzleOpen = Boolean(
+		scene.puzzle && started && shut !== scene.id && (scene.puzzle.secret ? secretUp === scene.id : allRevealed || puzzleUp === scene.id),
+	);
 
 	// La plongée dans le décor (puzzle.focus), calculée à l'ouverture du jeu sur la taille de l'écran.
 	const dive = useMemo(
@@ -1024,7 +1045,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 				    Une fois ouvert, il reste là jusqu'à la scène suivante. */}
 				{puzzleOpen && scene.puzzle
 					? createPortal(
-							<div className={`puzzle-stage${dive ? ' puzzle-stage--focus' : ''}`} style={dive ? ({ '--zone': `${dive.side}px` } as React.CSSProperties) : undefined}>
+							<div className={`puzzle-stage${dive ? ' puzzle-stage--focus' : ''}${leavingPz ? ' is-leaving' : ''}`} style={dive ? ({ '--zone': `${dive.side}px` } as React.CSSProperties) : undefined}>
 								{/*
 								 * Le jeu dans le décor : la vue plonge lentement dans l'image jusqu'à la zone du jeu et y reste ;
 								 * tout s'assombrit autour, seule la zone reste éclairée. On joue sur l'image elle-même.
@@ -1062,7 +1083,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 										onBag={() => setDrawer(true)}
 										replay={pzReplay}
 										hasAid={puzzleAidInBag(game, scene)}
-										onMystery={() => apply(askMystery(campaign, game))}
+										onMystery={mystery}
 									/>
 								</div>
 								{drawer ? (

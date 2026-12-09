@@ -4709,7 +4709,8 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 		line-height: 1.45;
 		text-align: center;
 		white-space: normal;
-		animation: mystery-in 0.5s ease-out both;
+		/* Elle apparaît, se lit, puis s'efface : le jeu se referme juste après. */
+		animation: mystery-life 4.2s ease-out both;
 	}
 }
 
@@ -4726,11 +4727,35 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 	}
 }
 
-@keyframes mystery-in {
-	from {
+@keyframes mystery-life {
+	0% {
 		opacity: 0;
 		transform: translateY(6px);
 		filter: blur(4px);
+	}
+
+	12%,
+	82% {
+		opacity: 1;
+		transform: none;
+		filter: none;
+	}
+
+	100% {
+		opacity: 0;
+		filter: blur(3px);
+	}
+}
+
+/* Le jeu se referme (le « ? ») : la scène floutée et le gros plan s'effacent, on revient au lieu. */
+.puzzle-stage.is-leaving {
+	animation: stage-leave 0.7s ease-in both;
+}
+
+@keyframes stage-leave {
+	to {
+		opacity: 0;
+		filter: blur(6px);
 	}
 }
 
