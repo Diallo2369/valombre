@@ -54,6 +54,7 @@ import { MediaView } from './MediaView';
 import { PartyPanel } from './PartyPanel';
 import { MapView, MiniMap } from './ZoneMapView';
 import { Popin } from './Popin';
+import { PuzzleTray, type TrayResult } from './puzzles/PuzzleTray';
 import { PuzzleView } from './puzzles/PuzzleView';
 import { TrophyPopup } from './TrophyPopup';
 import { RollDialog, type RollRequest } from './RollDialog';
@@ -627,6 +628,24 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 		/>
 	);
 
+	/** Les objets du sac, posés sous un mini-jeu. */
+	const bagItems = Object.entries(state.bag).flatMap(([id, n]) => (n > 0 && campaign.items[id] ? [campaign.items[id]] : []));
+	/**
+	 * Un objet posé sur le mini-jeu : il agit aussitôt (pas de popin), avec un sort d'étincelles s'il sert,
+	 * une bouffée grise sinon. Sa phrase s'affiche sous le sac plutôt qu'en bulle.
+	 */
+	const placeOnPuzzle = (itemId: string, from: { x: number; y: number }, at?: { x: number; y: number }): TrayResult => {
+		const result = tryItem(campaign, game, itemId);
+		const ok = !result.events.some((e) => e.kind === 'sfx' && e.id === 'sfx-echec');
+		const said = result.events.find((e): e is Extract<GameEvent, { kind: 'toast' | 'narration' }> => e.kind === 'toast' || e.kind === 'narration');
+		apply({ ...result, events: result.events.filter((e) => e.kind !== 'toast') });
+		const box = document.querySelector<HTMLElement>('[data-drop="puzzle"]')?.getBoundingClientRect();
+		const where = at ?? (box ? { x: box.left + box.width / 2, y: box.top + box.height / 2 } : from);
+		if (ok && box) screenFx.current?.enchant(from, where, { x: box.left, y: box.top, w: box.width, h: box.height });
+		else if (!ok) screenFx.current?.fizzle(where);
+		return { ok, text: said?.text.replace(/^🎒\s*/, '') };
+	};
+
 	/* ---------------- Rendu ---------------- */
 	return (
 		<div className={`game${fighting ? ' game--fight' : ' game--cinema'}`}>
@@ -964,7 +983,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 										helped={puzzleHelped(game, scene.puzzle)}
 										media={media}
 									/>
-									<TryActions onTalents={() => setPanel('talents')} onBag={() => setPanel('sac')} />
+									<PuzzleTray items={bagItems} onUse={placeOnPuzzle} onTalents={() => setPanel('talents')} />
 								</div>
 							</div>,
 							document.body,

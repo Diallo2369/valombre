@@ -3,8 +3,8 @@
  * Elle réutilise le moteur d'effets du combat (PixiJS), en pixels d'écran ; elle ne laisse passer aucun clic
  * et ne dessine que pendant un effet.
  *
- * Pour l'instant, un seul effet : l'orbe de fée. Une quête annoncée se replie en petite lumière, qui volette
- * jusqu'au bouton Journal en semant des étincelles, puis s'y pose dans une gerbe dorée.
+ * L'orbe de fée : une quête annoncée se replie en petite lumière, qui volette jusqu'au bouton Journal en semant des
+ * étincelles, puis s'y pose dans une gerbe dorée. Le sort d'un objet : posé sur une énigme, il la balaie d'étincelles.
  */
 import { FxEngine, type P } from './fx-engine';
 
@@ -106,6 +106,59 @@ export class ScreenFx {
 				onArrive?.();
 			}, FLIGHT_MS),
 		);
+	}
+
+	/**
+	 * Un objet du sac agit sur l'énigme : une petite lumière file de l'objet au point où on l'a posé, s'y ouvre en
+	 * anneau, puis une vague d'étincelles balaie le plateau de gauche à droite, comme un sort qui le révèle.
+	 */
+	enchant(from: P, at: P, box: { x: number; y: number; w: number; h: number }) {
+		this.fit();
+		const eng = this.eng;
+		const FLY = 320;
+		const SWEEP = 650;
+		eng.draw({
+			life: FLY,
+			draw: (_ctx, t, e) => {
+				const k = 1 - (1 - t) ** 2;
+				const p = { x: from.x + (at.x - from.x) * k, y: from.y + (at.y - from.y) * k - Math.sin(t * Math.PI) * 60 };
+				e.add({ x: p.x, y: p.y, life: 90, size: 10, sizeEnd: 6, color: '#fff6d8', neon: true });
+				e.add({ x: p.x, y: p.y, life: 380, vx: (Math.random() - 0.5) * 40, vy: 20, size: 3, sizeEnd: 0.5, color: GOLD[Math.floor(Math.random() * GOLD.length)], neon: true });
+			},
+		});
+		this.timers.push(
+			window.setTimeout(() => {
+				eng.add({ x: at.x, y: at.y, life: 520, size: 12, sizeEnd: Math.max(box.w, box.h) * 0.6, color: '#ffe28a', shape: 'ring', alpha: 0.7, neon: true });
+				eng.burst(at, 22, { speed: 240, life: 650, size: 4, sizeEnd: 1, color: GOLD, drag: 1.8, neon: true });
+				eng.burst(at, 6, { speed: 140, life: 600, size: 13, sizeEnd: 3, color: ['#ffe28a', '#ffffff'], shape: 'twinkle', vr: 4, drag: 1.2 });
+				// La vague : une ligne d'étincelles qui traverse le plateau.
+				eng.draw({
+					life: SWEEP,
+					draw: (_ctx, t, e) => {
+						const x = box.x + box.w * t;
+						for (let i = 0; i < 5; i += 1)
+							e.add({
+								x: x + (Math.random() - 0.5) * 14,
+								y: box.y + Math.random() * box.h,
+								vy: -10 - Math.random() * 30,
+								drag: 1.4,
+								life: 380 + Math.random() * 380,
+								size: 2 + Math.random() * 3,
+								sizeEnd: 0.5,
+								color: GOLD[Math.floor(Math.random() * GOLD.length)],
+								neon: true,
+							});
+						if (Math.random() < 0.25) e.add({ x, y: box.y + Math.random() * box.h, life: 380, size: 9, sizeEnd: 2, vr: 3, color: '#ffe28a', shape: 'twinkle' });
+					},
+				});
+			}, FLY),
+		);
+	}
+
+	/** L'objet ne sert à rien ici : une petite bouffée grise qui retombe. */
+	fizzle(at: P) {
+		this.fit();
+		this.eng.burst(at, 10, { speed: 70, life: 520, size: 4, sizeEnd: 1.5, color: ['#9aa3b5', '#c5cbd6', '#6f7890'], ay: 90, drag: 2 });
 	}
 
 	destroy() {

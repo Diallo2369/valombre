@@ -32,7 +32,7 @@ function test(id: string, title: string, image: string, item: keyof typeof ITEMS
 		chapter: 1,
 		zone: 'atelier',
 		media: { image },
-		lines: [{ who: 'narrateur', text: `Module : ${title}. Essayez sans aide, puis utilisez ${ITEMS[item].name.toLowerCase()} depuis le sac.` }],
+		lines: [{ who: 'narrateur', text: `Module : ${title}. Essayez sans aide, puis glissez ${ITEMS[item].name.toLowerCase()} du sac sur l’énigme.` }],
 		uses: { [item]: aid },
 		puzzle: {
 			...rest,

@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { PuzzleAnswer } from '@/engine/engine';
 import type { PuzzleDef } from '@/engine/types';
 
@@ -46,8 +46,20 @@ export function PuzzleShell({
 	children: ReactNode;
 }) {
 	const hints = (puzzle.hints ?? []).slice(0, tries);
+	// L'aide vient d'arriver : le plateau s'illumine un instant (en plus des étincelles, ou à leur place en effets simples).
+	const [glow, setGlow] = useState(false);
+	const was = useRef(helped);
+	useEffect(() => {
+		if (helped && !was.current) setGlow(true);
+		was.current = helped;
+	}, [helped]);
 	return (
-		<section className={`puzzle card ${className}`} aria-labelledby="puzzle-title">
+		<section
+			className={`puzzle card ${className}${glow ? ' is-enchanted' : ''}`}
+			aria-labelledby="puzzle-title"
+			data-drop="puzzle"
+			onAnimationEnd={(e) => e.animationName === 'puzzle-enchant' && setGlow(false)}
+		>
 			<h2 id="puzzle-title" className="puzzle__title">
 				{puzzle.title}
 			</h2>

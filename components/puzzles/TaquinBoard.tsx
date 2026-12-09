@@ -25,6 +25,8 @@ export function TaquinBoard({ puzzle, tries, helped, onSubmit, onGiveUp, media }
 	const [picked, setPicked] = useState<number | null>(null);
 	const [drag, setDrag] = useState<{ from: number; x: number; y: number; over: number | null } | null>(null);
 	const start = useRef<{ from: number; x: number; y: number; moved: boolean } | null>(null);
+	/** Un glisser vient de finir : le clic qui suit le relâcher ne compte pas. */
+	const dropped = useRef(false);
 	const done = order.every((t, i) => t === i);
 	// Le plateau prend les proportions de l'image, pour que les cases ne soient pas étirées.
 	const [ratio, setRatio] = useState(16 / 9);
@@ -90,6 +92,7 @@ export function TaquinBoard({ puzzle, tries, helped, onSubmit, onGiveUp, media }
 							const st = start.current;
 							start.current = null;
 							setDrag(null);
+							dropped.current = Boolean(st?.moved);
 							if (!st?.moved) return;
 							const to = cellUnder(e.clientX, e.clientY);
 							if (to !== null) swap(st.from, to);
@@ -99,7 +102,10 @@ export function TaquinBoard({ puzzle, tries, helped, onSubmit, onGiveUp, media }
 							setDrag(null);
 						}}
 						onClick={() => {
-							if (start.current?.moved) return;
+							if (dropped.current) {
+								dropped.current = false;
+								return;
+							}
 							if (picked === null) setPicked(at);
 							else swap(picked, at);
 						}}
