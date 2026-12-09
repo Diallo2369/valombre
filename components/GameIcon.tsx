@@ -180,6 +180,14 @@ const PATHS = {
 			<path d="M13 8.5c3 0 6-1.5 7-3.5v14c-1-2-4-3.5-7-3.5" />
 		</>
 	),
+	musicbox: (
+		<>
+			<path d="M4 11h16v8H4z" />
+			<path d="M4 11l2-5h12l2 5" />
+			<path d="M12 6V3M12 3l3 1" />
+			<path d="M8 15h1M11.5 15h1M15 15h1" />
+		</>
+	),
 	oak: (
 		<>
 			<path d="M12 21v-7M12 14l-3-3M12 15l3-2" />

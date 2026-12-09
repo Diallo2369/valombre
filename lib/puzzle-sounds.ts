@@ -356,7 +356,7 @@ class PuzzleSounds {
 	}
 
 	/** Joue une suite de sons l'un après l'autre ; `onEach(i)` est appelé quand chacun commence. */
-	sequence(ids: string[], space: PuzzleSpace, onEach?: (i: number | null) => void, gap = 0.35): () => void {
+	sequence(ids: string[], space: PuzzleSpace, onEach?: (i: number | null) => void, gap = 0.35, step?: number): () => void {
 		const timers: number[] = [];
 		let t = 0;
 		ids.forEach((id, i) => {
@@ -364,7 +364,7 @@ class PuzzleSounds {
 				onEach?.(i);
 				this.play(id, space);
 			}, t * 1000));
-			t += Math.max(0.55, this.estimate(id)) + gap;
+			t += step ?? Math.max(0.55, this.estimate(id)) + gap;
 		});
 		timers.push(window.setTimeout(() => onEach?.(null), t * 1000));
 		return () => timers.forEach((x) => window.clearTimeout(x));

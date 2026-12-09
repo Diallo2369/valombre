@@ -175,6 +175,11 @@ export interface OrderPuzzle extends PuzzleBase {
 	ring?: string;
 	/** Ce drapeau posé (ex. le barde a tendu l'oreille), les sons ralentissent et les pièces brillent quand elles sonnent. */
 	slowIf?: string;
+	/**
+	 * La suite « court, folle » tant que l'aide n'est pas là : à l'écoute, elle file trois fois de suite, bien trop
+	 * vite pour la suivre (ex. la berceuse du puits, que seule la boîte à musique calme).
+	 */
+	rush?: boolean;
 	/** Case → pièce attendue. */
 	solution: Record<string, string>;
 }

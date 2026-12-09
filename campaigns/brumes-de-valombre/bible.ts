@@ -162,7 +162,8 @@ export const NPCS: Record<string, Npc> = {
 export const POEME_STROPHES = [
 	'Quand la Grise descend sur la vallée\nEt que meurent les lanternes du soir,\nCe que les veilleurs ont su garder,\nL’eau le cache, tout au fond du noir.',
 	'Cherche la pierre taillée en rond,\nCherche la roue qui grince dans le vent,\nCherche l’eau qui chante sa chanson\nPour qui sait l’écouter, patiemment.',
-	'Mais l’eau qui court ne garde rien :\nElle passe, et file sans un regard.\nSeule l’eau qui dort se souvient,\nLà où la lune se mire, le soir.',
+	'Mais là-dessous, la chanson s’affole :\nElle court comme le fleuve en crue.\nIl faut la musique qui la console,\nCelle que la Dame a perdue.',
+	'Et l’eau qui court ne garde rien :\nElle passe, et file sans un regard.\nSeule l’eau qui dort se souvient,\nLà où la lune se mire, le soir.',
 	'Descends sans peur où le jour se retire,\nCompte les pierres, une à une, en bas :\nCe que la brume ne sait pas lire,\nUne main de veilleur l’a mis là.',
 ];
 const POEME_VEILLEURS = `Aux veilleurs qui viendront\n\n${POEME_STROPHES.join('\n\n')}`;
@@ -248,6 +249,13 @@ export const ITEMS: Record<string, Item> = {
 		icon: 'scroll',
 		image: 'parchemin-veilleurs',
 	},
+	'boite-musique': {
+		id: 'boite-musique',
+		name: 'La boîte à musique',
+		description: 'Une boîte très ancienne, vendue cher par Gaspard. Sur le couvercle, une petite lanterne entourée de rayons. Ouverte, elle joue une berceuse, lente et douce.',
+		trophy: true,
+		icon: 'musicbox',
+	},
 	'poeme-veilleurs': {
 		id: 'poeme-veilleurs',
 		name: 'Le poème des veilleurs',
@@ -300,6 +308,18 @@ export const QUESTS: Record<string, Quest> = {
 			{ text: 'Chercher là où dormaient les veilleurs : une chambre, à l’étage ?', done: [{ any: [{ item: 'poeme-veilleurs' }, { item: 'parchemin-veilleurs' }] }] },
 			{ text: 'Trouver ce que cache le poème des veilleurs', if: [{ item: 'poeme-veilleurs' }], done: [{ item: 'parchemin-veilleurs' }] },
 			{ text: 'Ouvrir le vieux mur de la cave', if: [{ item: 'parchemin-veilleurs' }], done: [{ flag: 'crypte-ouverte' }] },
+		],
+	},
+	// Le « ? » du puits, sans la boîte : la berceuse court, folle ; il faut la musique que la Dame a perdue.
+	'q-boite': {
+		id: 'q-boite',
+		title: 'La musique perdue',
+		kind: 'secondaire',
+		description: 'Au fond du puits, la berceuse court, folle comme un fleuve en crue. Seule la musique que la Dame a perdue saura la calmer.',
+		xp: 2,
+		steps: [
+			{ text: 'Trouver la musique que la Dame a perdue : qui, à Combeloup, vend des choses venues de loin ?', done: [{ item: 'boite-musique' }] },
+			{ text: 'Calmer la berceuse du puits', if: [{ item: 'boite-musique' }], done: [{ flag: 'puits-fini' }] },
 		],
 	},
 	'q-coeur': {

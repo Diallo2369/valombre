@@ -4642,6 +4642,31 @@ $scene-shade: linear-gradient(0deg, rgb(8 11 18 / 92%) 0%, rgb(8 11 18 / 70%) 32
 	}
 }
 
+/* Le « ? » d'un mini-jeu ordinaire (sans le décor) : même bulle dorée qui bat que sous la pierre. */
+.puzzle__mystery {
+	display: inline-grid;
+	place-items: center;
+	width: 2.75rem;
+	height: 2.75rem;
+	padding: 0;
+	border: 1px solid rgb(255 214 130 / 75%);
+	border-radius: 50%;
+	background: rgb(20 24 40 / 55%);
+	color: #ffe7b0;
+	cursor: pointer;
+	animation: mystery-pulse 1.8s ease-in-out infinite;
+
+	svg {
+		width: 1.4rem;
+		height: 1.4rem;
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--gold-300, #ffd88a);
+		outline-offset: 3px;
+	}
+}
+
 @keyframes mystery-pulse {
 	0%,
 	100% {
@@ -7878,7 +7903,8 @@ $dice-colors: (
 	.bag-drawer__detail,
 	.bag-drawer__big,
 	.bag-drawer__scrim,
-	.dots-bar__btn--mystery {
+	.dots-bar__btn--mystery,
+	.puzzle__mystery {
 		animation: none;
 		opacity: 1;
 	}

@@ -29,6 +29,8 @@ export interface BoardProps<P extends PuzzleDef = PuzzleDef> {
 	hasAid?: boolean;
 	/** Le « ? » touché : son intrigue s'affiche, et sa quête s'ouvre. */
 	onMystery?: () => void;
+	/** Essayer un talent ici, sans quitter le jeu (ex. le barde qui joue avec la boîte à musique). */
+	onTalents?: () => void;
 }
 
 /**

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { OrderPuzzle } from '@/engine/types';
 import { puzzleSounds } from '@/lib/puzzle-sounds';
+import { GameIcon } from '../GameIcon';
 import { PuzzleShell, type BoardProps } from './PuzzleShell';
 
 /**
@@ -10,7 +11,10 @@ import { PuzzleShell, type BoardProps } from './PuzzleShell';
  * puis on vérifie. Avec des sons, on retrouve une mélodie ; l'aide (ex. l'oreille du barde) ralentit les sons et fait
  * briller les pièces.
  */
-export function OrderBoard({ puzzle, tries, lastWrong, helped: slow, onSubmit, onGiveUp, volume }: BoardProps<OrderPuzzle>) {
+export function OrderBoard({ puzzle, tries, lastWrong, helped: slow, onSubmit, onGiveUp, volume, onBag, hasAid = true, onMystery, onTalents }: BoardProps<OrderPuzzle>) {
+	/** Sans l'aide, la suite court, folle : elle file trois fois, beaucoup trop vite, sans échos à compter. */
+	const rush = !!puzzle.rush && !slow;
+	const [rushed, setRushed] = useState(false);
 	const [placed, setPlaced] = useState<Record<string, string>>({});
 	const [selected, setSelected] = useState<string | null>(null);
 	const [drag, setDrag] = useState<{ id: string; x: number; y: number; over: string | null } | null>(null);
@@ -39,16 +43,21 @@ export function OrderBoard({ puzzle, tries, lastWrong, helped: slow, onSubmit, o
 		window.clearTimeout(ringTimer.current);
 		ringTimer.current = window.setTimeout(() => setRinging(null), 900);
 	};
-	const playSeq = (ids: string[], mark: (i: number | null) => void) => {
+	const playSeq = (ids: string[], mark: (i: number | null) => void, fast = false) => {
 		stopSeq.current?.();
 		setEcho(null);
 		setRingSlot(null);
-		stopSeq.current = puzzleSounds().sequence(ids, space, mark, slow ? 1.4 : undefined);
+		stopSeq.current = puzzleSounds().sequence(ids, space, mark, slow ? 1.4 : undefined, fast ? 0.12 : undefined);
 	};
 	/** Ralenti, chaque écho fait briller la pièce qui sonne pareil : on peut suivre à l'oreille et à l'œil. */
 	const listen = () => {
 		const seq = puzzle.listen?.sequence;
 		if (!seq) return;
+		if (rush) {
+			setRushed(true);
+			playSeq([...seq, ...seq, ...seq], () => {}, true);
+			return;
+		}
 		playSeq(seq, (i) => {
 			setEcho(i);
 			if (slow) setRinging(i === null ? null : (puzzle.pieces.find((p) => p.sound === seq[i])?.id ?? null));
@@ -166,12 +175,33 @@ export function OrderBoard({ puzzle, tries, lastWrong, helped: slow, onSubmit, o
 							{puzzle.ring}
 						</button>
 					) : null}
-					<button type="button" className="btn" disabled={!full} onClick={submit}>
+					<button
+						type="button"
+						className="btn"
+						disabled={!full || rush}
+						onClick={submit}
+						title={rush ? 'Impossible de suivre : la chanson court bien trop vite.' : undefined}
+					>
 						Essayer
 					</button>
 					<button type="button" className="btn btn--ghost" disabled={!Object.keys(placed).length} onClick={() => setPlaced({})}>
 						Tout reprendre
 					</button>
+					{onTalents ? (
+						<button type="button" className="btn btn--ghost" onClick={onTalents}>
+							Essayer un talent
+						</button>
+					) : null}
+					{onBag && (hasAid || !puzzle.mystery) ? (
+						<button type="button" className="btn btn--ghost" onClick={onBag}>
+							Regarder dans l’inventaire
+						</button>
+					) : null}
+					{!hasAid && puzzle.mystery ? (
+						<button type="button" className="puzzle__mystery" onClick={() => onMystery?.()} aria-label="Un mystère ?" title="Un mystère ?">
+							<GameIcon name="question" />
+						</button>
+					) : null}
 				</>
 			}
 		>
@@ -191,6 +221,7 @@ export function OrderBoard({ puzzle, tries, lastWrong, helped: slow, onSubmit, o
 					</ol>
 				</div>
 			) : null}
+			{rush && rushed ? <p className="puzzle__wrong">La chanson court, folle, comme un fleuve en crue : impossible de la suivre.</p> : null}
 			{hasSound && volume <= 0 ? <p className="puzzle__mute">🔇 Le son est coupé dans les réglages : les indices vous aideront.</p> : null}
 
 			<ol className="puzzle__slots">

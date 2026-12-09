@@ -1104,6 +1104,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 										replay={pzReplay}
 										hasAid={puzzleAidInBag(game, scene)}
 										onMystery={mystery}
+										onTalents={() => setPanel('talents')}
 									/>
 								</div>
 							</div>,

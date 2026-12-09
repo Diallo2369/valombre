@@ -380,11 +380,14 @@ export const CH1_AUBERGE: Scene[] = [
 			// L'échoppe : la pierre dorée n'est à vendre qu'une fois qu'on sait qu'elle existe. Chère : il faudra des missions.
 			{ who: 'gaspard', text: 'Et pour les vrais connaisseurs… une pierre dorée, très rare, tiède comme une main. Quinze pièces. Pas une de moins.', if: [{ any: [{ clue: 'coffret' }, { clue: 'pierre-gaspard' }] }, { notItem: 'coeur-aube' }, { notFlag: 'gaspard-avoue' }] },
 			{ who: 'gaspard', text: 'Une affaire, mes amis, une affaire ! …Et entre nous, je dormirai mieux sans elle.', if: [{ item: 'coeur-aube' }, { notFlag: 'coeur-force' }, { notFlag: 'gaspard-avoue' }] },
+			// La boîte de la Dame, prise au sanctuaire avec le Cœur : chère, pour qu'on ne règle pas le puits d'un coup.
+			{ who: 'gaspard', text: 'Et ceci… une boîte à musique très ancienne, trouvée… euh, rapportée de très loin. Écoutez-moi cette berceuse ! Seize pièces, et c’est donné.', if: [{ notItem: 'boite-musique' }, { notFlag: 'puits-fini' }] },
 		],
 		shop: {
 			items: [
 				{ id: 'amulette', price: 5, if: [{ notItem: 'amulette' }] },
 				{ id: 'potion', price: 4 },
+				{ id: 'boite-musique', price: 16, if: [{ notItem: 'boite-musique' }, { notFlag: 'puits-fini' }] },
 				{
 					id: 'coeur-aube',
 					price: 15,

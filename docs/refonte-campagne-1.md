@@ -139,7 +139,12 @@ sont des scènes.
 > Cherche l'eau qui chante sa chanson
 > Pour qui sait l'écouter, patiemment.
 >
-> Mais l'eau qui court ne garde rien :
+> Mais là-dessous, la chanson s'affole :
+> Elle court comme le fleuve en crue.
+> Il faut la musique qui la console,
+> Celle que la Dame a perdue.
+>
+> Et l'eau qui court ne garde rien :
 > Elle passe, et file sans un regard.
 > Seule l'eau qui dort se souvient,
 > Là où la lune se mire, le soir.
@@ -150,7 +155,16 @@ sont des scènes.
 > Une main de veilleur l'a mis là.
 
 La deuxième strophe trompe (la meule ou la margelle, la roue du moulin ou celle du seau, la rivière ou la berceuse
-du puits) ; la troisième départage ; la dernière dit quoi faire en bas.
+du puits) ; la troisième annonce la berceuse folle et la musique perdue de la Dame ; la quatrième départage ; la
+dernière dit quoi faire en bas.
+
+**La boîte à musique de la Dame.** Gaspard l'a prise au sanctuaire avec le Cœur, et la vend cher (16 pièces) comme
+une « boîte à musique ancienne », une petite lanterne sur le couvercle. Au fond du puits, la berceuse court, folle :
+impossible de la suivre ni d'essayer. Sans la boîte, le « ? » ouvre la quête « La musique perdue ». Avec la boîte
+ouverte **et le barde qui joue avec elle** (talent), la berceuse se calme et les cailloux s'allument. Le barde
+reconnaît la mélodie (« comme sortie d'une boîte à musique ») : c'est l'indice vers Gaspard. Plus de secours
+« desceller la pierre » : il faut les missions pour payer, ce qui fait passer par la cave. Elle resservira à la fin,
+rendue à la Dame.
 
 ### Le matin
 
@@ -224,7 +238,9 @@ Le grenier de l'écurie disparaît.
 
 Il achète des aides, avec un plafond (le tableau ne rapporte pas à l'infini) :
 - chez Gaspard : la lanterne, la loupe ou le verre rouge (lecture décodée) ;
-- chez Berthe : le lard, si on l'a perdu en chipant.
+- chez Berthe : le lard, si on l'a perdu en chipant ;
+- chez Gaspard : la boîte à musique (16 pièces), obligatoire pour le puits : 10 au départ, il faut donc au moins
+  deux missions (une de plus si la cave a été faite en pénitence).
 
 ## Les objets
 
@@ -234,6 +250,7 @@ Il achète des aides, avec un plafond (le tableau ne rapporte pas à l'infini) :
 | Lanterne | achetée à Gaspard | éclairer la chambre de Lisette |
 | Lard | Berthe (mission, charme, ou achat) | attirer le chat ; le Loup |
 | Poème des veilleurs | la chambre | mener au puits |
+| Boîte à musique | Gaspard (16 pièces) | calmer la berceuse du puits, avec le barde ; la rendre à la Dame |
 | Codex des veilleurs (le parchemin) | le puits | ouvrir la crypte ; lire le nom dans le ravin |
 | Carte des veilleurs | la crypte | Ossian (avec la vision) ; tracer la route de Brac |
 | Pierres de la fresque | les terriers (cousins de Pff) | reformer la fresque du ravin |
