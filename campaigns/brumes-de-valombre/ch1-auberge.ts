@@ -1123,25 +1123,51 @@ export const CH1_AUBERGE: Scene[] = [
 			{ label: 'Monter l’escalier caché', to: 'combles', if: [{ flag: 'escalier-trouve' }] },
 		],
 	},
-	// Sous le lit, la trappe des veilleurs : un escalier caché qui monte sous les toits. Même Berthe n'en sait rien.
+	/*
+	 * Derrière le mur du fond, l'escalier des veilleurs, qui monte sous les toits. Même Berthe n'en sait rien.
+	 * Seul un talent le découvre, et un seul à la fois, selon le groupe : le rôdeur (les traces) s'il est là ; sinon
+	 * la guerrière (elle pousse, le mur bouge) ; sinon le barde (l'écho derrière) ; sinon le mage (la magie runique) ;
+	 * sinon le cœur-sauvage (une souris qui passe dessous). Il y a donc toujours quelqu'un, et jamais deux réponses.
+	 */
 	{
 		id: 'chambre-lit',
 		place: 'chambre',
-		title: 'Le plancher qui sonne creux',
+		title: 'Le mur du fond',
 		chapter: 1,
 		zone: 'auberge',
 		media: { image: 'img-repos', music: 'mus-mystere', ambience: 'amb-pluie-route' },
 		lines: [
-			{ who: 'narrateur', text: 'Vous regardez sous les lits, derrière le rideau, dans le coffre vide. Rien… Mais près du grand lit, le plancher sonne creux sous vos pas.' },
-			{ who: 'narrateur', text: 'Le lit est en chêne massif, lourd comme un âne qui boude.' },
+			{ who: 'narrateur', text: 'Vous regardez sous les lits, derrière le rideau, dans le coffre vide. Rien… Pourtant, quelque chose cloche.' },
+			{ who: 'narrateur', text: 'Près du mur du fond, la flamme de la bougie se couche toute seule, comme sous un souffle froid. Le mur est en planches, comme les autres. En apparence.' },
+			{ who: 'narrateur', text: 'Regarder ne suffira pas. Peut-être que l’un de vous a un don qui pourrait aider ici ?', if: [{ tries: 2 }] },
 		],
 		talents: {
-			guerrier: { to: 'escalier-cache', text: 'Vous empoignez le lit à deux mains et, d’un seul coup de reins, vous le faites pivoter. Le plancher grince.' },
+			rodeur: {
+				to: 'escalier-cache',
+				text: 'Vous vous accroupissez. Dans la poussière du plancher, un arc de cercle très fin, comme si ce morceau de mur avait déjà tourné… Vous poussez au bon endroit : il pivote.',
+			},
+			guerrier: {
+				to: 'escalier-cache',
+				if: [{ notClass: 'rodeur' }],
+				text: 'Vous appuyez l’épaule contre le mur et vous poussez, fort. Il craque… et bouge ! Tout un pan de planches pivote sur lui-même.',
+			},
+			barde: {
+				to: 'escalier-cache',
+				if: [{ notClass: 'rodeur' }, { notClass: 'guerrier' }],
+				text: 'Vous jouez trois notes, tout doux. Elles reviennent en écho… de derrière le mur. Il y a du vide, là ! Vous tâtez les planches : un pan pivote.',
+			},
+			mage: {
+				to: 'escalier-cache',
+				if: [{ notClass: 'rodeur' }, { notClass: 'guerrier' }, { notClass: 'barde' }],
+				text: 'Vous posez la main sur les planches. Ça picote : une vieille magie, faite de runes, dort derrière. Vous murmurez, et un pan du mur pivote.',
+			},
+			danseur: {
+				to: 'escalier-cache',
+				if: [{ notClass: 'rodeur' }, { notClass: 'guerrier' }, { notClass: 'barde' }, { notClass: 'mage' }],
+				text: 'Une souris file le long du mur et disparaît sous une planche. Vous lui parlez tout bas : elle revient, et vous montre l’endroit. Vous poussez : un pan du mur pivote.',
+			},
 		},
-		choices: [
-			{ label: 'Pousser le lit, tous ensemble', to: 'escalier-cache', text: 'Un, deux… trois ! Le lit glisse en grinçant, centimètre par centimètre.' },
-			{ label: 'Laisser ça', to: 'repos' },
-		],
+		choices: [{ label: 'Laisser ça', to: 'repos' }],
 	},
 	{
 		id: 'escalier-cache',
@@ -1151,13 +1177,13 @@ export const CH1_AUBERGE: Scene[] = [
 		zone: 'auberge',
 		media: { image: 'img-repos', music: 'mus-mystere', ambience: 'amb-pluie-route' },
 		lines: [
-			{ who: 'narrateur', text: 'Sous le lit, une trappe, avec un anneau de fer tout rouillé. Elle s’ouvre sur un escalier étroit qui monte entre deux murs, dans le noir.' },
+			{ who: 'narrateur', text: 'Derrière le mur, un escalier étroit monte entre deux cloisons, dans le noir. Il sent la poussière et le vieux bois.' },
 			{ who: 'narrateur', text: 'Sur la première marche, gravée dans le bois : une petite lanterne entourée de rayons.' },
 		],
 		onEnter: [{ setFlag: 'escalier-trouve' }],
 		choices: [
 			{ label: 'Monter', to: 'combles' },
-			{ label: 'Refermer la trappe pour l’instant', to: 'repos' },
+			{ label: 'Refermer le mur pour l’instant', to: 'repos' },
 		],
 	},
 	{

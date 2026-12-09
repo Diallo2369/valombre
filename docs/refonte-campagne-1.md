@@ -97,9 +97,17 @@ sont des scènes.
 4. **Le puits** (facultatif, mais il aide) : la **médaille des veilleurs**, et la vision de Lisette endormie.
    Rendue à Ossian : « J'étais veilleur. Notre relais était sous cette auberge. On disait qu'il y avait une salle
    secrète… je ne l'ai jamais trouvée. »
-5. **La chambre** (à l'étage de l'auberge) : en l'inspectant, on trouve un escalier caché qui monte aux
-   **combles des veilleurs**, que même Berthe ne connaissait pas. Secours : le Rôdeur repère les marques au plancher.
-6. **Les combles** : le **modèle runique**, un papier qui montre une rune et un alphabet.
+5. **La chambre** (à l'étage de l'auberge) : près du mur du fond, la flamme de la bougie se couche, comme sous un
+   souffle froid. Derrière le mur, un escalier caché monte aux **combles des veilleurs**, que même Berthe ne
+   connaissait pas. **Seul un talent le découvre, et un seul selon le groupe**, par ordre de priorité :
+   - le **Rôdeur**, s'il est là : un arc de cercle dans la poussière, le mur a déjà tourné ;
+   - sinon la **Guerrière** : elle pousse, le mur bouge ;
+   - sinon le **Barde** : ses notes reviennent en écho de derrière le mur ;
+   - sinon le **Mage** : il sent une vieille magie runique derrière les planches ;
+   - sinon le **Cœur-sauvage** : une souris lui montre l'endroit (secours, pour qu'aucun groupe ne soit bloqué).
+   Les autres talents ne font rien ici. Après deux essais ratés, le conteur suggère qu'un don pourrait aider, sans
+   dire lequel.
+6. **Les combles** : le **parchemin des veilleurs** (cinq runes et leur sens, et l'alphabet).
 7. **Retour à la cave** : on reproduit la rune sur le mur (module « relier les points »), la **crypte** s'ouvre.
    Secours : le Mage sent la rune à travers le mur.
 8. **La crypte** contient **la carte des veilleurs** : personne n'en parle, aucun personnage ne dit à quoi elle sert.
@@ -254,7 +262,7 @@ Un seul système d'aides, commun à tous : un objet du sac, un drapeau ou un tal
 1. Les modules de jeu, le système d'aides, la page de test — **fait** (16fb439).
 1 bis. Les répliques qui comptent (passage doré, onglet « Ce qu'ils ont dit ») et le carnet d'enquête à imprimer.
 2. La chaîne de l'auberge : Berthe et le lard, Pff qui reste, la chambre, les combles, la crypte.
-   - **Fait** : la chambre (le lit qu'on pousse, l'escalier caché), la salle des veilleurs sous les toits (le
+   - **Fait** : la chambre (le mur du fond, découvert par un seul talent selon le groupe, l'escalier caché), la salle des veilleurs sous les toits (le
      parchemin des veilleurs : cinq runes et leur sens, l'alphabet), la cave calme et le vieux mur (la rune à
      dessiner dans le décor, le « ? » et la quête « L'alphabet oublié » sans le parchemin), la crypte (la carte des
      veilleurs). Images à générer : `img-combles`, `img-crypte`.
