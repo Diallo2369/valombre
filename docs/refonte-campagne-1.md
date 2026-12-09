@@ -254,6 +254,11 @@ Un seul système d'aides, commun à tous : un objet du sac, un drapeau ou un tal
 1. Les modules de jeu, le système d'aides, la page de test — **fait** (16fb439).
 1 bis. Les répliques qui comptent (passage doré, onglet « Ce qu'ils ont dit ») et le carnet d'enquête à imprimer.
 2. La chaîne de l'auberge : Berthe et le lard, Pff qui reste, la chambre, les combles, la crypte.
+   - **Fait** : la chambre (le lit qu'on pousse, l'escalier caché), la salle des veilleurs sous les toits (le
+     parchemin des veilleurs : cinq runes et leur sens, l'alphabet), la cave calme et le vieux mur (la rune à
+     dessiner dans le décor, le « ? » et la quête « L'alphabet oublié » sans le parchemin), la crypte (la carte des
+     veilleurs). Images à générer : `img-combles`, `img-crypte`.
+   - Reste : le lard, Pff qui reste avec le groupe, la médaille d'Ossian.
 3. La chambre de Lisette au moulin avec le chat, Corvine et le verre de lune, Tilo et le cheval de bois.
 4. La nuit dans la forêt, le mur de brume, le matin avec Brac, le tracé du chemin.
 5. Le Bois-Noir dans l'ombre : le carrefour, le ravin et sa fresque, les terriers, la clairière et Gaspard, le sanctuaire et la nouvelle fin.

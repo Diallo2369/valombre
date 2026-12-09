@@ -1,6 +1,7 @@
 import type { Act, Campaign, Item, PuzzleDef, Scene } from '@/engine/types';
 import { COMMON_STYLE } from '../commun/media';
 import { BRUMES_DE_VALOMBRE } from '../brumes-de-valombre';
+import { RUNE_DU_MUR, RUNE_MYSTERE } from '../commun/puzzles';
 
 /**
  * Le bac à sable des modules de mini-jeu (Atelier → Jeux) : chaque module, sans l'aide puis avec.
@@ -14,8 +15,9 @@ const ITEMS: Record<string, Item> = {
 	'verre-rouge': { id: 'verre-rouge', name: 'Le verre rouge', description: 'Posé sur un message hachuré, il efface le rouge.', icon: 'shard' },
 	'verre-lune': { id: 'verre-lune', name: 'Le verre de lune', description: 'Un éclat de verre vert : dessous, on voit ce que la lune seule éclaire.', icon: 'shard' },
 	miroir: { id: 'miroir', name: 'Le miroir', description: 'Il remet à l’endroit un texte écrit à l’envers.', icon: 'mirror' },
-	'modele-runique': { id: 'modele-runique', name: 'Le parchemin des veilleurs', description: 'Les grandes runes des veilleurs et leur sens, et leur alphabet.', icon: 'scroll', image: 'parchemin-veilleurs' },
-	'carte-veilleurs': { id: 'carte-veilleurs', name: 'La carte des veilleurs', description: 'Elle nomme les repères du bois.', icon: 'map' },
+	// Les mêmes que dans la campagne 1.
+	'parchemin-veilleurs': BRUMES_DE_VALOMBRE.items['parchemin-veilleurs'],
+	'carte-veilleurs': BRUMES_DE_VALOMBRE.items['carte-veilleurs'],
 	oreille: { id: 'oreille', name: 'Le cornet', description: 'Il ralentit les sons, comme l’oreille du barde.', icon: 'horn' },
 };
 
@@ -66,26 +68,13 @@ function test(
  */
 function runeWall(id: string, cave: string): Scene {
 	const scene = test(
-		id, 'Relier les points : la rune du mur', 'img-mur-rune', 'modele-runique', 'aide-points', {
-		kind: 'points',
+		id, 'Relier les points : la rune du mur', 'img-mur-rune', 'parchemin-veilleurs', 'aide-points', {
+		...RUNE_DU_MUR,
 		title: 'La rune du mur',
 		prompt: 'Le creux du mur a la forme d’une rune. Redessinez-la du doigt sur la pierre, en autant de traits qu’il faut.',
-		helpText: 'Le modèle runique : regardez bien, la rune se dessine puis s’efface.',
-		dots: [
-			{ id: 'a', x: 50, y: 12 },
-			{ id: 'b', x: 22, y: 38 },
-			{ id: 'c', x: 78, y: 38 },
-			{ id: 'd', x: 50, y: 62 },
-			{ id: 'e', x: 22, y: 88 },
-			{ id: 'f', x: 78, y: 88 },
-		],
-		solution: ['a-b', 'a-c', 'b-f', 'c-e'],
-		// La pierre lisse au centre du vieux mur (img-mur-rune) : de 22 à 77 % en largeur, de 21 à 79 % en hauteur ;
-		// le carré du jeu tient dans sa hauteur.
-		focus: { x: 49, y: 50, size: 32 },
-		rule: 'Dessinez la rune',
+		helpText: 'Le parchemin des veilleurs : laquelle de ses runes ouvre un passage ?',
 		mysteryQuest: 'q-alphabet',
-		mystery: 'Connaissez-vous l’alphabet des veilleurs ? Si c’est un mystère pour vous, sachez que quelque part dans cette bâtisse, quelqu’un l’a oublié…',
+		mystery: RUNE_MYSTERE,
 		hints: ['Derrière ce mur, il y a une salle : quelle rune ouvre un passage ?', 'Deux traits qui se croisent en bas, un toit pointu en haut.'],
 	}, {
 		lines: [
@@ -111,7 +100,7 @@ function caveRune(id: string, wall: string, withScroll: boolean): Scene {
 		// On repart de zéro : l'aide du mur oubliée, le parchemin mis dans le sac ou retiré.
 		onEnter: [
 			{ clearFlag: 'aide-points' },
-			withScroll ? { addItem: 'modele-runique', if: [{ notItem: 'modele-runique' }] } : { removeItem: 'modele-runique', if: [{ item: 'modele-runique' }] },
+			withScroll ? { addItem: 'parchemin-veilleurs', if: [{ notItem: 'parchemin-veilleurs' }] } : { removeItem: 'parchemin-veilleurs', if: [{ item: 'parchemin-veilleurs' }] },
 		],
 		lines: [{ who: 'narrateur', text: 'La cave sent la terre et le vin aigre. Au fond, derrière les tonneaux, un mur plus vieux que l’auberge.' }],
 		choices: [
@@ -223,7 +212,7 @@ const SCENES: Scene[] = [
 		question: 'Où dort le chat ?',
 		answers: ['sur la poutre', 'la poutre', 'poutre'],
 	}),
-	test('decode-runes', 'Lecture : les runes', 'img-cave', 'modele-runique', 'aide-runes', {
+	test('decode-runes', 'Lecture : les runes', 'img-cave', 'parchemin-veilleurs', 'aide-runes', {
 		kind: 'decode',
 		title: 'Le nom gravé',
 		prompt: 'Sous la fresque, une inscription en runes.',
@@ -285,16 +274,7 @@ export const ATELIER_JEUX: Campaign = {
 	zones: { atelier: { id: 'atelier', name: 'L’atelier' } },
 	npcs: { narrateur: BRUMES_DE_VALOMBRE.npcs.narrateur },
 	items: ITEMS,
-	quests: {
-		'q-alphabet': {
-			id: 'q-alphabet',
-			title: 'L’alphabet oublié',
-			kind: 'secondaire',
-			description: 'Les runes du vieux mur parlent une langue oubliée. Quelqu’un, quelque part dans cette bâtisse, l’a laissée derrière lui.',
-			xp: 0,
-			steps: [{ text: 'Trouver dans l’auberge ce que quelqu’un a oublié', done: [{ item: 'modele-runique' }] }],
-		},
-	},
+	quests: { 'q-alphabet': BRUMES_DE_VALOMBRE.quests['q-alphabet'] },
 	scenes,
 	media: BRUMES_DE_VALOMBRE.media,
 	style: COMMON_STYLE,

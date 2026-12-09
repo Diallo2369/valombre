@@ -103,6 +103,16 @@ export const MEDIA: MediaAsset[] = [
 		'Le jeu de la rune se joue sur la pierre centrale (puzzle.focus) : elle doit être au centre, bien éclairée, sans détail qui gêne le tracé.',
 	),
 	img(
+		'img-combles',
+		'La salle des veilleurs, sous les toits',
+		'Une petite salle secrète sous les toits de l’auberge, oubliée depuis très longtemps : poutres basses et obliques, poussière épaisse comme de la neige, toiles d’araignée argentées. Au centre, une vieille table de bois avec deux tabourets ; sur la table, un parchemin roulé sous un caillou. Une lanterne éteinte pend à une poutre. Sur le mur du fond, une petite lanterne entourée de rayons gravée dans le bois. Un rayon de lune bleuté tombe d’une minuscule lucarne et éclaire la poussière qui flotte. Au premier plan, le haut d’un escalier étroit qui débouche du plancher. Mystérieux et calme, pas effrayant. Pas de personnage. Format paysage 16:9.',
+	),
+	img(
+		'img-crypte',
+		'La crypte des veilleurs',
+		'Une petite crypte voûtée en pierre, sous la cave d’une auberge, plus ancienne que tout le reste : quelques marches usées descendent depuis une ouverture dans le mur, à gauche. Sur les murs, des lanternes entourées de rayons gravées dans la pierre, et des noms effacés. Au centre, une pierre plate comme un autel bas, et dessus un étui de cuir roulé d’où dépasse une vieille carte. Une lueur bleu froid flotte au ras du sol, comme une brume lumineuse ; une lumière ambrée de lanterne arrive de l’escalier. Silencieux, solennel, un peu magique, pas effrayant. Pas de personnage. Format paysage 16:9.',
+	),
+	img(
 		'parchemin-veilleurs',
 		'Le parchemin des veilleurs',
 		'Un vieux parchemin des veilleurs, vu de face, à plat : papier épais jauni, bords irréguliers, un peu déchirés et brunis, une tache d’humidité dans un coin, traces de pliure en croix. En haut, une petite lanterne dessinée à l’encre, emblème des veilleurs. Une fine bordure à l’encre, ornée de feuilles de chêne et d’étoiles, court tout autour. L’intérieur de la bordure est vide : papier nu, uni et clair, sans écriture, sans lettres ni runes ni symboles. Lumière douce et égale. Fond transparent autour du parchemin. Format portrait 3:4.',

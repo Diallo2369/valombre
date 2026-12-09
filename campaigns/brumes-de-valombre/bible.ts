@@ -231,6 +231,21 @@ export const ITEMS: Record<string, Item> = {
 		trophy: true,
 		icon: '💛',
 	},
+	'parchemin-veilleurs': {
+		id: 'parchemin-veilleurs',
+		name: 'Le parchemin des veilleurs',
+		description: 'Trouvé dans la salle cachée sous les toits. Les grandes runes des veilleurs, chacune avec son sens, et leur alphabet.',
+		trophy: true,
+		icon: 'scroll',
+		image: 'parchemin-veilleurs',
+	},
+	'carte-veilleurs': {
+		id: 'carte-veilleurs',
+		name: 'La carte des veilleurs',
+		description: 'Roulée dans la crypte, sous la cave. Le Bois-Noir tel que les veilleurs le parcouraient, avec ses repères. Personne d’autre ne sait que vous l’avez.',
+		trophy: true,
+		icon: 'map',
+	},
 	'echarpe-rouge': {
 		id: 'echarpe-rouge',
 		name: 'Écharpe rouge de Lisette',
@@ -257,6 +272,18 @@ export const QUESTS: Record<string, Quest> = {
 			{ text: 'Partir à sa recherche dans le Bois-Noir : tout le monde attend dans la salle commune', done: [{ visited: 'depart' }] },
 			{ text: 'Trouver le sanctuaire, au cœur du Bois-Noir', if: [{ visited: 'depart' }], done: [{ visited: 'sanctuaire' }] },
 			{ text: 'Réveiller Lisette', if: [{ visited: 'sanctuaire' }], done: [{ quest: 'q-lisette', status: 'done' }] },
+		],
+	},
+	// Le « ? » du vieux mur, sans le parchemin : la quête s'ouvre, et dit seulement où chercher.
+	'q-alphabet': {
+		id: 'q-alphabet',
+		title: 'L’alphabet oublié',
+		kind: 'secondaire',
+		description: 'Les runes du vieux mur de la cave parlent une langue oubliée. Quelqu’un, quelque part dans cette bâtisse, l’a laissée derrière lui.',
+		xp: 2,
+		steps: [
+			{ text: 'Trouver dans l’auberge ce que quelqu’un a oublié', done: [{ item: 'parchemin-veilleurs' }] },
+			{ text: 'Ouvrir le vieux mur de la cave', if: [{ item: 'parchemin-veilleurs' }], done: [{ flag: 'crypte-ouverte' }] },
 		],
 	},
 	'q-coeur': {

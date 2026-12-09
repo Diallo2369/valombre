@@ -1,5 +1,6 @@
 import type { Scene } from '@/engine/types';
 import { LEADS } from './bible';
+import { RUNE_DU_MUR, RUNE_MYSTERE } from '../commun/puzzles';
 
 /**
  * CHAPITRE 1 — Une nuit au Chaudron Fêlé (intérieur de l'auberge)
@@ -801,6 +802,8 @@ export const CH1_AUBERGE: Scene[] = [
 		title: 'La cave qui grince',
 		chapter: 1,
 		zone: 'auberge',
+		// Pff parti, chassé ou devenu ami : la cave est calme, et l'on y voit le vieux mur.
+		redirects: [{ if: [{ flag: 'cave-finie' }], to: 'cave-calme' }],
 		media: { image: 'img-cave', music: 'mus-tension', ambience: 'amb-cave' },
 		lines: [
 			{ who: 'narrateur', text: 'L’escalier de bois craque sous vos pieds. En bas, il fait froid et humide. Les tonneaux font des ombres bizarres.' },
@@ -960,6 +963,79 @@ export const CH1_AUBERGE: Scene[] = [
 		onEnter: [{ setFlag: 'pff-ami' }, { clue: 'pff' }, { quest: 'q-cave', status: 'done' }, { setFlag: 'cave-finie' }, { gold: 4 }],
 	},
 
+	/* ---- Le vieux mur de la cave : la rune des veilleurs, puis la crypte (la carte des veilleurs) ---- */
+	{
+		id: 'cave-calme',
+		place: 'cave',
+		title: 'La cave',
+		chapter: 1,
+		zone: 'auberge',
+		media: { image: 'img-cave', music: 'mus-mystere', ambience: 'amb-cave' },
+		lines: [
+			{ who: 'narrateur', text: 'La cave est calme, maintenant. Les rats grignotent dans leur coin. Au fond, derrière les tonneaux, un mur plus vieux que l’auberge.', if: [{ notFlag: 'crypte-ouverte' }] },
+			{ who: 'pff', text: 'Pff ! Le mur, là… Il sent pareil que là-haut ! Tout là-haut, sous les toits !', if: [{ flag: 'pff-ami' }, { notFlag: 'crypte-ouverte' }, { notItem: 'parchemin-veilleurs' }] },
+			{ who: 'narrateur', text: 'Au fond de la cave, le vieux mur est ouvert. L’escalier de la crypte descend dans une lueur bleue.', if: [{ flag: 'crypte-ouverte' }] },
+		],
+		choices: [
+			{ label: 'S’approcher du vieux mur', to: 'vieux-mur', if: [{ notFlag: 'crypte-ouverte' }] },
+			{ label: 'Descendre dans la crypte', to: 'crypte', if: [{ flag: 'crypte-ouverte' }] },
+			{ label: 'Remonter dans la cuisine', to: 'cuisine' },
+		],
+	},
+	{
+		id: 'vieux-mur',
+		place: 'cave',
+		title: 'Le vieux mur',
+		chapter: 1,
+		zone: 'auberge',
+		media: { image: 'img-mur-rune', music: 'mus-mystere', ambience: 'amb-cave' },
+		redirects: [{ if: [{ flag: 'crypte-ouverte' }], to: 'crypte' }],
+		lines: [
+			{ who: 'narrateur', text: 'Vous vous approchez du vieux mur. Au centre, une grande pierre lisse, plus claire que les autres. Un filet de lueur bleue suinte de ses joints.' },
+			{ who: 'narrateur', text: 'Dans la pierre, un creux en forme de rune, comme si on avait arraché une clé. Le creux est usé par le temps : on devine seulement, en bas, deux traits qui se croisent.' },
+			{ who: 'pff', text: 'Pff ! Ça sent pareil… là-haut !', if: [{ flag: 'pff-ami' }, { notItem: 'parchemin-veilleurs' }] },
+		],
+		uses: {
+			'parchemin-veilleurs': {
+				text: 'Vous déroulez le parchemin des veilleurs près du mur. Plusieurs runes, chacune avec son sens… Laquelle ouvre ce mur ?',
+				effects: [{ setFlag: 'aide-rune' }],
+				again: true,
+			},
+		},
+		puzzle: {
+			...RUNE_DU_MUR,
+			title: 'La rune du mur',
+			prompt: 'Le creux du mur a la forme d’une rune. Redessinez-la du doigt sur la pierre.',
+			help: { if: [{ flag: 'aide-rune' }], text: 'Le parchemin des veilleurs : laquelle de ses runes ouvre un passage ?' },
+			mystery: RUNE_MYSTERE,
+			mysteryQuest: 'q-alphabet',
+			hints: ['Derrière ce mur, il y a une salle : quelle rune ouvre un passage ?', 'Deux traits qui se croisent en bas, un toit pointu en haut.'],
+			success: { to: 'crypte', effects: [{ setFlag: 'crypte-ouverte' }], text: 'La rune s’allume d’un bleu de glace. Un grondement sourd… et la grande pierre recule, puis glisse sur le côté.' },
+			giveUp: { label: 'Laisser le mur pour l’instant', outcome: { to: 'cave-calme' } },
+		},
+		choices: [{ label: 'Retourner dans la cave', to: 'cave-calme' }],
+	},
+	{
+		id: 'crypte',
+		place: 'cave',
+		title: 'La crypte des veilleurs',
+		chapter: 1,
+		zone: 'auberge',
+		media: { image: 'img-crypte', music: 'mus-mystere', ambience: 'amb-cave' },
+		lines: [
+			{ who: 'narrateur', text: 'Derrière le mur, quelques marches descendent dans une petite crypte voûtée. Il y fait froid, et une lueur bleue flotte au ras du sol.', if: [{ firstVisit: true }] },
+			{ who: 'narrateur', text: 'Sur les murs, des lanternes gravées, des noms effacés. Des veilleurs ont vécu et monté la garde ici, bien avant l’auberge.', if: [{ firstVisit: true }] },
+			{ who: 'narrateur', text: 'Sur une pierre plate, roulée dans un étui de cuir, une carte : le Bois-Noir tel que les veilleurs le parcouraient, avec ses repères.', if: [{ notItem: 'carte-veilleurs' }] },
+			{ who: 'narrateur', text: 'Personne là-haut ne sait que ce passage existe. Mieux vaut peut-être garder ça pour vous, pour l’instant…', if: [{ firstVisit: true }] },
+			{ who: 'narrateur', text: 'La crypte des veilleurs est silencieuse. La lueur bleue flotte toujours au ras du sol.', if: [{ firstVisit: false }] },
+		],
+		onEnter: [
+			{ addItem: 'carte-veilleurs', if: [{ notItem: 'carte-veilleurs' }] },
+			{ quest: 'q-alphabet', status: 'done', if: [{ quest: 'q-alphabet', status: 'active' }] },
+		],
+		choices: [{ label: 'Remonter dans la cave', to: 'cave-calme' }],
+	},
+
 	/* ---------------------------------------------------------------- */
 	{
 		id: 'tableau',
@@ -1042,5 +1118,62 @@ export const CH1_AUBERGE: Scene[] = [
 			{ who: 'narrateur', text: 'Par la fenêtre, le ciel commence à pâlir. Bientôt l’aube… le moment de partir ?', if: [{ flag: 'pret-a-partir' }] },
 		],
 		onEnter: [{ rest: true }],
+		choices: [
+			{ label: 'Fouiller la chambre', to: 'chambre-lit', if: [{ notFlag: 'escalier-trouve' }] },
+			{ label: 'Monter l’escalier caché', to: 'combles', if: [{ flag: 'escalier-trouve' }] },
+		],
+	},
+	// Sous le lit, la trappe des veilleurs : un escalier caché qui monte sous les toits. Même Berthe n'en sait rien.
+	{
+		id: 'chambre-lit',
+		place: 'chambre',
+		title: 'Le plancher qui sonne creux',
+		chapter: 1,
+		zone: 'auberge',
+		media: { image: 'img-repos', music: 'mus-mystere', ambience: 'amb-pluie-route' },
+		lines: [
+			{ who: 'narrateur', text: 'Vous regardez sous les lits, derrière le rideau, dans le coffre vide. Rien… Mais près du grand lit, le plancher sonne creux sous vos pas.' },
+			{ who: 'narrateur', text: 'Le lit est en chêne massif, lourd comme un âne qui boude.' },
+		],
+		talents: {
+			guerrier: { to: 'escalier-cache', text: 'Vous empoignez le lit à deux mains et, d’un seul coup de reins, vous le faites pivoter. Le plancher grince.' },
+		},
+		choices: [
+			{ label: 'Pousser le lit, tous ensemble', to: 'escalier-cache', text: 'Un, deux… trois ! Le lit glisse en grinçant, centimètre par centimètre.' },
+			{ label: 'Laisser ça', to: 'repos' },
+		],
+	},
+	{
+		id: 'escalier-cache',
+		place: 'chambre',
+		title: 'L’escalier caché',
+		chapter: 1,
+		zone: 'auberge',
+		media: { image: 'img-repos', music: 'mus-mystere', ambience: 'amb-pluie-route' },
+		lines: [
+			{ who: 'narrateur', text: 'Sous le lit, une trappe, avec un anneau de fer tout rouillé. Elle s’ouvre sur un escalier étroit qui monte entre deux murs, dans le noir.' },
+			{ who: 'narrateur', text: 'Sur la première marche, gravée dans le bois : une petite lanterne entourée de rayons.' },
+		],
+		onEnter: [{ setFlag: 'escalier-trouve' }],
+		choices: [
+			{ label: 'Monter', to: 'combles' },
+			{ label: 'Refermer la trappe pour l’instant', to: 'repos' },
+		],
+	},
+	{
+		id: 'combles',
+		place: 'chambre',
+		title: 'La salle des veilleurs',
+		chapter: 1,
+		zone: 'auberge',
+		media: { image: 'img-combles', music: 'mus-mystere', ambience: 'amb-pluie-route' },
+		lines: [
+			{ who: 'narrateur', text: 'L’escalier débouche sous les toits, dans une petite salle que personne n’a ouverte depuis très longtemps. La poussière y est épaisse comme de la neige.', if: [{ firstVisit: true }] },
+			{ who: 'narrateur', text: 'Une table, deux tabourets, une lanterne éteinte accrochée à une poutre. Sur le mur, la même lanterne gravée que sur la marche.', if: [{ firstVisit: true }] },
+			{ who: 'narrateur', text: 'Sous un caillou, sur la table, un parchemin roulé. Des runes, chacune avec son sens, et tout un alphabet. Quelqu’un l’a oublié là… il y a bien longtemps.', if: [{ notItem: 'parchemin-veilleurs' }] },
+			{ who: 'narrateur', text: 'La salle des veilleurs est silencieuse. La poussière retombe doucement dans la lumière.', if: [{ firstVisit: false }] },
+		],
+		onEnter: [{ addItem: 'parchemin-veilleurs', if: [{ notItem: 'parchemin-veilleurs' }] }],
+		choices: [{ label: 'Redescendre dans la chambre', to: 'repos' }],
 	},
 ];

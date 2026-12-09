@@ -23,7 +23,7 @@ export const ZONE_MAPS: Record<string, ZoneMap> = {
 			{ id: 'cuisine', kind: 'lieu', label: 'La cuisine', to: 'cuisine', x: 82, y: 62 },
 			// Une petite tentation : chiper le pain, ou pas (ch1-auberge.ts). L'histoire finie, la pastille disparaît.
 			{ id: 'four', kind: 'objet', label: 'Le four à pain', to: 'four', if: [{ notFlag: 'four-fini' }], x: 82, y: 24 },
-			{ id: 'cave', kind: 'lieu', label: 'La cave', to: 'cave', if: [{ quest: 'q-cave', status: 'active' }], x: 80, y: 82 },
+			{ id: 'cave', kind: 'lieu', label: 'La cave', to: 'cave', if: [{ any: [{ quest: 'q-cave', status: 'active' }, { flag: 'cave-finie' }] }], x: 80, y: 82 },
 			{ id: 'village', kind: 'sortie', label: 'Le village', to: 'place', x: 16, y: 92 },
 			{ id: 'cour', kind: 'sortie', label: 'La cour', to: 'cour', x: 96, y: 50 },
 			{ id: 'depart', kind: 'sortie', label: '⭐ Partir pour le Bois-Noir', to: 'depart', if: [{ flag: 'pret-a-partir' }], x: 6, y: 80 },
