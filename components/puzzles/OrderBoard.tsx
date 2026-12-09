@@ -1,29 +1,16 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import type { PuzzleDef } from '@/engine/types';
+import type { OrderPuzzle } from '@/engine/types';
 import { puzzleSounds } from '@/lib/puzzle-sounds';
-
-interface Props {
-	puzzle: PuzzleDef;
-	/** Essais ratés jusqu'ici (les indices se dévoilent un à un). */
-	tries: number;
-	/** Le dernier essai raté : combien étaient à la bonne place. */
-	lastWrong: { right: number; total: number } | null;
-	onSubmit: (answer: Record<string, string>) => void;
-	onGiveUp: () => void;
-	/** Volume des bruitages (0 : son coupé). */
-	volume: number;
-	/** Le drapeau `slowIf` est posé (ex. le barde a l'oreille fine) : les sons ralentissent et les pièces brillent. */
-	slow?: boolean;
-}
+import { PuzzleShell, type BoardProps } from './PuzzleShell';
 
 /**
- * Un mini-jeu façon escape game, à résoudre en groupe : on glisse les pièces dans les cases
- * (ou on touche une pièce, puis une case : au clavier et au doigt), puis on vérifie.
- * Jamais bloquant : après une erreur on sait combien sont bien placées, un indice arrive, et on peut laisser tomber.
+ * Module « ordre » : on glisse les pièces dans les cases (ou on touche une pièce, puis une case : au clavier et au doigt),
+ * puis on vérifie. Avec des sons, on retrouve une mélodie ; l'aide (ex. l'oreille du barde) ralentit les sons et fait
+ * briller les pièces.
  */
-export function PuzzleBoard({ puzzle, tries, lastWrong, onSubmit, onGiveUp, volume, slow }: Props) {
+export function OrderBoard({ puzzle, tries, lastWrong, helped: slow, onSubmit, onGiveUp, volume }: BoardProps<OrderPuzzle>) {
 	const [placed, setPlaced] = useState<Record<string, string>>({});
 	const [selected, setSelected] = useState<string | null>(null);
 	const [drag, setDrag] = useState<{ id: string; x: number; y: number; over: string | null } | null>(null);
@@ -87,7 +74,6 @@ export function PuzzleBoard({ puzzle, tries, lastWrong, onSubmit, onGiveUp, volu
 	const tray = puzzle.pieces.filter((p) => !inSlot.has(p.id));
 	const pieceOf = (id: string) => puzzle.pieces.find((p) => p.id === id);
 	const full = puzzle.slots.every((s) => placed[s.id]);
-	const hints = (puzzle.hints ?? []).slice(0, tries);
 
 	/** Pose une pièce dans une case (celle qui y était retourne dans la réserve ou prend la place laissée). */
 	const put = (pieceId: string, slotId: string) => {
@@ -167,13 +153,29 @@ export function PuzzleBoard({ puzzle, tries, lastWrong, onSubmit, onGiveUp, volu
 	};
 
 	return (
-		<section className="puzzle card" aria-labelledby="puzzle-title">
-			<h2 id="puzzle-title" className="puzzle__title">
-				🧩 {puzzle.title}
-			</h2>
-			<p className="puzzle__prompt">{puzzle.prompt}</p>
-			{slow ? <p className="puzzle__slow">👂 Oreille fine : les sons arrivent lentement, et chaque pièce brille quand elle sonne.</p> : null}
-
+		<PuzzleShell
+			puzzle={puzzle}
+			tries={tries}
+			helped={slow}
+			onGiveUp={onGiveUp}
+			wrong={lastWrong ? <>Pas encore… <strong>{lastWrong.right}</strong> sur {lastWrong.total} {lastWrong.right > 1 ? 'sont' : 'est'} à la bonne place.</> : null}
+			actions={
+				<>
+					{puzzle.ring && hasSound ? (
+						<button type="button" className="btn btn--ghost" disabled={!Object.keys(placed).length} onClick={ringPlaced}>
+							{puzzle.ring}
+						</button>
+					) : null}
+					<button type="button" className="btn" disabled={!full} onClick={submit}>
+						Essayer
+					</button>
+					<button type="button" className="btn btn--ghost" disabled={!Object.keys(placed).length} onClick={() => setPlaced({})}>
+						Tout reprendre
+					</button>
+				</>
+			}
+		>
+			{slow && !puzzle.help ? <p className="puzzle__slow">Oreille fine : les sons arrivent lentement, et chaque pièce brille quand elle sonne.</p> : null}
 			{puzzle.listen ? (
 				<div className="puzzle__sound">
 					<button type="button" className="btn btn--ghost puzzle__listen" onClick={listen}>
@@ -231,35 +233,6 @@ export function PuzzleBoard({ puzzle, tries, lastWrong, onSubmit, onGiveUp, volu
 				{tray.length ? tray.map((p) => piece(p.id, 'tray')) : <p className="puzzle__empty">Toutes les pièces sont posées.</p>}
 			</div>
 
-			<div className="puzzle__feedback" aria-live="polite">
-				{lastWrong ? (
-					<p className="puzzle__wrong">
-						Pas encore… <strong>{lastWrong.right}</strong> sur {lastWrong.total} {lastWrong.right > 1 ? 'sont' : 'est'} à la bonne place.
-					</p>
-				) : null}
-				{hints.map((h, i) => (
-					<p key={i} className="puzzle__hint">
-						💡 {h}
-					</p>
-				))}
-			</div>
-
-			<div className="puzzle__actions">
-				{puzzle.ring && hasSound ? (
-					<button type="button" className="btn btn--ghost" disabled={!Object.keys(placed).length} onClick={ringPlaced}>
-						{puzzle.ring}
-					</button>
-				) : null}
-				<button type="button" className="btn" disabled={!full} onClick={submit}>
-					✨ Essayer
-				</button>
-				<button type="button" className="btn btn--ghost" disabled={!Object.keys(placed).length} onClick={() => setPlaced({})}>
-					Tout reprendre
-				</button>
-				<button type="button" className="btn btn--ghost btn--small puzzle__giveup" onClick={onGiveUp}>
-					{puzzle.giveUp.label}
-				</button>
-			</div>
-		</section>
+		</PuzzleShell>
 	);
 }

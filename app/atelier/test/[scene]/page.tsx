@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { COMMON_MEDIA, getCampaign } from '@/campaigns';
+import { COMMON_MEDIA, SANDBOX_CAMPAIGNS, getCampaign } from '@/campaigns';
 import { GameScreen } from '@/components/GameScreen';
 import { requireUser } from '@/lib/auth';
 import { scanMedia, voiceStatus } from '@/lib/media';
@@ -15,7 +15,9 @@ export default function TestScenePage({ params, searchParams }: { params: { scen
 	const campaign = getCampaign(searchParams.c ?? 'brumes-de-valombre');
 	if (!campaign || !campaign.scenes[params.scene]) notFound();
 	const game = sandboxGame(campaign, params.scene, searchParams.equipe === 'miens' ? 'miens' : 'test', user.id);
-	const media = { ...scanMedia('commun', COMMON_MEDIA), ...scanMedia(campaign.id, campaign.media) };
+	// Le bac à sable des jeux prend ses images dans la campagne 1.
+	const collection = SANDBOX_CAMPAIGNS.includes(campaign) ? 'brumes-de-valombre' : campaign.id;
+	const media = { ...scanMedia('commun', COMMON_MEDIA), ...scanMedia(collection, campaign.media) };
 	return (
 		<GameScreen
 			key={`${params.scene}-${searchParams.equipe ?? 'test'}`}

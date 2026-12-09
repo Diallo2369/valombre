@@ -115,13 +115,33 @@ export interface Outcome {
 }
 
 /**
- * Un mini-jeu (façon escape game) : des pièces à glisser-déposer dans des cases, à résoudre en groupe.
- * Jamais bloquant : après une erreur on sait combien sont bien placées, des indices arrivent, et on peut abandonner.
+ * Un mini-jeu (façon escape game), à résoudre en groupe. Plusieurs modules réutilisables, choisis par `kind` :
+ * ordre (glisser des pièces dans des cases, sons compris), taquin, mémory, lecture décodée, chemin, relier les points.
+ * Jamais bloquant : des indices arrivent après chaque essai raté, et on peut toujours laisser tomber.
  */
-export interface PuzzleDef {
+export type PuzzleDef = OrderPuzzle | TaquinPuzzle | MemoryPuzzle | DecodePuzzle | PathPuzzle | DotsPuzzle;
+export type PuzzleKind = NonNullable<PuzzleDef['kind']>;
+
+interface PuzzleBase {
 	title: string;
 	/** Ce qu'il faut faire, en une ou deux phrases (lu à l'écran). */
 	prompt: string;
+	/**
+	 * L'aide qui rend faisable une énigme presque impossible (un objet utilisé ici, un talent : un drapeau posé par
+	 * `scene.uses` ou `scene.talents`). Son effet dépend du module : modèle en transparence (taquin, points), cartes
+	 * dévoilées (mémory), outil de lecture (lecture décodée), repères nommés (chemin), sons ralentis (ordre).
+	 */
+	help?: { if: Cond[]; text: string };
+	/** Indices dévoilés un à un, après chaque essai raté. */
+	hints?: string[];
+	success: Outcome;
+	/** Laisser tomber : toujours possible, avec un petit prix (un détour, une braise…). */
+	giveUp: { label: string; outcome: Outcome };
+}
+
+/** Glisser des pièces dans des cases (et, avec des sons, retrouver une mélodie). */
+export interface OrderPuzzle extends PuzzleBase {
+	kind?: 'ordre';
 	/** `sound` : le son de la pièce (lib/puzzle-sounds.ts), joué quand on la prend, la pose ou la touche. */
 	pieces: { id: string; label: string; icon?: string; sound?: string }[];
 	slots: { id: string; label: string; icon?: string }[];
@@ -135,11 +155,63 @@ export interface PuzzleDef {
 	slowIf?: string;
 	/** Case → pièce attendue. */
 	solution: Record<string, string>;
-	/** Indices dévoilés un à un, après chaque essai raté. */
-	hints?: string[];
-	success: Outcome;
-	/** Laisser tomber : toujours possible, avec un petit prix (un détour, une braise…). */
-	giveUp: { label: string; outcome: Outcome };
+}
+
+/** Reconstituer une image découpée en cases mélangées (on échange deux cases en les glissant l'une sur l'autre). */
+export interface TaquinPuzzle extends PuzzleBase {
+	kind: 'taquin';
+	/** L'image (identifiant du média). */
+	image: string;
+	/** 4 (2 × 2), 8 (4 × 2), 16 (4 × 4) ou 32 (8 × 4) cases. */
+	tiles: 4 | 8 | 16 | 32;
+}
+
+/** Retrouver des paires de cartes retournées. */
+export interface MemoryPuzzle extends PuzzleBase {
+	kind: 'memory';
+	/** Chaque paire : son nom et son symbole (un caractère, ou une image du catalogue). Chaque carte est en double. */
+	pairs: { id: string; label: string; icon?: string; image?: string }[];
+}
+
+/** Lire un message illisible, puis taper ce qu'il dit. */
+export interface DecodePuzzle extends PuzzleBase {
+	kind: 'decode';
+	/**
+	 * flou : il faut une loupe, qu'on promène sur le texte ; hachures : il faut un verre rouge ;
+	 * miroir : le texte est à l'envers ; runes : chaque lettre est une rune, il faut l'alphabet.
+	 */
+	mode: 'flou' | 'hachures' | 'miroir' | 'runes';
+	/** Le message (en lettres simples pour les runes). */
+	text: string;
+	/** La question posée sous le message (« Quel est son nom ? »). */
+	question: string;
+	/** Les réponses acceptées (sans compter majuscules, accents ni espaces). */
+	answers: string[];
+}
+
+/** Tracer une route sur une grille, case après case, à partir d'indications. */
+export interface PathPuzzle extends PuzzleBase {
+	kind: 'chemin';
+	/** Le fond (identifiant du média), sinon un parchemin. */
+	image?: string;
+	cols: number;
+	rows: number;
+	/** Cases numérotées de gauche à droite et de haut en bas, à partir de 0. */
+	start: number;
+	end: number;
+	/** Les repères posés sur la grille ; leur nom ne s'affiche qu'avec l'aide. */
+	marks: { cell: number; icon: string; label: string }[];
+	/** La route attendue, du départ (compris) à l'arrivée (comprise). */
+	solution: number[];
+}
+
+/** Relier des points pour redessiner une figure (une rune, une constellation). */
+export interface DotsPuzzle extends PuzzleBase {
+	kind: 'points';
+	/** Les points, en % du cadre. */
+	dots: { id: string; x: number; y: number }[];
+	/** Les traits attendus, « a-b ». */
+	solution: string[];
 }
 
 /**
@@ -731,7 +803,8 @@ export type GameEvent =
 	/** Un objet-trophée gagné : il apparaît en grand à l'écran. */
 	| { kind: 'trophy'; itemId: string }
 	/** Un essai raté de mini-jeu : combien de pièces sont à la bonne place. */
-	| { kind: 'puzzle-wrong'; right: number; total: number }
+	/** Un essai raté : `right` sur `total` justes (pièces bien placées, pas du bon chemin, traits) ; `extra` : traits en trop. */
+	| { kind: 'puzzle-wrong'; right: number; total: number; extra?: number }
 	| { kind: 'sfx'; id: string }
 	/** Phrase de résultat (après un dé) lue en tête de la scène suivante. */
 	| { kind: 'narration'; text: string; who?: string }

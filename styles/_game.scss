@@ -4359,6 +4359,505 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 	}
 }
 
+/* ---- Les modules de mini-jeu : un parchemin commun, puis chaque plateau. ---- */
+%puzzle-parchment {
+	border-radius: var(--radius-m);
+	border: 1px solid rgb(205 184 139 / 45%);
+	background:
+		radial-gradient(120% 90% at 50% 40%, #f3e6c6, #d9c49a 70%, #b99c68),
+		#e8d8b4;
+	box-shadow: inset 0 0 28px rgb(90 60 20 / 45%), 0 6px 18px rgb(0 0 0 / 45%);
+	color: var(--ink-900);
+}
+
+/* Taquin : la grille d'une image, chaque case un bouton ; le modèle, en transparence, avec l'aide. */
+.taquin {
+	position: relative;
+	display: grid;
+	grid-template-columns: repeat(var(--cols), 1fr);
+	grid-template-rows: repeat(var(--rows), 1fr);
+	gap: 3px;
+	width: min(100%, 720px);
+	aspect-ratio: 3 / 2;
+	margin-inline: auto;
+	padding: 3px;
+	border-radius: var(--radius-m);
+	background: rgb(0 0 0 / 45%);
+	touch-action: none;
+
+	&__tile {
+		border: 0;
+		border-radius: 4px;
+		background-color: #2a3046;
+		background-repeat: no-repeat;
+		cursor: grab;
+		user-select: none;
+		box-shadow: inset 0 0 0 1px rgb(255 255 255 / 12%);
+		transition: transform 0.15s, box-shadow 0.15s, filter 0.15s;
+
+		&:hover,
+		&:focus-visible {
+			outline: none;
+			filter: brightness(1.12);
+		}
+
+		&.is-picked {
+			box-shadow: inset 0 0 0 3px #ffe28a, 0 0 16px rgb(255 226 138 / 70%);
+		}
+
+		&.is-over {
+			transform: scale(0.94);
+			box-shadow: inset 0 0 0 3px #ffe28a;
+		}
+
+		&.is-lifted {
+			opacity: 0.35;
+		}
+
+		&.is-done {
+			cursor: default;
+			box-shadow: none;
+			animation: taquin-done 0.8s ease-out;
+		}
+	}
+
+	&__ghost {
+		position: absolute;
+		inset: 3px;
+		border-radius: 4px;
+		background-size: 100% 100%;
+		opacity: 0.3;
+		pointer-events: none;
+		mix-blend-mode: screen;
+	}
+
+	/* La case qu'on glisse suit le doigt. */
+	&__float {
+		position: fixed;
+		z-index: 80;
+		width: calc(min(100vw - 48px, 720px) / var(--cols));
+		aspect-ratio: calc(3 * var(--rows) / var(--cols)) / 2;
+		translate: -50% -50%;
+		scale: 1.06;
+		border-radius: 4px;
+		background-repeat: no-repeat;
+		pointer-events: none;
+		box-shadow: 0 14px 28px rgb(0 0 0 / 55%), 0 0 0 2px #ffe28a;
+	}
+}
+
+@keyframes taquin-done {
+	50% {
+		filter: brightness(1.5);
+	}
+}
+
+/* Mémory : des cartes qui se retournent. */
+.memory {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+	gap: 10px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+
+	&__count {
+		margin: 0;
+		font-family: var(--font-ui);
+		color: var(--parchment-300);
+	}
+
+	&__card {
+		position: relative;
+		width: 100%;
+		aspect-ratio: 3 / 4;
+		padding: 0;
+		border: 0;
+		background: none;
+		cursor: pointer;
+		perspective: 600px;
+
+		&:focus-visible {
+			outline: 2px solid #ffe28a;
+			outline-offset: 3px;
+			border-radius: 12px;
+		}
+	}
+
+	&__back,
+	&__face {
+		position: absolute;
+		inset: 0;
+		display: grid;
+		place-items: center;
+		border-radius: 12px;
+		backface-visibility: hidden;
+		transition: transform 0.45s ease;
+	}
+
+	&__back {
+		border: 1px solid rgb(205 184 139 / 55%);
+		background:
+			radial-gradient(circle at 50% 50%, rgb(255 210 122 / 22%) 0 18%, transparent 19%),
+			repeating-linear-gradient(45deg, #232c44 0 8px, #1b2236 8px 16px);
+		box-shadow: 0 4px 10px rgb(0 0 0 / 45%);
+	}
+
+	&__face {
+		@extend %puzzle-parchment;
+		align-content: center;
+		gap: 4px;
+		padding: 6px;
+		transform: rotateY(180deg);
+
+		img {
+			width: 80%;
+			aspect-ratio: 1;
+			object-fit: cover;
+			border-radius: 8px;
+		}
+	}
+
+	&__card.is-shown &__back {
+		transform: rotateY(-180deg);
+	}
+
+	&__card.is-shown &__face {
+		transform: rotateY(0);
+	}
+
+	&__card.is-found &__face {
+		box-shadow: inset 0 0 28px rgb(90 60 20 / 45%), 0 0 0 2px #ffe28a, 0 0 16px rgb(255 226 138 / 55%);
+	}
+
+	&__icon {
+		font-size: 2rem;
+		line-height: 1;
+	}
+
+	&__label {
+		font-family: var(--font-ui);
+		font-weight: 700;
+		font-size: 0.85rem;
+		text-align: center;
+	}
+}
+
+/* Lecture décodée : un message sur parchemin, et l'outil qui le rend lisible. */
+.decode {
+	@extend %puzzle-parchment;
+	position: relative;
+	overflow: hidden;
+	display: grid;
+	place-items: center;
+	min-height: 150px;
+	padding: 28px 22px;
+	text-align: center;
+
+	&__text {
+		max-width: 34em;
+		font-family: var(--font-body);
+		font-size: 1.35rem;
+		line-height: 1.5;
+	}
+
+	&--flou {
+		touch-action: none;
+	}
+
+	&--flou > &__text {
+		filter: blur(6px);
+		user-select: none;
+	}
+
+	/* La loupe : le texte net, découpé en rond, et son cercle de cuivre. */
+	&__lens {
+		position: absolute;
+		inset: 0;
+		display: grid;
+		place-items: center;
+		padding: 28px 22px;
+		background: inherit;
+		pointer-events: none;
+	}
+
+	&__ring {
+		position: absolute;
+		translate: -50% -50%;
+		border-radius: 50%;
+		border: 4px solid #8a5a24;
+		box-shadow: 0 0 0 2px rgb(255 226 138 / 60%), 0 6px 14px rgb(0 0 0 / 45%), inset 0 0 18px rgb(255 255 255 / 35%);
+		pointer-events: none;
+	}
+
+	/* Hachures : un message bleu noyé dans le rouge ; le verre rouge efface le rouge. */
+	&--hachures {
+		background:
+			repeating-linear-gradient(35deg, rgb(200 40 40 / 55%) 0 2px, transparent 2px 6px),
+			repeating-linear-gradient(-55deg, rgb(200 40 40 / 40%) 0 1px, transparent 1px 5px),
+			#efe2c2;
+	}
+
+	&--hachures &__text {
+		position: relative;
+		color: #2747a8;
+		font-weight: 700;
+	}
+
+	&__decoy {
+		position: absolute;
+		translate: -50% -50%;
+		color: rgb(200 40 40 / 80%);
+		font-family: var(--font-body);
+		font-size: 1.6rem;
+		font-weight: 700;
+		pointer-events: none;
+	}
+
+	&__glass {
+		position: absolute;
+		inset: 0;
+		background: rgb(230 40 40);
+		mix-blend-mode: multiply;
+		pointer-events: none;
+	}
+
+	/* Miroir : le texte est à l'envers, sauf quand on tient le miroir. */
+	&--miroir &__text {
+		display: inline-block;
+		transform: scaleX(-1);
+		transition: transform 0.6s ease;
+	}
+
+	&--miroir.is-tool &__text {
+		transform: none;
+	}
+
+	&__runes {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 10px 8px;
+	}
+
+	&__alphabet {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(42px, 1fr));
+		gap: 6px;
+		margin: 0;
+		padding: 10px;
+		border-radius: var(--radius-m);
+		background: rgb(255 255 255 / 4%);
+		list-style: none;
+
+		li {
+			display: grid;
+			justify-items: center;
+			gap: 2px;
+			font-family: var(--font-ui);
+			font-weight: 700;
+			color: var(--parchment-200);
+		}
+
+		.rune {
+			width: 18px;
+			height: 24px;
+			stroke: #ffe9b8;
+		}
+	}
+
+	&__answer {
+		display: grid;
+		gap: 8px;
+
+		label {
+			font-family: var(--font-ui);
+			font-weight: 700;
+			color: var(--parchment-200);
+		}
+	}
+
+	&__row {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 10px;
+
+		input {
+			flex: 1 1 200px;
+		}
+	}
+}
+
+/* Une rune des veilleurs : des traits gravés. */
+.rune {
+	width: 28px;
+	height: 38px;
+	fill: none;
+	stroke: #3b2610;
+	stroke-width: 0.55;
+	stroke-linecap: round;
+
+	&--space {
+		display: inline-block;
+		width: 14px;
+	}
+}
+
+/* Chemin : une grille posée sur une carte, la route tracée case à case. */
+.path {
+	@extend %puzzle-parchment;
+	position: relative;
+	display: grid;
+	grid-template-columns: repeat(var(--cols), 1fr);
+	grid-template-rows: repeat(var(--rows), 1fr);
+	width: min(100%, 720px);
+	aspect-ratio: calc(var(--cols) / var(--rows));
+	margin-inline: auto;
+	background-size: cover;
+	background-position: center;
+
+	&__line {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		pointer-events: none;
+
+		polyline {
+			fill: none;
+			stroke: #b3261e;
+			stroke-linecap: round;
+			stroke-linejoin: round;
+			stroke-dasharray: 2.4 1.6;
+			vector-effect: non-scaling-stroke;
+			stroke-width: 4px;
+		}
+	}
+
+	&__cell {
+		position: relative;
+		display: grid;
+		place-items: center;
+		align-content: center;
+		gap: 2px;
+		padding: 2px;
+		border: 1px dashed rgb(90 60 20 / 25%);
+		background: transparent;
+		color: var(--ink-900);
+		cursor: pointer;
+		font: inherit;
+
+		&:hover,
+		&:focus-visible {
+			outline: none;
+			background: rgb(255 240 200 / 35%);
+		}
+
+		&.is-next {
+			background: rgb(255 226 138 / 18%);
+		}
+
+		&.is-on {
+			background: rgb(179 38 30 / 14%);
+		}
+
+		&.is-start,
+		&.is-end {
+			background: rgb(255 226 138 / 40%);
+			font-weight: 700;
+		}
+
+		&.is-last {
+			box-shadow: inset 0 0 0 3px #b3261e;
+		}
+	}
+
+	&__mark {
+		font-size: 1.5rem;
+		line-height: 1;
+	}
+
+	&__label {
+		font-family: var(--font-ui);
+		font-size: 0.72rem;
+		font-weight: 700;
+		line-height: 1.1;
+		text-align: center;
+	}
+}
+
+/* Relier les points : des clous d'or sur la pierre, des traits gravés entre eux. */
+.dots {
+	position: relative;
+	width: min(100%, 360px);
+	aspect-ratio: 1;
+	margin-inline: auto;
+	border-radius: var(--radius-m);
+	background:
+		radial-gradient(circle at 40% 30%, #59617a, #2e3447 70%),
+		#2e3447;
+	box-shadow: inset 0 0 30px rgb(0 0 0 / 60%), 0 6px 18px rgb(0 0 0 / 45%);
+
+	&__lines {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		pointer-events: none;
+	}
+
+	&__edge,
+	&__ghost {
+		stroke-linecap: round;
+		vector-effect: non-scaling-stroke;
+	}
+
+	&__edge {
+		stroke: #ffe28a;
+		stroke-width: 5px;
+		filter: drop-shadow(0 0 3px rgb(255 210 122 / 80%));
+	}
+
+	&__ghost {
+		stroke: rgb(188 218 243 / 35%);
+		stroke-width: 9px;
+	}
+
+	&__dot {
+		position: absolute;
+		width: 30px;
+		height: 30px;
+		translate: -50% -50%;
+		border: 2px solid #ffd9a0;
+		border-radius: 50%;
+		background: radial-gradient(circle at 35% 30%, #fff3d2, #c99a4a);
+		cursor: pointer;
+		box-shadow: 0 3px 6px rgb(0 0 0 / 50%);
+		transition: transform 0.12s, box-shadow 0.12s;
+
+		&:hover,
+		&:focus-visible {
+			outline: none;
+			transform: scale(1.15);
+		}
+
+		&.is-from {
+			box-shadow: 0 0 0 4px rgb(255 226 138 / 55%), 0 0 18px rgb(255 226 138 / 80%);
+		}
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.taquin__tile,
+	.memory__back,
+	.memory__face,
+	.decode--miroir .decode__text,
+	.dots__dot {
+		animation: none;
+		transition: none;
+	}
+}
+
 @keyframes bell-swing {
 	0% { rotate: 0deg; }
 	15% { rotate: -14deg; }

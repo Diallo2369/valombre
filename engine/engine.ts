@@ -20,7 +20,10 @@ import type {
 	GameState,
 	Line,
 	MapPin,
+	OrderPuzzle,
 	Outcome,
+	PuzzleDef,
+	PuzzleKind,
 	Quest,
 	QuestStep,
 	Scene,
@@ -686,16 +689,77 @@ export function resolveCheck(
 	return enterScene(campaign, work, outcome.to, events);
 }
 
-/** Mini-jeu : le groupe propose une solution (case → pièce). Juste : la suite ; sinon, on sait combien sont bien placées. */
-export function solvePuzzle(campaign: Campaign, game: Game, answer: Record<string, string>): StepResult {
+/** Le module d'un mini-jeu (les anciens mini-jeux, sans `kind`, sont des « ordre »). */
+export function puzzleKind(pz: PuzzleDef): PuzzleKind {
+	return pz.kind ?? 'ordre';
+}
+
+/** L'aide du mini-jeu est là (objet utilisé, talent, ou pour les sons le drapeau `slowIf`). */
+export function puzzleHelped(game: Game, pz: PuzzleDef) {
+	if (pz.help && evalAll(game, pz.help.if)) return true;
+	return puzzleKind(pz) === 'ordre' && Boolean((pz as OrderPuzzle).slowIf && hasFlag(game.state, (pz as OrderPuzzle).slowIf!));
+}
+
+/** Une réponse : case → pièce (ordre), cases dans l'ordre (taquin, chemin), traits (points), texte (lecture), `true` (mémory). */
+export type PuzzleAnswer = Record<string, string> | number[] | string[] | string | true;
+
+/** Sans majuscules, accents, espaces ni ponctuation : « Albe ! » = « albe ». */
+export function plainWord(text: string) {
+	return text
+		.normalize('NFD')
+		.replace(/[\u0300-\u036f]/g, '')
+		.toLowerCase()
+		.replace(/[^a-z0-9]/g, '');
+}
+
+/** Un trait « a-b » = « b-a ». */
+function edgeKey(edge: string) {
+	return edge.split('-').sort().join('-');
+}
+
+/** Combien de réponses justes, sur combien (et, pour les points, combien de traits en trop). */
+export function scorePuzzle(pz: PuzzleDef, answer: PuzzleAnswer): { right: number; total: number; extra?: number } {
+	switch (pz.kind) {
+		case 'taquin': {
+			const order = Array.isArray(answer) ? (answer as number[]) : [];
+			return { right: order.filter((tile, at) => tile === at).length, total: pz.tiles };
+		}
+		case 'memory':
+			return { right: 1, total: 1 };
+		case 'decode': {
+			const word = typeof answer === 'string' ? plainWord(answer) : '';
+			return { right: pz.answers.some((a) => plainWord(a) === word) ? 1 : 0, total: 1 };
+		}
+		case 'chemin': {
+			const path = Array.isArray(answer) ? (answer as number[]) : [];
+			let right = 0;
+			while (right < pz.solution.length && path[right] === pz.solution[right]) right++;
+			// Un chemin juste mais qui continue après l'arrivée reste faux.
+			return { right: right === pz.solution.length && path.length > right ? right - 1 : right, total: pz.solution.length };
+		}
+		case 'points': {
+			const want = new Set(pz.solution.map(edgeKey));
+			const drawn = new Set((Array.isArray(answer) ? (answer as string[]) : []).map(edgeKey));
+			const right = [...drawn].filter((e) => want.has(e)).length;
+			return { right, total: want.size, extra: drawn.size - right };
+		}
+		default: {
+			const placed = answer && typeof answer === 'object' && !Array.isArray(answer) ? (answer as Record<string, string>) : {};
+			const slots = Object.keys(pz.solution);
+			return { right: slots.filter((k) => placed[k] === pz.solution[k]).length, total: slots.length };
+		}
+	}
+}
+
+/** Mini-jeu : le groupe propose une solution. Juste : la suite ; sinon, on sait ce qui est juste, et un indice arrive. */
+export function solvePuzzle(campaign: Campaign, game: Game, answer: PuzzleAnswer): StepResult {
 	const scene = getScene(campaign, game.state.sceneId);
 	const pz = scene.puzzle;
 	if (!pz) throw new Error('Pas de mini-jeu ici');
 	const events: GameEvent[] = [];
 	const work: Game = { state: clone(game.state), party: clone(game.party) };
-	const slots = Object.keys(pz.solution);
-	const right = slots.filter((k) => answer[k] === pz.solution[k]).length;
-	if (right === slots.length) {
+	const { right, total, extra } = scorePuzzle(pz, answer);
+	if (right === total && !extra) {
 		events.push({ kind: 'sfx', id: 'sfx-succes' });
 		log(work.state, 'effect', `${pz.title} : résolu !`);
 		if (pz.success.text) events.push({ kind: 'narration', text: pz.success.text });
@@ -705,8 +769,8 @@ export function solvePuzzle(campaign: Campaign, game: Game, answer: Record<strin
 	}
 	work.state.puzzleTries = { ...work.state.puzzleTries, [scene.id]: (work.state.puzzleTries?.[scene.id] ?? 0) + 1 };
 	events.push({ kind: 'sfx', id: 'sfx-echec' });
-	events.push({ kind: 'puzzle-wrong', right, total: slots.length });
-	log(work.state, 'effect', `${pz.title} : ${right} sur ${slots.length} à la bonne place.`);
+	events.push({ kind: 'puzzle-wrong', right, total, extra });
+	log(work.state, 'effect', `${pz.title} : pas encore (${right} sur ${total}).`);
 	return { ...work, events };
 }
 

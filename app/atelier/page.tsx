@@ -54,6 +54,9 @@ export default function AtelierPage({ searchParams }: { searchParams: { c?: stri
 						<a className="btn btn--small btn--ghost" href="/atelier/test">
 							🧪 Tests
 						</a>
+						<a className="btn btn--small btn--ghost" href="/atelier/test/atelier?c=atelier-jeux">
+							🧩 Jeux
+						</a>
 						<a className="btn btn--small btn--ghost" href="/atelier/raccords">
 							🔗 Raccords
 						</a>

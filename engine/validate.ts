@@ -1,6 +1,7 @@
-import { mapAvailable, moveNarration, placeOf, sceneChoices } from './engine';
+import { mapAvailable, moveNarration, placeOf, plainWord, puzzleKind, sceneChoices } from './engine';
+import { RUNES } from '../lib/runes';
 import { CLASSES } from './rules';
-import type { Act, Campaign, Choice, Cond, Effect, MediaAsset, Scene } from './types';
+import type { Act, Campaign, Choice, Cond, Effect, MediaAsset, OrderPuzzle, PuzzleDef, Scene } from './types';
 
 /**
  * Vérifie la cohérence d'une campagne : scènes cibles, PNJ, objets, quêtes, médias.
@@ -140,13 +141,8 @@ export function validateCampaign(campaign: Campaign, common: MediaAsset[]): stri
 		if (s.next) need(sceneIds.has(s.next), `${w} : lieu « autour » inconnu « ${s.next} »`);
 		if (s.puzzle) {
 			const pz = s.puzzle;
-			const pieces = new Set(pz.pieces.map((p) => p.id));
-			const slots = new Set(pz.slots.map((p) => p.id));
-			for (const [slot, piece] of Object.entries(pz.solution)) {
-				need(slots.has(slot), `${w} : mini-jeu, case inconnue « ${slot} »`);
-				need(pieces.has(piece), `${w} : mini-jeu, pièce inconnue « ${piece} »`);
-			}
-			need(Object.keys(pz.solution).length === slots.size, `${w} : mini-jeu, chaque case doit avoir sa pièce`);
+			checkPuzzle(w, pz, need, media);
+			if (pz.help) checkConds(w, pz.help.if);
 			for (const o of [pz.success, pz.giveUp.outcome]) {
 				checkTo(w, o.to);
 				checkEffects(w, o.effects);
@@ -195,8 +191,9 @@ export function validateCampaign(campaign: Campaign, common: MediaAsset[]): stri
 	// Les sons des mini-jeux doivent exister dans lib/puzzle-sounds.ts.
 	const SOUNDS = new Set(['cloche-petite', 'cloche-moyenne', 'cloche-grave', 'cloche-grande', 'clochette', 'goutte', 'grondement', 'sifflement']);
 	for (const s of Object.values(campaign.scenes)) {
-		for (const p of s.puzzle?.pieces ?? []) if (p.sound) need(SOUNDS.has(p.sound), `${s.id} : son de mini-jeu inconnu « ${p.sound} »`);
-		for (const id of s.puzzle?.listen?.sequence ?? []) need(SOUNDS.has(id), `${s.id} : son à écouter inconnu « ${id} »`);
+		const order = s.puzzle && puzzleKind(s.puzzle) === 'ordre' ? (s.puzzle as OrderPuzzle) : undefined;
+		for (const p of order?.pieces ?? []) if (p.sound) need(SOUNDS.has(p.sound), `${s.id} : son de mini-jeu inconnu « ${p.sound} »`);
+		for (const id of order?.listen?.sequence ?? []) need(SOUNDS.has(id), `${s.id} : son à écouter inconnu « ${id} »`);
 	}
 	return errors;
 }
@@ -241,7 +238,9 @@ export function deadFlags(campaign: Campaign): string[] {
 		for (const c of s.choices ?? []) choice(c);
 		effects(s.puzzle?.success.effects);
 		effects(s.puzzle?.giveUp.outcome.effects);
-		if (s.puzzle?.slowIf) used.add(s.puzzle.slowIf);
+		const slowIf = s.puzzle && puzzleKind(s.puzzle) === 'ordre' ? (s.puzzle as OrderPuzzle).slowIf : undefined;
+		if (slowIf) used.add(slowIf);
+		conds(s.puzzle?.help?.if);
 		conds(s.search?.lit);
 		for (const [, act] of sceneActs(s)) {
 			conds(act.if);
@@ -301,4 +300,60 @@ export function sceneActs(s: Scene): [string, Act][] {
 		...Object.entries(s.talents ?? {}).map(([id, a]): [string, Act] => [`talent « ${id} »`, a!]),
 		...(s.search?.spots ?? []).map((p): [string, Act] => [`fouille « ${p.id} »`, p]),
 	];
+}
+
+/** Un mini-jeu se tient : sa solution existe sur son plateau. */
+function checkPuzzle(w: string, pz: PuzzleDef, need: (ok: boolean, msg: string) => void, media: Set<string>) {
+	const m = `${w} : mini-jeu (${puzzleKind(pz)})`;
+	switch (pz.kind) {
+		case 'taquin':
+			need(media.has(pz.image), `${m}, image inconnue « ${pz.image} »`);
+			need([4, 8, 16, 32].includes(pz.tiles), `${m}, 4, 8, 16 ou 32 cases`);
+			return;
+		case 'memory': {
+			const ids = pz.pairs.map((p) => p.id);
+			need(ids.length >= 2 && new Set(ids).size === ids.length, `${m}, au moins deux paires, toutes différentes`);
+			for (const p of pz.pairs) need(Boolean(p.icon || p.image), `${m}, la paire « ${p.id} » n'a ni symbole ni image`);
+			for (const p of pz.pairs) if (p.image) need(media.has(p.image), `${m}, image inconnue « ${p.image} »`);
+			return;
+		}
+		case 'decode':
+			need(pz.answers.length > 0 && pz.answers.every((a) => plainWord(a).length > 0), `${m}, il faut au moins une réponse`);
+			if (pz.mode === 'runes') need([...pz.text].every((c) => c === ' ' || RUNES[c.toLowerCase()]), `${m}, lettres sans rune (seulement a-z et espaces)`);
+			return;
+		case 'chemin': {
+			const cells = pz.cols * pz.rows;
+			const inside = (c: number) => Number.isInteger(c) && c >= 0 && c < cells;
+			need(inside(pz.start) && inside(pz.end), `${m}, départ ou arrivée hors de la grille`);
+			need(pz.solution[0] === pz.start && pz.solution.at(-1) === pz.end, `${m}, la route doit aller du départ à l'arrivée`);
+			need(new Set(pz.solution).size === pz.solution.length, `${m}, la route repasse deux fois par la même case`);
+			const near = (a: number, b: number) => Math.abs((a % pz.cols) - (b % pz.cols)) + Math.abs(Math.floor(a / pz.cols) - Math.floor(b / pz.cols)) === 1;
+			need(pz.solution.every((c, i) => inside(c) && (i === 0 || near(pz.solution[i - 1], c))), `${m}, la route saute une case`);
+			for (const k of pz.marks) need(inside(k.cell), `${m}, repère « ${k.label} » hors de la grille`);
+			if (pz.image) need(media.has(pz.image), `${m}, image inconnue « ${pz.image} »`);
+			return;
+		}
+		case 'points': {
+			const ids = new Set(pz.dots.map((d) => d.id));
+			need(ids.size === pz.dots.length, `${m}, deux points ont le même identifiant`);
+			for (const d of pz.dots) {
+				need(!d.id.includes('-'), `${m}, un identifiant de point ne contient pas de tiret (« ${d.id} »)`);
+				need(d.x >= 0 && d.x <= 100 && d.y >= 0 && d.y <= 100, `${m}, point « ${d.id} » hors du cadre`);
+			}
+			for (const e of pz.solution) {
+				const [a, b, extra] = e.split('-');
+				need(ids.has(a) && ids.has(b) && a !== b && extra === undefined, `${m}, trait inconnu « ${e} »`);
+			}
+			return;
+		}
+		default: {
+			const pieces = new Set(pz.pieces.map((p) => p.id));
+			const slots = new Set(pz.slots.map((p) => p.id));
+			for (const [slot, piece] of Object.entries(pz.solution)) {
+				need(slots.has(slot), `${m}, case inconnue « ${slot} »`);
+				need(pieces.has(piece), `${m}, pièce inconnue « ${piece} »`);
+			}
+			need(Object.keys(pz.solution).length === slots.size, `${m}, chaque case doit avoir sa pièce`);
+		}
+	}
 }

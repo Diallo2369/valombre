@@ -1,6 +1,7 @@
 import type { Campaign, MediaAsset } from '@/engine/types';
 import { BRUMES_DE_VALOMBRE } from './brumes-de-valombre';
 import { LANTERNE_D_AUBE } from './la-lanterne-d-aube';
+import { ATELIER_JEUX } from './atelier-jeux';
 import { COMMON_MEDIA, COMMON_STYLE, PORTAL_LIGHTS, VOICE_DIRECTION } from './commun/media';
 
 /**
@@ -9,7 +10,10 @@ import { COMMON_MEDIA, COMMON_STYLE, PORTAL_LIGHTS, VOICE_DIRECTION } from './co
  */
 export const CAMPAIGNS: Campaign[] = [BRUMES_DE_VALOMBRE, LANTERNE_D_AUBE];
 
-export const CAMPAIGN_BY_ID: Record<string, Campaign> = Object.fromEntries(CAMPAIGNS.map((c) => [c.id, c]));
+/** Les bacs à sable de l'Atelier : jamais sur le portail, seulement en test. */
+export const SANDBOX_CAMPAIGNS: Campaign[] = [ATELIER_JEUX];
+
+export const CAMPAIGN_BY_ID: Record<string, Campaign> = Object.fromEntries([...CAMPAIGNS, ...SANDBOX_CAMPAIGNS].map((c) => [c.id, c]));
 
 export function getCampaign(id: string): Campaign | undefined {
 	return CAMPAIGN_BY_ID[id];

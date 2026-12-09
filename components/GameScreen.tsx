@@ -7,7 +7,6 @@ import {
 	combatTurn,
 	currentGoal,
 	getScene,
-	hasFlag,
 	placeOf,
 	choiceHint,
 	resolveCheck,
@@ -20,6 +19,7 @@ import {
 	searchSpot,
 	searchSpots,
 	shopItems,
+	puzzleHelped,
 	solvePuzzle,
 	tryItem,
 	tryTalent,
@@ -53,7 +53,7 @@ import { MediaView } from './MediaView';
 import { PartyPanel } from './PartyPanel';
 import { MapView, MiniMap } from './ZoneMapView';
 import { Popin } from './Popin';
-import { PuzzleBoard } from './PuzzleBoard';
+import { PuzzleView } from './puzzles/PuzzleView';
 import { TrophyPopup } from './TrophyPopup';
 import { RollDialog, type RollRequest } from './RollDialog';
 
@@ -875,7 +875,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 							<div id="decide-body" className="decide__body" hidden={folded}>
 								{scene.puzzle ? (
 									// Un mini-jeu : on le résout en groupe (ou on laisse tomber) ; les choix éventuels restent dessous.
-									<PuzzleBoard
+									<PuzzleView
 										key={scene.id}
 										puzzle={scene.puzzle}
 										tries={state.puzzleTries?.[scene.id] ?? 0}
@@ -883,7 +883,8 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 										onSubmit={(answer) => apply(solvePuzzle(campaign, game, answer))}
 										onGiveUp={() => apply(giveUpPuzzle(campaign, game))}
 										volume={prefs.audio.muted ? 0 : prefs.audio.sfx}
-										slow={Boolean(scene.puzzle.slowIf && hasFlag(state, scene.puzzle.slowIf))}
+										helped={puzzleHelped(game, scene.puzzle)}
+										media={media}
 									/>
 								) : null}
 								{scene.search ? (
