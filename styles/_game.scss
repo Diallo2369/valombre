@@ -2181,7 +2181,6 @@ $scene-shade: linear-gradient(0deg, rgb(8 11 18 / 92%) 0%, rgb(8 11 18 / 70%) 32
 	border-radius: var(--radius-l, 18px);
 	box-shadow: 0 14px 40px rgb(0 0 0 / 60%);
 
-
 	/* Le dessin, aux proportions de l'image : les pastilles s'y placent en %. */
 	&__art {
 		position: relative;
