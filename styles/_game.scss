@@ -4589,6 +4589,33 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 	}
 }
 
+/* Le « ? » : le jeu s'efface, et l'intrigue est dite sur le gros plan, à la place de la boîte de dialogue. */
+.puzzle-stage.is-telling .puzzle-stage__inner {
+	animation: fade-out 0.4s ease-in both;
+	pointer-events: none;
+}
+
+.puzzle-tell {
+	position: fixed;
+	left: 50%;
+	bottom: 30vh;
+	z-index: 3;
+	width: min(1100px, 76vw);
+	translate: -50% 0;
+	overflow: visible;
+	padding: 24px 40px;
+	background: radial-gradient(closest-side, rgb(0 0 0 / 55%), rgb(0 0 0 / 30%) 60%, transparent);
+	animation: tell-in 0.6s ease-out 0.25s both;
+}
+
+@keyframes tell-in {
+	from {
+		opacity: 0;
+		transform: translateY(12px);
+		filter: blur(4px);
+	}
+}
+
 @keyframes zoom-back {
 	from {
 		transform: translate(var(--tx, 0), var(--ty, 0)) scale(var(--z, 2));

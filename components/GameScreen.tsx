@@ -706,18 +706,34 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 	useEffect(() => {
 		if (shut && (shut !== scene.id || helpedNow)) setShut(undefined);
 	}, [shut, scene.id, helpedNow]);
+	/*
+	 * 1. Le « ? » touché : le jeu s'efface et le conteur dit l'intrigue tout de suite, sur le gros plan (le temps de
+	 *    la lire, ou de l'entendre).
+	 * 2. Une fois dite, la vue se dé-zoome doucement jusqu'à la scène ; puis vient « Que faites-vous ? ».
+	 */
+	const [telling, setTelling] = useState<string>();
+	const toldAt = useRef(0);
 	const mystery = () => {
-		// La vue se dé-zoome jusqu'à la scène ; à la fin, le conteur dit l'intrigue comme d'habitude (dans la boîte de
-		// dialogue), puis vient « Que faites-vous ? ».
-		const id = scene.id;
-		const before = game;
-		setLeavingPz(true);
-		window.setTimeout(() => apply(askMystery(campaign, before), { bare: true }), 1000);
-		window.setTimeout(() => {
+		toldAt.current = Date.now();
+		setTelling(scene.id);
+		apply(askMystery(campaign, game), { bare: true });
+	};
+	useEffect(() => {
+		if (!telling || telling !== scene.id || !allRevealed) return;
+		const id = telling;
+		// Le temps de lire, même si la réplique était déjà connue (dévoilée d'un coup) : 4 s au moins en tout.
+		const wait = Math.max(900, 4000 - (Date.now() - toldAt.current));
+		const t1 = window.setTimeout(() => setLeavingPz(true), wait);
+		const t2 = window.setTimeout(() => {
 			setLeavingPz(false);
 			setShut(id);
-		}, 1500);
-	};
+			setTelling(undefined);
+		}, wait + 1500);
+		return () => {
+			window.clearTimeout(t1);
+			window.clearTimeout(t2);
+		};
+	}, [telling, scene.id, allRevealed]);
 	const puzzleOpen = Boolean(
 		scene.puzzle && started && shut !== scene.id && (scene.puzzle.secret ? secretUp === scene.id : allRevealed || puzzleUp === scene.id),
 	);
@@ -1045,7 +1061,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 				    Une fois ouvert, il reste là jusqu'à la scène suivante. */}
 				{puzzleOpen && scene.puzzle
 					? createPortal(
-							<div className={`puzzle-stage${dive ? ' puzzle-stage--focus' : ''}${leavingPz ? ' is-leaving' : ''}`} style={dive ? ({ '--zone': `${dive.side}px` } as React.CSSProperties) : undefined}>
+							<div className={`puzzle-stage${dive ? ' puzzle-stage--focus' : ''}${leavingPz ? ' is-leaving' : ''}${telling === scene.id ? ' is-telling' : ''}`} style={dive ? ({ '--zone': `${dive.side}px` } as React.CSSProperties) : undefined}>
 								{/*
 								 * Le jeu dans le décor : la vue plonge lentement dans l'image jusqu'à la zone du jeu et y reste ;
 								 * tout s'assombrit autour, seule la zone reste éclairée. On joue sur l'image elle-même.
@@ -1067,6 +1083,12 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 										/>
 										<div className="puzzle-spot" aria-hidden="true" />
 									</>
+								) : null}
+								{telling === scene.id ? (
+									// L'intrigue du « ? », dite sur le gros plan, comme dans la boîte de dialogue.
+									<section className="story puzzle-tell" aria-live="polite">
+										{lines.map((l, i) => (i < revealed ? renderLine(l, i) : null))}
+									</section>
 								) : null}
 								<div className="puzzle-stage__inner">
 									<PuzzleView
