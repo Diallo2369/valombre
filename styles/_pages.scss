@@ -617,16 +617,9 @@ body:has(.home) .site-header {
 		}
 	}
 
-	&__companion-pilot {
-		display: grid;
-		gap: 2px;
-		font-size: 0.85rem;
-		color: var(--mist-400);
-
-		select {
-			padding: 4px 8px;
-			min-width: 7em;
-		}
+	&__companion-gender {
+		display: flex;
+		gap: 4px;
 	}
 
 	&__done {

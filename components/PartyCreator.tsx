@@ -44,18 +44,20 @@ const MAX = CLASS_LIST.length;
  * Les compagnons : les classes que personne n'a prises. Le groupe est toujours complet (un héros
  * par classe, comme dans Hero Quest) ; un des joueurs fait jouer chaque compagnon.
  */
-const COMPANIONS: Record<ClassId, { name: string; gender: Gender }> = {
-	guerrier: { name: 'Bertille', gender: 'f' },
-	danseur: { name: 'Torvald', gender: 'm' },
-	rodeur: { name: 'Aubin', gender: 'm' },
-	mage: { name: 'Ombeline', gender: 'f' },
-	barde: { name: 'Colin', gender: 'm' },
+/** Le nom du compagnon suit le sexe qu'on lui choisit : c'est la seule chose qu'on choisit. */
+const COMPANIONS: Record<ClassId, { names: Record<Gender, string>; gender: Gender }> = {
+	guerrier: { names: { f: 'Bertille', m: 'Bertrand' }, gender: 'f' },
+	danseur: { names: { f: 'Torva', m: 'Torvald' }, gender: 'm' },
+	rodeur: { names: { f: 'Aubine', m: 'Aubin' }, gender: 'm' },
+	mage: { names: { f: 'Ombeline', m: 'Ombelin' }, gender: 'f' },
+	barde: { names: { f: 'Colette', m: 'Colin' }, gender: 'm' },
 };
 /** Des compagnons solides, sans éclat : un 4 partout. */
 const COMPANION_ROLLS = STATS.map(() => 4);
 
 function makeCompanion(classId: ClassId): Character {
-	const { name, gender } = COMPANIONS[classId];
+	const { names, gender } = COMPANIONS[classId];
+	const name = names[gender];
 	const base = Object.fromEntries(STATS.map((s, i) => [s.key, statFromDie(COMPANION_ROLLS[i])])) as Stats;
 	return { ...makeCharacter({ id: newId('tmp'), name, player: '', gender, classId, base, rolls: COMPANION_ROLLS }), companion: true };
 }
@@ -102,18 +104,16 @@ export function PartyCreator({ campaignId, campaignTitle, existing, media, mapUr
 	const chosen = [...players.filter((c) => reuse.includes(c.id)), ...heroes];
 	/** Qui a déjà pris chaque classe. */
 	const takenBy = new Map<ClassId, Character>(chosen.map((c) => [c.classId, c]));
-	const playerNames = [...new Set(chosen.map((c) => c.player.trim()).filter(Boolean))];
 
 	/** Les classes restantes : un compagnon déjà connu (il garde son expérience), sinon un nouveau. */
 	const [fresh] = useState(() => Object.fromEntries(CLASS_LIST.map((c) => [c.id, makeCompanion(c.id)])) as Record<ClassId, Character>);
-	const companions = CLASS_LIST.filter((c) => !takenBy.has(c.id)).map((c) => existing.find((e) => e.companion && e.classId === c.id) ?? fresh[c.id]);
-	/** Qui fait jouer chaque compagnon (par classe) ; par défaut, chacun son tour. */
-	const [pilots, setPilots] = useState<Partial<Record<ClassId, string>>>({});
-	const pilotOf = (c: Character, i: number) => {
-		const picked = pilots[c.classId];
-		if (picked && playerNames.includes(picked)) return picked;
-		return playerNames.length ? playerNames[i % playerNames.length] : '';
-	};
+	/** Le sexe choisi pour chaque compagnon (sinon celui qu'il a déjà). */
+	const [genders, setGenders] = useState<Partial<Record<ClassId, Gender>>>({});
+	const companions = CLASS_LIST.filter((c) => !takenBy.has(c.id)).map((c) => {
+		const known = existing.find((e) => e.companion && e.classId === c.id) ?? fresh[c.id];
+		const gender = genders[c.id] ?? known.gender ?? COMPANIONS[c.id].gender;
+		return { ...known, gender, name: COMPANIONS[c.id].names[gender] };
+	});
 
 	const startDraft = () => {
 		setDraft({ ...EMPTY });
@@ -160,7 +160,7 @@ export function PartyCreator({ campaignId, campaignTitle, existing, media, mapUr
 	const launch = () => {
 		setError(null);
 		setLeaving(true);
-		const team = companions.map((c, i) => ({ ...c, player: pilotOf(c, i) }));
+		const team = companions;
 		const known = new Set(existing.map((c) => c.id));
 		startTransition(async () => {
 			const res = await createAdventureAction({
@@ -168,7 +168,8 @@ export function PartyCreator({ campaignId, campaignTitle, existing, media, mapUr
 				name,
 				newHeroes: [...heroes, ...team.filter((c) => !known.has(c.id))],
 				reuseIds: [...reuse, ...team.filter((c) => known.has(c.id)).map((c) => c.id)],
-				players: Object.fromEntries(team.filter((c) => known.has(c.id)).map((c) => [c.id, c.player])),
+				genders: Object.fromEntries(team.filter((c) => known.has(c.id)).map((c) => [c.id, c.gender as Gender])),
+				names: Object.fromEntries(team.filter((c) => known.has(c.id)).map((c) => [c.id, c.name])),
 			});
 			if (res?.error) {
 				setError(res.error);
@@ -463,10 +464,10 @@ export function PartyCreator({ campaignId, campaignTitle, existing, media, mapUr
 				<section className="card creator__block">
 					<h2>Vos compagnons</h2>
 					<p>
-						Le groupe compte toujours un héros de chaque classe. Ceux que personne n’a pris vous accompagnent : choisissez qui les fait jouer.
+						Le groupe compte toujours un héros de chaque classe. Ceux que personne n’a pris vous accompagnent : choisissez seulement si c’est une héroïne ou un héros.
 					</p>
 					<ul className="creator__companions">
-						{companions.map((c, i) => (
+						{companions.map((c) => (
 							<li key={c.classId} className="creator__companion">
 								<HeroPortrait className="creator__mini" character={c} media={media} />
 								<span className="creator__companion-who">
@@ -476,20 +477,24 @@ export function PartyCreator({ campaignId, campaignTitle, existing, media, mapUr
 										{c.xp ? ` · ${c.xp} XP` : ''}
 									</small>
 								</span>
-								{playerNames.length > 1 ? (
-									<label className="creator__companion-pilot">
-										<span>Joué par</span>
-										<select className="field__input" value={pilotOf(c, i)} onChange={(e) => setPilots((p) => ({ ...p, [c.classId]: e.target.value }))}>
-											{playerNames.map((n) => (
-												<option key={n} value={n}>
-													{n}
-												</option>
-											))}
-										</select>
-									</label>
-								) : playerNames.length ? (
-									<small className="creator__companion-pilot">Joué par {playerNames[0]}</small>
-								) : null}
+								<span className="creator__companion-gender" role="group" aria-label={`Sexe de ${c.name}`}>
+									{(
+										[
+											['f', 'Une héroïne'],
+											['m', 'Un héros'],
+										] as [Gender, string][]
+									).map(([g, label]) => (
+										<button
+											key={g}
+											type="button"
+											className={`btn btn--small${c.gender === g ? '' : ' btn--ghost'}`}
+											aria-pressed={c.gender === g}
+											onClick={() => setGenders((all) => ({ ...all, [c.classId]: g }))}
+										>
+											{label}
+										</button>
+									))}
+								</span>
 							</li>
 						))}
 					</ul>

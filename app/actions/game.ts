@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 import { getCampaign } from '@/campaigns';
 import { startGame } from '@/engine/engine';
 import { CLASS_LIST, computePvMax, withStats } from '@/engine/rules';
-import type { Character, GameState } from '@/engine/types';
+import type { Character, GameState, Gender } from '@/engine/types';
 import { requireUser } from '@/lib/auth';
 import { newId } from '@/lib/ids';
 import { removePortrait, savePortrait } from '@/lib/portraits';
@@ -70,17 +70,22 @@ export async function createAdventureAction(input: {
 	name: string;
 	newHeroes: Character[];
 	reuseIds: string[];
-	/** Qui fait jouer chaque compagnon repris (id → prénom du joueur). */
-	players?: Record<string, string>;
+	/** Le sexe choisi pour chaque compagnon repris (id → f/m) : son nom suit, côté création. */
+	genders?: Record<string, string>;
+	/** Le nom qui va avec (id → nom). */
+	names?: Record<string, string>;
 }): Promise<{ error?: string }> {
 	const user = requireUser();
 	const campaign = getCampaign(input.campaignId);
 	if (!campaign || !campaign.playable) return { error: 'Campagne introuvable.' };
 	if (!isUnlocked(user.id, campaign)) return { error: 'Cette campagne est encore verrouillée.' };
 
-	const reused = getCharacters(user.id, input.reuseIds).map((c) => {
-		const player = input.players?.[c.id];
-		return { ...c, pv: c.pvMax, powerReady: true, ...(player !== undefined ? { player: String(player).slice(0, 40) } : {}) };
+	const reused = getCharacters(user.id, input.reuseIds).map((c): Character => {
+		const gender = input.genders?.[c.id];
+		const name = input.names?.[c.id];
+		const again = { ...c, pv: c.pvMax, powerReady: true };
+		if (!c.companion) return again;
+		return { ...again, ...(gender === 'f' || gender === 'm' ? { gender: gender as Gender } : {}), ...(name ? { name: String(name).slice(0, 40) } : {}) };
 	});
 	const created = input.newHeroes.map((h) => {
 		const c = sanitizeCharacter({ ...h, id: newId('h') });
