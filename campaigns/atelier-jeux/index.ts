@@ -51,6 +51,19 @@ function test(id: string, title: string, image: string, item: keyof typeof ITEMS
 }
 
 const SCENES: Scene[] = [
+	// La cave d'abord : on y voit le vieux mur au fond, et on s'en approche (la scène du mur, avec son jeu dans le décor).
+	{
+		id: 'cave-rune',
+		title: 'La cave',
+		chapter: 1,
+		zone: 'atelier',
+		media: { image: 'img-cave' },
+		lines: [{ who: 'narrateur', text: 'La cave sent la terre et le vin aigre. Au fond, derrière les tonneaux, un mur plus vieux que l’auberge.' }],
+		choices: [
+			{ label: 'S’approcher du vieux mur', to: 'points' },
+			{ label: 'Revenir à l’atelier', to: 'atelier' },
+		],
+	},
 	{
 		id: 'atelier',
 		title: 'L’atelier des jeux',
@@ -71,7 +84,7 @@ const SCENES: Scene[] = [
 			{ label: 'Lecture : le miroir', to: 'decode-miroir' },
 			{ label: 'Lecture : les runes (alphabet)', to: 'decode-runes' },
 			{ label: 'Chemin : la route de Brac (jeu caché : montrer la carte)', to: 'chemin' },
-			{ label: 'La rune du mur (jeu caché : modèle runique ou talent du Mage)', to: 'points' },
+			{ label: 'La rune du mur (la cave, puis le vieux mur : modèle runique ou talent du Mage)', to: 'cave-rune' },
 		],
 	},
 	test('sons', 'La berceuse des cailloux', 'img-cave', 'oreille', 'aide-sons', {
@@ -186,7 +199,7 @@ const SCENES: Scene[] = [
 		],
 		use: 'Vous dépliez la carte des veilleurs devant Brac. Ses yeux s’allument : « Ça alors… Là ! Depuis le chêne foudroyé, le soleil dans le dos, on descend jusqu’au ruisseau qui coule à l’envers. On le longe sans jamais marcher sur la mousse, et on monte aux deux rochers jumeaux. »',
 	}),
-	test('points', 'Relier les points : la rune du mur', 'img-cave', 'modele-runique', 'aide-points', {
+	test('points', 'Relier les points : la rune du mur', 'img-mur-rune', 'modele-runique', 'aide-points', {
 		kind: 'points',
 		title: 'La rune du mur',
 		prompt: 'Le creux du mur a la forme d’une rune. Redessinez-la du doigt sur la pierre, en autant de traits qu’il faut.',
@@ -200,14 +213,14 @@ const SCENES: Scene[] = [
 			{ id: 'f', x: 78, y: 88 },
 		],
 		solution: ['a-b', 'a-c', 'b-f', 'c-e'],
-		// Les vieilles pierres à droite de la voûte (à recaler sur l'illustration du mur à la rune).
-		focus: { x: 93, y: 19, size: 14 },
+		// La pierre lisse au centre de l'illustration du vieux mur (img-mur-rune), à recaler une fois l'image générée.
+		focus: { x: 50, y: 50, size: 34 },
 		hints: ['Elle ressemble à une lanterne posée sur deux jambes croisées.'],
 	}, {
 		lines: [
-			{ who: 'narrateur', text: 'La cave sent la terre et le vin aigre. Au fond, derrière les tonneaux, un mur plus vieux que l’auberge.' },
+			{ who: 'narrateur', text: 'Vous vous approchez du vieux mur. Au centre, une grande pierre lisse, plus claire que les autres. Un filet de lueur bleue suinte de ses joints.' },
 			{ who: 'narrateur', text: 'Dans la pierre, un creux en forme de rune, comme si on avait arraché une clé. Pff renifle le creux en éternuant : « Pff ! Ça sent pareil… là-haut ! »' },
-			{ who: 'narrateur', text: 'Le creux est profond, aux bords usés. Impossible d’en deviner la forme exacte à l’œil nu.' },
+			{ who: 'narrateur', text: 'Le creux est usé par le temps. Impossible d’en deviner la forme exacte à l’œil nu.' },
 		],
 		use: 'Vous tenez le modèle runique contre le mur. Le papier se met à briller d’un bleu de givre, et la rune se dessine d’elle-même sur la pierre…',
 		talent: { mage: 'Vous posez la main sur la pierre froide et murmurez. Une lueur bleue court dans le creux, et la rune se dessine d’elle-même…' },

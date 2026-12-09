@@ -124,6 +124,22 @@ déclaré dans `PLACES` (`bible.ts`). Quand on change de lieu, le Conteur encha�
   braises et en cendres, et la suite apparaît dessous. Sans `secret`, le jeu s'ouvre à la
   fin du récit. Dans les deux cas il se pose sur la scène floutée (dégradé radial), sans panneau autour : pas de saut d'écran. On ne
   pose plus d'objet sur un jeu ouvert : l'aide s'apporte dans la scène.
+- **Le jeu dans le décor** (`puzzle.focus`, le zoom) : le jeu se joue sur un morceau de l'illustration, en gros plan
+  (la rune sur le vieux mur de la cave). Mode opératoire :
+  1. **Une scène à part pour l'endroit**, en gros plan, à laquelle on arrive depuis la scène du lieu par un choix
+     (« S'approcher du vieux mur ») : la cave montre le mur au loin, la scène du mur le montre de près.
+  2. **Son image**, dans `media.ts` : un gros plan de face, la **zone du jeu au centre exact**, sur environ un tiers de
+     la largeur, **la plus éclairée de l'image**, lumière douce et égale, sans ombre forte, sans détail ni objet devant
+     (on y dessine) ; les bords plus sombres ; format 16:9. Exemple : `img-mur-rune`.
+  3. **Le jeu** de cette scène : `secret: true` (il apparaît quand on utilise l'objet ou le talent qui sert ici,
+     `scene.uses` / `scene.talents` posent le drapeau de `help.if`) et `focus: { x, y, size }` : le centre de la zone
+     en % de l'image (x de la largeur, y de la hauteur) et sa largeur en % de celle de l'image.
+  4. **Le caler sur l'image générée** : ouvrir l'image, mesurer le centre de la zone et sa largeur en %, les reporter
+     dans `focus`, vérifier dans l'Atelier → 🧩 Jeux que la plongée tombe pile sur la zone.
+  5. **En jeu** : l'objet utilisé, la vue plonge dans l'image jusqu'à la zone (1 s), puis le plateau apparaît, fait de
+     ce morceau de l'image ; gagné, l'écran se désagrège et la suite (`success.to`) apparaît dessous.
+  Aujourd'hui seul le module « points » (la rune) se joue dans le décor ; les autres modules peuvent suivre (même
+  `focusStyle`, `components/puzzles/focus.ts`).
 - **L'aide** (`puzzle.help`, une condition et une phrase) rend faisable une énigme presque impossible : un objet utilisé ici
   (`scene.uses` pose un drapeau) ou un talent. Elle montre le modèle en transparence (taquin), dessine la rune sous nos yeux avant qu'elle disparaisse (points), sort l'outil de lecture, nomme les repères (chemin), ralentit les sons (ordre). L'aide ne se propose jamais :
   il faut penser à sortir l'objet du sac.
