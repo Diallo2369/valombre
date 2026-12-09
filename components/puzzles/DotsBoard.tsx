@@ -44,7 +44,7 @@ function handDrawn(a: { x: number; y: number }, b: { x: number; y: number }, see
 	return d;
 }
 
-export function DotsBoard({ puzzle, tries, lastWrong, helped, onSubmit, onGiveUp, media, backdrop, onBag, replay = 0 }: BoardProps<DotsPuzzle>) {
+export function DotsBoard({ puzzle, tries, lastWrong, helped, onSubmit, onGiveUp, media, backdrop, onBag, replay = 0, hasAid = true, onMystery }: BoardProps<DotsPuzzle>) {
 	const [strokes, setStrokes] = useState<Stroke[]>([]);
 	// Le jeu dans le décor : on trace sur l'image de la scène, en gros plan, sans rien autour.
 	const scenic = Boolean(puzzle.focus && backdrop);
@@ -80,20 +80,15 @@ export function DotsBoard({ puzzle, tries, lastWrong, helped, onSubmit, onGiveUp
 	 * autant d'encre que la rune en demande sans qu'elle soit juste, c'est un essai raté (il compte pour les aides),
 	 * et la pierre s'efface peu après pour recommencer.
 	 */
-	const runeLength = segments.reduce((n, [a, b]) => n + Math.hypot(b[0] - a[0], b[1] - a[1]), 0);
 	const change = (next: Stroke[]) => {
 		setStrokes(next);
 		const r = scoreFigure(segments, next, 1, tol);
-		if (r.right === r.total && !r.extra) return onSubmit(next);
-		const ink = next.reduce((n, s) => {
-			let len = 0;
-			for (let i = 2; i + 1 < s.length; i += 2) len += Math.hypot(s[i] - s[i - 2], s[i + 1] - s[i - 1]);
-			return n + len;
-		}, 0);
-		if (ink >= runeLength * 0.9) {
-			onSubmit(next);
-			window.setTimeout(() => setStrokes([]), 900);
-		}
+		// Juste : reconnue dès qu'on lève le doigt. Sinon, c'est « Valider » qui compte l'essai.
+		if (r.right === r.total && !r.extra) onSubmit(next);
+	};
+	const validate = () => {
+		onSubmit(strokes);
+		window.setTimeout(() => setStrokes([]), 900);
 	};
 	const wrong = lastWrong
 		? `Pas encore… ${lastWrong.right} trait${lastWrong.right > 1 ? 's' : ''} juste${lastWrong.right > 1 ? 's' : ''} sur ${lastWrong.total}${lastWrong.extra ? `, et ${lastWrong.extra} en trop` : ''}.`
@@ -151,7 +146,7 @@ export function DotsBoard({ puzzle, tries, lastWrong, helped, onSubmit, onGiveUp
 					/>
 				) : null}
 				<div className="dots-bar">
-					{riddle && !helped && puzzle.mystery ? (
+					{riddle && !hasAid && puzzle.mystery ? (
 						<p className="dots-bar__say dots-bar__say--mystery" aria-live="polite">
 							{puzzle.mystery}
 						</p>
@@ -162,13 +157,17 @@ export function DotsBoard({ puzzle, tries, lastWrong, helped, onSubmit, onGiveUp
 					) : null}
 					<div className="dots-bar__row">
 						{bubble('undo', 'Effacer le dernier trait', () => setStrokes(strokes.slice(0, -1)), !strokes.length)}
-						{onBag ? bubble('bag', 'Utiliser ici', onBag) : null}
+						{bubble('check', 'Valider', validate, !strokes.length)}
+						{onBag && (hasAid || !puzzle.mystery) ? bubble('bag', 'Regarder dans l’inventaire', onBag) : null}
 						{helped && tries >= REPLAY_AFTER ? bubble('replay', 'Revoir la rune', () => setDemo((d) => d + 1), demo > 0) : null}
-						{!helped && puzzle.mystery ? (
+						{!hasAid && puzzle.mystery ? (
 							<button
 								type="button"
 								className={`dots-bar__btn dots-bar__btn--mystery${riddle ? ' is-open' : ''}`}
-								onClick={() => setRiddle((r) => !r)}
+								onClick={() => {
+									if (!riddle) onMystery?.();
+									setRiddle((r) => !r);
+								}}
 								aria-expanded={riddle}
 								aria-label="Un mystère ?"
 								title="Un mystère ?"

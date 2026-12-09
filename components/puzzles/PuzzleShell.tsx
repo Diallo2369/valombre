@@ -25,6 +25,10 @@ export interface BoardProps<P extends PuzzleDef = PuzzleDef> {
 	onBag?: () => void;
 	/** Augmente quand un objet utile est utilisé pendant le jeu : son aide se rejoue. */
 	replay?: number;
+	/** Le sac a l'objet qui aide ce jeu : « Regarder dans l'inventaire » ; sinon, le « ? » du mystère. */
+	hasAid?: boolean;
+	/** Le « ? » touché : son intrigue s'affiche, et sa quête s'ouvre. */
+	onMystery?: () => void;
 }
 
 /**

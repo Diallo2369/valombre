@@ -771,6 +771,26 @@ export function solvePuzzle(campaign: Campaign, game: Game, answer: PuzzleAnswer
 }
 
 /** Mini-jeu : on laisse tomber (jamais bloquant). */
+/** Le « ? » d'un jeu sans son aide : son intrigue, et la quête qu'elle ouvre (une seule fois). */
+export function askMystery(campaign: Campaign, game: Game): StepResult {
+	const pz = getScene(campaign, game.state.sceneId).puzzle;
+	const work: Game = { state: clone(game.state), party: clone(game.party) };
+	const events: GameEvent[] = [];
+	if (pz?.mysteryQuest) applyEffects(campaign, work, [{ quest: pz.mysteryQuest, status: 'active' }], events);
+	return { ...work, events };
+}
+
+/**
+ * Le sac a-t-il un objet qui aide le jeu de cette scène ? (un objet de `scene.uses` qui pose le drapeau de son aide)
+ * Sert à montrer « Regarder dans l'inventaire » plutôt que le « ? » du mystère.
+ */
+export function puzzleAidInBag(game: Game, scene: Scene): boolean {
+	const need = (scene.puzzle?.help?.if ?? []).flatMap((c) => ('flag' in c ? [c.flag] : []));
+	return Object.entries(scene.uses ?? {}).some(
+		([id, act]) => (game.state.bag[id] ?? 0) > 0 && (act.effects ?? []).some((e) => 'setFlag' in e && need.includes(e.setFlag)),
+	);
+}
+
 export function giveUpPuzzle(campaign: Campaign, game: Game): StepResult {
 	const scene = getScene(campaign, game.state.sceneId);
 	const pz = scene.puzzle;

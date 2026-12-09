@@ -50,7 +50,7 @@ export function runeStrokes(letter: string): [number, number, number, number][] 
 export const SIGILS: { id: string; name: string; strokes: [number, number, number, number][] }[] = [
 	{
 		id: 'porte',
-		name: 'la Porte',
+		name: 'Ouvrir le passage secret',
 		strokes: [
 			[50, 12, 22, 38],
 			[50, 12, 78, 38],
@@ -60,7 +60,7 @@ export const SIGILS: { id: string; name: string; strokes: [number, number, numbe
 	},
 	{
 		id: 'gardien',
-		name: 'le Gardien',
+		name: 'Réveiller le gardien de pierre',
 		strokes: [
 			[50, 10, 50, 90],
 			[50, 42, 22, 16],
@@ -69,7 +69,7 @@ export const SIGILS: { id: string; name: string; strokes: [number, number, numbe
 	},
 	{
 		id: 'lumiere',
-		name: 'la Lumière',
+		name: 'Allumer la flamme dans le noir',
 		strokes: [
 			[50, 10, 80, 50],
 			[80, 50, 50, 90],
@@ -80,7 +80,7 @@ export const SIGILS: { id: string; name: string; strokes: [number, number, numbe
 	},
 	{
 		id: 'sommeil',
-		name: 'le Sommeil',
+		name: 'Endormir celui qui veille',
 		strokes: [
 			[20, 22, 80, 22],
 			[80, 22, 20, 78],
@@ -89,7 +89,7 @@ export const SIGILS: { id: string; name: string; strokes: [number, number, numbe
 	},
 	{
 		id: 'loup',
-		name: 'le Loup',
+		name: 'Tenir le loup à distance',
 		strokes: [
 			[30, 10, 30, 90],
 			[30, 22, 72, 46],

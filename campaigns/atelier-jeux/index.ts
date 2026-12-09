@@ -84,6 +84,7 @@ function runeWall(id: string): Scene {
 		// le carré du jeu tient dans sa hauteur.
 		focus: { x: 49, y: 50, size: 32 },
 		rule: 'Dessinez la rune',
+		mysteryQuest: 'q-alphabet',
 		mystery: 'Connaissez-vous l’alphabet des veilleurs ? Si c’est un mystère pour vous, sachez que quelque part dans cette bâtisse, quelqu’un l’a oublié…',
 		hints: ['Derrière ce mur, il y a une salle : quelle rune ouvre un passage ?', 'Deux traits qui se croisent en bas, un toit pointu en haut.'],
 	}, {
@@ -281,7 +282,16 @@ export const ATELIER_JEUX: Campaign = {
 	zones: { atelier: { id: 'atelier', name: 'L’atelier' } },
 	npcs: { narrateur: BRUMES_DE_VALOMBRE.npcs.narrateur },
 	items: ITEMS,
-	quests: {},
+	quests: {
+		'q-alphabet': {
+			id: 'q-alphabet',
+			title: 'L’alphabet oublié',
+			kind: 'secondaire',
+			description: 'Les runes du vieux mur parlent une langue oubliée. Quelqu’un, quelque part dans cette bâtisse, l’a laissée derrière lui.',
+			xp: 0,
+			steps: [{ text: 'Trouver dans l’auberge ce que quelqu’un a oublié', done: [{ item: 'modele-runique' }] }],
+		},
+	},
 	scenes,
 	media: BRUMES_DE_VALOMBRE.media,
 	style: COMMON_STYLE,

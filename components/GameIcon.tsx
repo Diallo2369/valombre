@@ -105,6 +105,7 @@ const PATHS = {
 			<path d="M5 11h9.5a5 5 0 0 1 0 10H11" strokeWidth="2" />
 		</>
 	),
+	check: <path d="M5 12.5l4.5 4.5L19 7.5" strokeWidth="2.2" />,
 	close: <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" strokeWidth="2" />,
 	// Un mystère : le point d'interrogation, tracé à la plume.
 	question: (

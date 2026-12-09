@@ -22,6 +22,8 @@ import {
 	shopItems,
 	puzzleHelped,
 	solvePuzzle,
+	askMystery,
+	puzzleAidInBag,
 	tryItem,
 	tryTalent,
 	visibleChoices,
@@ -41,6 +43,7 @@ import { DEFAULT_PREFS, fxLevel, loadPrefs, savePrefs, type Prefs } from '@/lib/
 import { VoicePlayer, speechSupported, type PlayerState, type VoiceItem } from '@/lib/voice';
 import { voiceHash, voiceIndex, voiceKey } from '@/engine/voices';
 import { BagDrawer, type TryResult } from './puzzles/BagDrawer';
+import { lightBurst } from './fx/burst';
 import { ActionDock, BagPopin, SearchView, ShopView, TalentPopin, TryActions } from './AdventureTools';
 import { ScreenFx } from './fx/fairy';
 import { CharacterSheet } from './CharacterSheet';
@@ -655,7 +658,10 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 		}
 		const board = document.querySelector('[data-drop="puzzle"]')?.getBoundingClientRect();
 		const where = at ?? (board ? { x: board.left + board.width / 2, y: board.top + board.height / 2 } : undefined);
-		if (where && fx === 'full') screenFx.current?.celebrate(where);
+		if (where && fx === 'full') {
+			lightBurst(where);
+			screenFx.current?.celebrate(where);
+		}
 		setPzReplay((n) => n + 1);
 		apply(r);
 		return { ok };
@@ -696,7 +702,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 
 	/* ---------------- Rendu ---------------- */
 	return (
-		<div className={`game${fighting ? ' game--fight' : ' game--cinema'}${puzzleOpen ? ' is-puzzle' : ''}`}>
+		<div className={`game${fighting ? ' game--fight' : ' game--cinema'}${puzzleOpen ? ' is-puzzle' : ''}${puzzleOpen && questPop ? ' is-announcing' : ''}`}>
 			{/* En haut, au centre : où l'on est, et ce qu'on cherche (🎯). Dans le coin : le son et les réglages. */}
 			<header className="game__bar" ref={barRef}>
 				<div className="game__home">
@@ -1055,6 +1061,8 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 										backdrop={stageImage ? media[stageImage] : undefined}
 										onBag={() => setDrawer(true)}
 										replay={pzReplay}
+										hasAid={puzzleAidInBag(game, scene)}
+										onMystery={() => apply(askMystery(campaign, game))}
 									/>
 								</div>
 								{drawer ? (

@@ -385,6 +385,13 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 		z-index: 46;
 	}
 
+	/* Une quête annoncée pendant un jeu (le « ? ») : sa bulle passe par-dessus la scène floutée. */
+	&.is-announcing .game__bar {
+		z-index: 47;
+		background: transparent;
+		backdrop-filter: none;
+	}
+
 	/* Au centre, en bas : le récit (qui prend la place libre), puis les choix. */
 	.game__dialog {
 		position: absolute;
@@ -4568,10 +4575,14 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 			opacity: 0.88;
 		}
 
+		/* Le sens de la rune, en écriture de copiste (une ou deux lignes). */
 		span {
-			font-family: var(--font-title);
-			font-size: clamp(0.55rem, 0.85vw, 0.78rem);
-			font-weight: 700;
+			font-family: var(--font-body);
+			font-style: italic;
+			font-size: clamp(0.55rem, 0.8vw, 0.76rem);
+			font-weight: 600;
+			line-height: 1.15;
+			text-align: center;
 		}
 	}
 
@@ -7524,7 +7535,7 @@ $dice-colors: (
 
 	&__items {
 		display: grid;
-		grid-template-columns: repeat(2, 1fr);
+		grid-template-columns: repeat(3, 1fr);
 		align-content: start;
 		gap: 10px;
 		margin: 0;
@@ -7542,10 +7553,10 @@ $dice-colors: (
 	&__item {
 		position: relative;
 		display: grid;
-		justify-items: center;
-		gap: 6px;
+		place-items: center;
 		width: 100%;
-		padding: 12px 6px 10px;
+		aspect-ratio: 1;
+		padding: 12px 6px;
 		border-radius: 18px;
 		border: 1px solid rgb(205 184 139 / 32%);
 		background-color: rgb(0 0 0 / 18%);
@@ -7585,13 +7596,6 @@ $dice-colors: (
 			height: 34px;
 			margin: auto;
 		}
-	}
-
-	&__name {
-		font-family: var(--font-ui);
-		font-size: 0.82rem;
-		line-height: 1.15;
-		text-align: center;
 	}
 
 	&__count {

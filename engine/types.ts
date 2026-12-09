@@ -149,8 +149,11 @@ interface PuzzleBase {
 	/**
 	 * Sans son aide, le jeu est presque impossible : un « ? » brille alors sous le jeu, et donne cette intrigue, qui dit
 	 * qu'il manque quelque chose et où chercher, sans nommer l'objet (« quelque part dans cette bâtisse… »).
+	 * Le « ? » n'est là que si le sac n'a pas l'objet qui aide ; sinon c'est « Regarder dans l'inventaire ».
 	 */
 	mystery?: string;
+	/** La quête que le « ? » ouvre (sa bulle se replie en orbe jusqu'au journal). */
+	mysteryQuest?: string;
 	/** Indices dévoilés un à un, après chaque essai raté. */
 	hints?: string[];
 	success: Outcome;

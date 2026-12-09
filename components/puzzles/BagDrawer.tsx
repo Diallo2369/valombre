@@ -108,13 +108,14 @@ export function BagDrawer({
 									className={`bag-drawer__item${it.id === selected ? ' is-selected' : ''}${refused?.id === it.id ? ' is-refused' : ''}`}
 									key={refused?.id === it.id ? refused.n : 0}
 									aria-pressed={it.id === selected}
+									aria-label={it.name}
+									title={it.name}
 									onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setSelected(it.id))}
 									{...grab(it.id)}
 								>
 									<span className="bag-drawer__icon">
 										<ItemIcon item={it} media={media} />
 									</span>
-									<span className="bag-drawer__name">{it.name}</span>
 									{count > 1 ? <span className="bag-drawer__count">×{count}</span> : null}
 								</button>
 							</li>
