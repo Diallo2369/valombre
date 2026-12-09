@@ -30,7 +30,8 @@ interface Spark {
 	life: number;
 	max: number;
 	size: number;
-	wisp: boolean;
+	/** Une flammèche qui monte, une étincelle qui retombe, ou une étoile qui scintille sur un trait fini. */
+	kind: 'wisp' | 'spark' | 'star';
 }
 
 const TONES = {
@@ -65,7 +66,27 @@ function useSparks(canvas: React.RefObject<HTMLCanvasElement>, tone: 'gold' | 'f
 		sparks.current = sparks.current.filter((p) => (p.life -= 16) > 0);
 		for (const p of sparks.current) {
 			const k = p.life / p.max;
-			if (p.wisp) {
+			if (p.kind === 'star') {
+				// Une étoile à quatre branches qui s'ouvre puis se referme, posée sur l'encre.
+				const r = p.size * Math.sin(k * Math.PI);
+				ctx.strokeStyle = spark[0];
+				ctx.globalAlpha = Math.sin(k * Math.PI);
+				ctx.lineWidth = 1.2;
+				ctx.beginPath();
+				ctx.moveTo(p.x - r, p.y);
+				ctx.lineTo(p.x + r, p.y);
+				ctx.moveTo(p.x, p.y - r);
+				ctx.lineTo(p.x, p.y + r);
+				ctx.stroke();
+				const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 0.8);
+				g.addColorStop(0, `rgba(255,255,255,0.9)`);
+				g.addColorStop(1, `rgba(${wisp.join(',')},0)`);
+				ctx.fillStyle = g;
+				ctx.beginPath();
+				ctx.arc(p.x, p.y, r * 0.8, 0, Math.PI * 2);
+				ctx.fill();
+				ctx.globalAlpha = 1;
+			} else if (p.kind === 'wisp') {
 				p.vx += (Math.random() - 0.5) * 0.25;
 				p.vy -= 0.03;
 				p.x += p.vx;
@@ -97,17 +118,25 @@ function useSparks(canvas: React.RefObject<HTMLCanvasElement>, tone: 'gold' | 'f
 		}
 		raf.current = sparks.current.length ? requestAnimationFrame(loop) : 0;
 	};
-	return (x: number, y: number, n = 3) => {
+	const twinkle = (x: number, y: number) => {
+		if (calm.current) return;
+		sparks.current.push({ x, y, vx: 0, vy: 0, life: 700, max: 700, size: 6 + Math.random() * 6, kind: 'star' });
+		if (Math.random() < 0.4)
+			sparks.current.push({ x, y, vx: (Math.random() - 0.5) * 0.4, vy: -0.4 - Math.random() * 0.5, life: 900, max: 900, size: 6 + Math.random() * 6, kind: 'wisp' });
+		if (!raf.current) raf.current = requestAnimationFrame(loop);
+	};
+	const burst = (x: number, y: number, n = 5) => {
 		if (calm.current) return;
 		for (let i = 0; i < n; i += 1) {
 			const a = Math.random() * Math.PI * 2;
 			const v = 1.5 + Math.random() * 3.5;
-			sparks.current.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1.5, life: 380 + Math.random() * 300, max: 680, size: 1 + Math.random() * 1.4, wisp: false });
+			sparks.current.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1.5, life: 380 + Math.random() * 300, max: 680, size: 1.2 + Math.random() * 1.8, kind: 'spark' });
 		}
-		if (Math.random() < 0.55)
-			sparks.current.push({ x: x + (Math.random() - 0.5) * 6, y, vx: (Math.random() - 0.5) * 0.6, vy: -0.6 - Math.random() * 0.8, life: 700 + Math.random() * 400, max: 1100, size: 7 + Math.random() * 7, wisp: true });
+		if (Math.random() < 0.75)
+			sparks.current.push({ x: x + (Math.random() - 0.5) * 6, y, vx: (Math.random() - 0.5) * 0.6, vy: -0.6 - Math.random() * 0.8, life: 700 + Math.random() * 400, max: 1100, size: 9 + Math.random() * 9, kind: 'wisp' });
 		if (!raf.current) raf.current = requestAnimationFrame(loop);
 	};
+	return { burst, twinkle };
 }
 
 /**
@@ -120,7 +149,19 @@ export function TraceSurface({ ratio, strokes, onChange, single, under, children
 	const [live, setLive] = useState<Stroke | null>(null);
 	const liveRef = useRef<Stroke | null>(null);
 	const canvas = useRef<HTMLCanvasElement>(null);
-	const spark = useSparks(canvas, tone);
+	const { burst: spark, twinkle } = useSparks(canvas, tone);
+	// Les traits finis restent vivants : des étoiles s'y allument et des flammèches s'en échappent, au hasard.
+	useEffect(() => {
+		if (!strokes.length) return;
+		const id = window.setInterval(() => {
+			const el = box.current;
+			if (!el) return;
+			const s = strokes[Math.floor(Math.random() * strokes.length)];
+			const i = Math.floor(Math.random() * (s.length / 2)) * 2;
+			twinkle((s[i] / 100) * el.clientWidth, (s[i + 1] / 100) * el.clientHeight);
+		}, 140);
+		return () => window.clearInterval(id);
+	}, [strokes, twinkle]);
 	const pixel = (e: React.PointerEvent) => {
 		const r = box.current!.getBoundingClientRect();
 		return [e.clientX - r.left, e.clientY - r.top] as const;
@@ -135,7 +176,7 @@ export function TraceSurface({ ratio, strokes, onChange, single, under, children
 		e.currentTarget.setPointerCapture(e.pointerId);
 		liveRef.current = at(e);
 		setLive(liveRef.current);
-		spark(...pixel(e), 8);
+		spark(...pixel(e), 12);
 	};
 	const move = (e: React.PointerEvent) => {
 		const cur = liveRef.current;
@@ -175,7 +216,10 @@ export function TraceSurface({ ratio, strokes, onChange, single, under, children
 						<feDisplacementMap in="SourceGraphic" scale="0.9" />
 					</filter>
 					<filter id={`${ink}-glow`} x="-20%" y="-20%" width="140%" height="140%">
-						<feGaussianBlur stdDeviation="0.9" />
+						<feGaussianBlur stdDeviation="1.1" />
+					</filter>
+					<filter id={`${ink}-aura`} x="-30%" y="-30%" width="160%" height="160%">
+						<feGaussianBlur stdDeviation="3.2" />
 					</filter>
 				</defs>
 				{under}
@@ -183,8 +227,10 @@ export function TraceSurface({ ratio, strokes, onChange, single, under, children
 					const d = inkPath(strokePoints(s), ratio);
 					return (
 						<g key={i} className={`trace__ink${live && i === shown.length - 1 ? ' is-live' : ''}`}>
+							<path d={d} className="trace__aura" filter={`url(#${ink}-aura)`} />
 							<path d={d} className="trace__glow" filter={`url(#${ink}-glow)`} />
 							<path d={d} className="trace__line" filter={`url(#${ink}-rough)`} />
+							<path d={d} className="trace__flow" />
 							<path d={d} className="trace__core" filter={`url(#${ink}-rough)`} />
 						</g>
 					);

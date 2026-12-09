@@ -4888,23 +4888,41 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 		stroke-linejoin: round;
 	}
 
+	/* De l'extérieur vers le cœur : une aura large et floue, un halo, le trait, l'énergie qui court, un cœur blanc. */
+	&__aura {
+		stroke: rgb(255 170 70 / 35%);
+		stroke-width: 13;
+		mix-blend-mode: screen;
+		animation: ink-breathe 2.6s ease-in-out infinite;
+	}
+
 	&__glow {
-		stroke: rgb(255 196 110 / 55%);
-		stroke-width: 3.2;
+		stroke: rgb(255 196 110 / 70%);
+		stroke-width: 6.5;
+		mix-blend-mode: screen;
 	}
 
 	&__line {
-		stroke: #f2b45a;
-		stroke-width: 1.3;
+		stroke: #f6bb5e;
+		stroke-width: 2.8;
+	}
+
+	/* L'énergie qui file le long du trait : des éclats clairs qui avancent. */
+	&__flow {
+		stroke: #fffbe9;
+		stroke-width: 1.6;
+		stroke-dasharray: 1.5 7;
+		mix-blend-mode: screen;
+		animation: ink-flow 1.1s linear infinite;
 	}
 
 	&__core {
-		stroke: #fff4d6;
-		stroke-width: 0.45;
+		stroke: #fff8e6;
+		stroke-width: 1;
 	}
 
 	&__ink.is-live &__glow {
-		stroke: rgb(255 226 150 / 75%);
+		stroke: rgb(255 226 150 / 90%);
 	}
 
 	&__sparks {
@@ -4916,24 +4934,34 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 	}
 
 	/* Le givre : une encre bleu glacé, qui brille et palpite doucement une fois gravée. */
+	/* Le givre : une encre bleu glacé, qui brille et palpite doucement une fois gravée. */
+	&--frost &__aura {
+		stroke: rgb(90 180 255 / 38%);
+		stroke-width: 15;
+	}
+
 	&--frost &__glow {
-		stroke: rgb(120 205 255 / 60%);
-		stroke-width: 3.6;
+		stroke: rgb(130 215 255 / 75%);
+		stroke-width: 7;
 		animation: frost-pulse 2.4s ease-in-out infinite;
 	}
 
 	&--frost &__line {
-		stroke: #7fd3ff;
-		stroke-width: 1.5;
+		stroke: #86d8ff;
+		stroke-width: 3;
+	}
+
+	&--frost &__flow {
+		stroke: #ffffff;
 	}
 
 	&--frost &__core {
-		stroke: #f2fbff;
-		stroke-width: 0.55;
+		stroke: #f4fcff;
+		stroke-width: 1.1;
 	}
 
 	&--frost &__ink.is-live &__glow {
-		stroke: rgb(190 235 255 / 85%);
+		stroke: rgb(200 240 255 / 95%);
 		animation: none;
 	}
 }
@@ -4941,6 +4969,19 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 @keyframes rune-draw {
 	to {
 		stroke-dashoffset: 0;
+	}
+}
+
+@keyframes ink-flow {
+	to {
+		stroke-dashoffset: -8.5;
+	}
+}
+
+@keyframes ink-breathe {
+	50% {
+		opacity: 0.6;
+		stroke-width: 16;
 	}
 }
 
@@ -5034,14 +5075,14 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 		}
 
 		&-glow {
-			stroke: rgb(120 205 255 / 55%);
-			stroke-width: 4;
-			filter: blur(1.2px);
+			stroke: rgb(120 205 255 / 60%);
+			stroke-width: 9;
+			filter: blur(2px);
 		}
 
 		&-line {
 			stroke: #e6f7ff;
-			stroke-width: 1.1;
+			stroke-width: 2.6;
 		}
 
 		opacity: 0;
@@ -5068,6 +5109,8 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 	.tray__item,
 	.puzzle-stage .puzzle.is-enchanted,
 	.trace__glow,
+	.trace__aura,
+	.trace__flow,
 	.dots__model line {
 		animation: none;
 		transition: none;
