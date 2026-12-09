@@ -62,7 +62,7 @@ import { Popin } from './Popin';
 import { castSpell } from './fx/magic';
 import { zoomGeometry } from './puzzles/focus';
 import { PuzzleView } from './puzzles/PuzzleView';
-import { TrophyPopup } from './TrophyPopup';
+import { ItemFound } from './ItemFound';
 import { RollDialog, type RollRequest } from './RollDialog';
 
 interface Props {
@@ -123,7 +123,10 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 	// Les quêtes qui commencent ou finissent : annoncées une à une, sous le titre, puis elles s'effacent.
 	const [questPops, setQuestPops] = useState<Toast[]>([]);
 	/** Les objets-trophées gagnés, affichés en grand l'un après l'autre. */
-	const [trophies, setTrophies] = useState<string[]>([]);
+	/** Les objets trouvés, un à la fois : ils surgissent puis filent en orbe jusqu'au sac. */
+	const [trophies, setTrophies] = useState<{ id: string; qty: number; n: number }[]>([]);
+	const foundSeq = useRef(0);
+	const bagBtn = useRef<HTMLButtonElement>(null);
 	const [pending, setPending] = useState<PendingRoll | null>(null);
 	const [panel, setPanel] = useState<Panel>(null);
 	/** Le tutoriel du combat est encore à faire : il se lance au prochain combat. */
@@ -475,7 +478,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 		for (const e of events)
 			if (e.kind === 'toast') (e.quest ? quests : fresh).push({ id: ++toastSeq, text: e.text, tone: e.tone, quest: e.quest });
 		if (quests.length) setQuestPops((q) => [...q, ...quests]);
-		const won = events.flatMap((e) => (e.kind === 'trophy' ? [e.itemId] : []));
+		const won = events.flatMap((e) => (e.kind === 'item-found' ? [{ id: e.itemId, qty: e.qty, n: ++foundSeq.current }] : []));
 		if (won.length) setTrophies((t) => [...t, ...won]);
 		if (!fresh.length) return;
 		setToasts((t) => [...t, ...fresh].slice(-5));
@@ -760,7 +763,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 				{fighting ? null : (
 					// En haut à gauche, toujours là : regarder le sac et les talents. Pour s'en servir, c'est sous les choix.
 					<div className="game__quick">
-						<button type="button" className="game__icon-btn" onClick={() => setPanel('sac-voir')} aria-label="Voir le sac" title="Voir le sac">
+						<button ref={bagBtn} type="button" className="game__icon-btn" onClick={() => setPanel('sac-voir')} aria-label="Voir le sac" title="Voir le sac">
 							<GameIcon name="bag" />
 						</button>
 						<button type="button" className="game__icon-btn" onClick={() => setPanel('talents-voir')} aria-label="Voir les talents" title="Voir les talents">
@@ -1109,8 +1112,20 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 					: null}
 			</div>
 
-			{trophies[0] && campaign.items[trophies[0]] ? (
-				<TrophyPopup key={trophies[0]} item={campaign.items[trophies[0]]} media={media} onClose={() => setTrophies((t) => t.slice(1))} />
+			{trophies[0] && campaign.items[trophies[0].id] ? (
+				<ItemFound
+					key={trophies[0].n}
+					item={campaign.items[trophies[0].id]}
+					qty={trophies[0].qty}
+					media={media}
+					onShrunk={(from) => {
+						setTrophies((t) => t.slice(1));
+						// Le point de lumière part en orbe jusqu'au sac (en haut à gauche), et s'y pose.
+						const to = bagBtn.current?.getBoundingClientRect();
+						if (fx === 'full' && screenFx.current && to?.width)
+							screenFx.current.fairy(from, { x: to.left + to.width / 2, y: to.top + to.height / 2 }, () => playSfx('sfx-soin'));
+					}}
+				/>
 			) : null}
 
 			<div className="toasts" aria-live="polite">

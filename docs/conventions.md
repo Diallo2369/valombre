@@ -153,8 +153,9 @@ déclaré dans `PLACES` (`bible.ts`). Quand on change de lieu, le Conteur encha�
 - **L'aide** (`puzzle.help`, une condition et une phrase) rend faisable une énigme presque impossible : un objet utilisé ici
   (`scene.uses` pose un drapeau) ou un talent. Elle montre le modèle en transparence (taquin), dessine la rune sous nos yeux avant qu'elle disparaisse (points), sort l'outil de lecture, nomme les repères (chemin), ralentit les sons (ordre). L'aide ne se propose jamais :
   il faut penser à sortir l'objet du sac.
-- Un objet qui compte vraiment (`trophy: true`, avec un `icon`) **surgit en grand** à l’écran, comme un trophée gagné ;
-  les objets ordinaires (braises, potions) restent en bulle discrète.
+- **Tout objet trouvé surgit** au milieu de l’écran et flotte un instant dans un halo doré, puis se condense en point
+  de lumière et file en orbe jusqu’au sac (en haut à gauche). Un objet qui compte vraiment (`trophy: true`) est plus
+  grand et montre aussi sa description, le temps de la lire.
 
 ### Objets, talents, fouilles, argent : les idées des joueurs comptent
 

@@ -821,7 +821,8 @@ export type GameEvent =
 	/** `quest` : une quête qui commence ou se termine (annoncée en grand, avec « Voir le journal »). */
 	| { kind: 'toast'; text: string; tone: 'good' | 'bad' | 'info'; quest?: string }
 	/** Un objet-trophée gagné : il apparaît en grand à l'écran. */
-	| { kind: 'trophy'; itemId: string }
+	/** Un objet trouvé (rangé dans le sac) : il surgit à l'écran puis file jusqu'au sac. */
+	| { kind: 'item-found'; itemId: string; qty: number }
 	/** Un essai raté de mini-jeu : combien de pièces sont à la bonne place. */
 	/** Un essai raté : `right` sur `total` justes (pièces bien placées, pas du bon chemin, traits) ; `extra` : traits en trop. */
 	| { kind: 'puzzle-wrong'; right: number; total: number; extra?: number }
