@@ -23,6 +23,10 @@ uniform float t;
 uniform vec2 c;
 uniform vec4 box;
 uniform float dpr;
+uniform sampler2D img;
+uniform float hasImg;
+uniform float imgAR;
+uniform float instant;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
@@ -58,19 +62,25 @@ void main() {
 	vec3 ember = vec3(1.0, 0.38, 0.12);
 
 	/* Le voile monte en 12 % du temps, puis le front avance. */
-	float cover = smoothstep(0.0, 0.12, t);
-	float prog = mix(-0.25, 1.05, smoothstep(0.12, 0.92, t));
+	float cover = instant > 0.5 ? 1.0 : smoothstep(0.0, 0.12, t);
+	float prog = instant > 0.5 ? mix(-0.12, 1.05, smoothstep(0.0, 0.88, t)) : mix(-0.25, 1.05, smoothstep(0.12, 0.92, t));
 	float f = front(px);
 	float k = f - prog;
 
 	/* Le voile : une brume de nuit, marbrée, un peu plus claire là où elle va céder. */
 	float mist = fbm(px / (140.0 * dpr) + vec2(t * 0.4, -t * 0.2));
 	vec3 veil = mix(vec3(0.03, 0.045, 0.08), vec3(0.10, 0.12, 0.19), mist);
+	/* Ou la scène elle-même (son image, cadrée comme à l'écran) : c'est elle qui part en cendres. */
+	if (hasImg > 0.5) {
+		float sa = res.x / res.y;
+		vec2 iu = sa > imgAR ? vec2(uv.x, (uv.y - 0.5) * imgAR / sa + 0.5) : vec2((uv.x - 0.5) * sa / imgAR + 0.5, uv.y);
+		veil = texture2D(img, iu).rgb * 0.92;
+	}
 	veil += gold * 0.12 * smoothstep(0.25, 0.0, k);
 	float va = step(0.0, k) * inBox(px) * cover;
 
 	/* Le bord qui brûle : une braise, de l'orange au blanc tout contre le front. */
-	float rim = exp(-abs(k) / 0.012) * inBox(px) * step(0.0, t - 0.12);
+	float rim = exp(-abs(k) / 0.012) * inBox(px) * step(0.0, t - (instant > 0.5 ? 0.0 : 0.12));
 	float hot = exp(-max(k, 0.0) / 0.004);
 	vec3 burn = mix(ember, mix(gold, white, hot), smoothstep(0.0, 1.0, rim)) * rim * 2.2;
 	burn *= 1.0 - smoothstep(0.92, 1.0, t);
@@ -117,7 +127,24 @@ void main() {
  * Lance le sort : `at` le point d'impact, `box` le plateau (en pixels d'écran). `onCovered` est appelé quand le
  * voile cache le plateau : c'est là qu'on fait changer l'énigme, pour que la désagrégation la révèle.
  */
-export function castSpell(at: { x: number; y: number }, box: { x: number; y: number; w: number; h: number }, onCovered: () => void, ms = 1700) {
+export function castSpell(
+	at: { x: number; y: number },
+	box: { x: number; y: number; w: number; h: number },
+	onCovered: () => void,
+	/** `image` : l'image de la scène, qui se désagrège elle-même (déjà là : pas de voile qui monte). */
+	opts: { ms?: number; image?: string } = {},
+) {
+	if (opts.image) {
+		const pic = new Image();
+		pic.onload = () => run(at, box, onCovered, opts.ms ?? 1900, pic);
+		pic.onerror = () => run(at, box, onCovered, opts.ms ?? 1900);
+		pic.src = opts.image;
+		return;
+	}
+	run(at, box, onCovered, opts.ms ?? 1700);
+}
+
+function run(at: { x: number; y: number }, box: { x: number; y: number; w: number; h: number }, onCovered: () => void, ms: number, pic?: HTMLImageElement) {
 	let covered = false;
 	const cover = () => {
 		if (covered) return;
@@ -162,6 +189,16 @@ export function castSpell(at: { x: number; y: number }, box: { x: number; y: num
 	gl.uniform2f(gl.getUniformLocation(prog, 'c'), at.x * dpr, at.y * dpr);
 	gl.uniform4f(gl.getUniformLocation(prog, 'box'), box.x * dpr, box.y * dpr, box.w * dpr, box.h * dpr);
 	gl.uniform1f(gl.getUniformLocation(prog, 'dpr'), dpr);
+	gl.uniform1f(gl.getUniformLocation(prog, 'hasImg'), pic ? 1 : 0);
+	gl.uniform1f(gl.getUniformLocation(prog, 'instant'), pic ? 1 : 0);
+	if (pic) {
+		gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+		gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, pic);
+		gl.uniform1f(gl.getUniformLocation(prog, 'imgAR'), pic.naturalWidth / pic.naturalHeight);
+	}
 	const ut = gl.getUniformLocation(prog, 't');
 	gl.clearColor(0, 0, 0, 0);
 	const start = performance.now();
@@ -170,7 +207,7 @@ export function castSpell(at: { x: number; y: number }, box: { x: number; y: num
 		gl.clear(gl.COLOR_BUFFER_BIT);
 		gl.uniform1f(ut, t);
 		gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-		if (t >= 0.13) cover();
+		if (pic || t >= 0.13) cover();
 		if (t < 1) requestAnimationFrame(frame);
 		else {
 			cover();

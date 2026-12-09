@@ -118,6 +118,10 @@ déclaré dans `PLACES` (`bible.ts`). Quand on change de lieu, le Conteur encha�
   (`lib/trace.ts`, `TraceSurface`) se fait au doigt, au stylet, à la souris ou au pavé, avec une marge d'erreur
   (`tolerance`) : un trait tremblé passe, un raccourci ou un trait parti ailleurs non. Tous s'essaient dans
   l'Atelier → 🧩 Jeux (`campaigns/atelier-jeux`), sans aide puis avec.
+- **Le jeu caché** (`puzzle.secret`) : la scène se joue normalement (on parle, on choisit, on peut repartir) ; c'est
+  l'objet ou le talent qui sert ici (la carte montrée à Brac, le modèle runique contre le mur) qui fait **se désagréger la
+  scène** en braises et en cendres et apparaître le jeu, pendant que le récit continue. Sans `secret`, le jeu s'ouvre à la
+  fin du récit. Dans les deux cas il s'ouvre dans un orbe cerclé de fumée, la scène floutée derrière : pas de saut d'écran.
 - **L'aide** (`puzzle.help`, une condition et une phrase) rend faisable une énigme presque impossible : un objet utilisé ici
   (`scene.uses` pose un drapeau) ou un talent. Elle montre le modèle en transparence (taquin), dessine la rune sous nos yeux avant qu'elle disparaisse (points), sort l'outil de lecture, nomme les repères (chemin), ralentit les sons (ordre). L'aide ne se propose jamais :
   il faut penser à sortir l'objet du sac.

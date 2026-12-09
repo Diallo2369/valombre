@@ -1,4 +1,4 @@
-import type { Act, Campaign, Item, PuzzleDef, Scene } from '@/engine/types';
+import type { Act, Campaign, ClassId, Item, PuzzleDef, Scene } from '@/engine/types';
 import { COMMON_STYLE } from '../commun/media';
 import { BRUMES_DE_VALOMBRE } from '../brumes-de-valombre';
 
@@ -23,19 +23,26 @@ const ITEMS: Record<string, Item> = {
 type Draft = PuzzleDef extends infer P ? (P extends PuzzleDef ? Omit<P, 'success' | 'giveUp' | 'help'> & { helpText: string } : never) : never;
 
 /** Une scène de test : le module, l'objet qui l'aide, retour à l'atelier dans tous les cas. */
-function test(id: string, title: string, image: string, item: keyof typeof ITEMS, flag: string, puzzle: Draft): Scene {
+/**
+ * Une scène d'essai. `talk` en fait un jeu caché (`secret`) : la scène se joue comme une conversation, et c'est
+ * l'objet utilisé ici qui désagrège l'écran et fait apparaître le jeu, pendant que le personnage parle.
+ */
+function test(id: string, title: string, image: string, item: keyof typeof ITEMS, flag: string, puzzle: Draft, talk?: { lines: Scene['lines']; use: string; talent?: Partial<Record<ClassId, string>> }): Scene {
 	const { helpText, ...rest } = puzzle;
-	const aid: Act = { text: `Vous sortez ${ITEMS[item].name.toLowerCase()} du sac.`, effects: [{ setFlag: flag }] };
+	const aid: Act = { text: talk?.use ?? `Vous sortez ${ITEMS[item].name.toLowerCase()} du sac.`, effects: [{ setFlag: flag }] };
 	return {
 		id,
 		title,
 		chapter: 1,
 		zone: 'atelier',
 		media: { image },
-		lines: [{ who: 'narrateur', text: `Module : ${title}. Essayez sans aide, puis glissez ${ITEMS[item].name.toLowerCase()} du sac sur l’énigme.` }],
+		lines: talk?.lines ?? [{ who: 'narrateur', text: `Module : ${title}. Essayez sans aide, puis glissez ${ITEMS[item].name.toLowerCase()} du sac sur l’énigme.` }],
 		uses: { [item]: aid },
+		...(talk?.talent ? { talents: Object.fromEntries(Object.entries(talk.talent).map(([k, text]) => [k, { text, effects: [{ setFlag: flag }] }])) } : {}),
+		...(talk ? { choices: [{ label: 'Revenir à l’atelier', to: 'atelier' }] } : {}),
 		puzzle: {
 			...rest,
+			...(talk ? { secret: true } : {}),
 			help: { if: [{ flag }], text: helpText },
 			success: { to: 'atelier', text: 'Réussi !' },
 			giveUp: { label: 'Revenir à l’atelier', outcome: { to: 'atelier' } },
@@ -63,8 +70,8 @@ const SCENES: Scene[] = [
 			{ label: 'Lecture : l’encre de lune (verre de lune)', to: 'decode-lune' },
 			{ label: 'Lecture : le miroir', to: 'decode-miroir' },
 			{ label: 'Lecture : les runes (alphabet)', to: 'decode-runes' },
-			{ label: 'Chemin : la route de Brac (carte)', to: 'chemin' },
-			{ label: 'Relier les points : la rune du mur (modèle)', to: 'points' },
+			{ label: 'Chemin : la route de Brac (jeu caché : montrer la carte)', to: 'chemin' },
+			{ label: 'La rune du mur (jeu caché : modèle runique ou talent du Mage)', to: 'points' },
 		],
 	},
 	test('sons', 'La berceuse des cailloux', 'img-cave', 'oreille', 'aide-sons', {
@@ -172,6 +179,12 @@ const SCENES: Scene[] = [
 			{ x: 92, y: 46, icon: 'rock', label: 'Les rochers jumeaux' },
 		],
 		hints: ['Commencez par le chêne, juste à côté du départ.', 'Le ruisseau traverse la carte au milieu : longez-le.'],
+	}, {
+		lines: [
+			{ who: 'narrateur', text: 'Module : un jeu caché. Brac attend, les bras croisés. Utilisez la carte des veilleurs (Utiliser un objet du sac) : la scène se désagrège et la carte apparaît.' },
+			{ who: 'narrateur', text: 'Brac : « Le passage ? Je le connais comme ma poche… mais dans cette brume, sans repères, autant chercher une aiguille. »' },
+		],
+		use: 'Vous dépliez la carte des veilleurs devant Brac. Ses yeux s’allument : « Ça alors… Là ! Depuis le chêne foudroyé, le soleil dans le dos, on descend jusqu’au ruisseau qui coule à l’envers. On le longe sans jamais marcher sur la mousse, et on monte aux deux rochers jumeaux. »',
 	}),
 	test('points', 'Relier les points : la rune du mur', 'img-cave', 'modele-runique', 'aide-points', {
 		kind: 'points',
@@ -188,7 +201,16 @@ const SCENES: Scene[] = [
 		],
 		solution: ['a-b', 'a-c', 'b-f', 'c-e'],
 		hints: ['Elle ressemble à une lanterne posée sur deux jambes croisées.'],
+	}, {
+		lines: [
+			{ who: 'narrateur', text: 'La cave sent la terre et le vin aigre. Au fond, derrière les tonneaux, un mur plus vieux que l’auberge.' },
+			{ who: 'narrateur', text: 'Dans la pierre, un creux en forme de rune, comme si on avait arraché une clé. Pff renifle le creux en éternuant : « Pff ! Ça sent pareil… là-haut ! »' },
+			{ who: 'narrateur', text: 'Le creux est profond, aux bords usés. Impossible d’en deviner la forme exacte à l’œil nu.' },
+		],
+		use: 'Vous tenez le modèle runique contre le mur. Le papier se met à briller d’un bleu de givre, et la rune se dessine d’elle-même sur la pierre…',
+		talent: { mage: 'Vous posez la main sur la pierre froide et murmurez. Une lueur bleue court dans le creux, et la rune se dessine d’elle-même…' },
 	}),
+
 ];
 
 const scenes: Record<string, Scene> = Object.fromEntries(SCENES.map((s) => [s.id, s]));

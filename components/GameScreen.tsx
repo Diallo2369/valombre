@@ -381,7 +381,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 	/** Le mini-jeu de cette scène est ouvert : il ne se referme plus quand un objet ou un talent relance le récit. */
 	const [puzzleUp, setPuzzleUp] = useState<string>();
 	useEffect(() => {
-		if (scene.puzzle && allRevealed) setPuzzleUp(scene.id);
+		if (scene.puzzle && !scene.puzzle.secret && allRevealed) setPuzzleUp(scene.id);
 	}, [scene.puzzle, scene.id, allRevealed]);
 
 	// Le récit défile au-dessus des choix : on suit la réplique lue (ou la dernière arrivée) ; les anciennes remontent et s'effacent.
@@ -652,6 +652,22 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 		}
 		return { ok, text: said?.text.replace(/^🎒\s*/, '') };
 	};
+
+	/*
+	 * Un jeu caché (`puzzle.secret`) : quand son aide arrive (l'objet utilisé dans la scène), la scène se désagrège
+	 * en cendres et le jeu apparaît dessous, pendant que le récit continue (en effets complets ; sinon il apparaît).
+	 */
+	const [secretUp, setSecretUp] = useState<string>();
+	const secretReady = Boolean(started && scene.puzzle?.secret && puzzleHelped(game, scene.puzzle));
+	const casting = useRef<string>();
+	useEffect(() => {
+		if (!secretReady || secretUp === scene.id || casting.current === scene.id) return;
+		const image = stageImage ? media[stageImage] : undefined;
+		if (!screenFx.current || !image) return setSecretUp(scene.id);
+		casting.current = scene.id;
+		const [w, h] = [window.innerWidth, window.innerHeight];
+		castSpell({ x: w / 2, y: h / 2 }, { x: -60, y: -60, w: w + 120, h: h + 120 }, () => setSecretUp(scene.id), { image });
+	}, [secretReady, secretUp, scene.id, stageImage, media]);
 
 	/* ---------------- Rendu ---------------- */
 	return (
@@ -976,7 +992,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 				{/* Le mini-jeu, dans un orbe de vision cerclé de fumée, par-dessus la scène qui se floute peu à peu : pas de
 				    changement d'écran, on reste dans le lieu. Une fois ouvert, il reste là jusqu'à la scène
 				    suivante : un objet ou un talent utilisé ici montre son aide tout de suite, sans repasser par le récit. */}
-				{scene.puzzle && started && (allRevealed || puzzleUp === scene.id)
+				{scene.puzzle && started && (scene.puzzle.secret ? secretUp === scene.id : allRevealed || puzzleUp === scene.id)
 					? createPortal(
 							<div className="puzzle-stage">
 								<div className="puzzle-stage__inner">
