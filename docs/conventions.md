@@ -141,7 +141,8 @@ déclaré dans `PLACES` (`bible.ts`). Quand on change de lieu, le Conteur encha�
      ce morceau de l'image ; gagné, l'écran se désagrège et la suite (`success.to`) apparaît dessous.
   Aujourd'hui seul le module « points » (la rune) se joue dans le décor ; les autres modules peuvent suivre (même
   `zoomGeometry`, `components/puzzles/focus.ts`).
-  6. **Le sac, pendant le jeu** : la bulle « Utiliser ici » sort le sac en volet sur la gauche, par-dessus les héros.
+  6. **Le sac, pendant le jeu** (le même volet partout, dans les scènes aussi) : la bulle sort le sac en volet sur la
+     gauche, par-dessus les héros.
      On touche un objet : il s'affiche en grand à côté, avec sa bulle « Utiliser ici » ; ou on le fait glisser sur le
      jeu. S'il sert, petite victoire (gerbe dorée) et le volet se referme ; sinon il tremble et sa phrase s'affiche.
   7. **Le mystère** (`mystery`, `mysteryQuest`) : quand le sac n'a pas l'objet qui aide, un « ? » brille sous le jeu

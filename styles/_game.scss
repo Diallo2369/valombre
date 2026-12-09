@@ -2781,152 +2781,6 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 	}
 }
 
-/* ---- Le sac : une popin, un vrai sac de cuir dessiné, les objets posés dedans ---- */
-.bagpop {
-	overflow-y: auto;
-
-	&__purse {
-		padding: 4px 12px;
-		border-radius: 999px;
-		background: rgb(224 138 60 / 18%);
-		color: var(--ember-300);
-		font-family: var(--font-ui);
-		font-weight: 700;
-	}
-
-	/* Le contenu défile si la popin est trop haute pour l'écran. */
-	&__bag,
-	&__detail {
-		flex: none;
-	}
-
-	/* Le dessin donne la forme ; les objets se posent dans son creux (calé sur le viewBox 400 × 360). */
-	&__bag {
-		position: relative;
-		width: 100%;
-		aspect-ratio: 400 / 360;
-	}
-
-	&__art {
-		position: absolute;
-		inset: 0;
-		width: 100%;
-		height: 100%;
-		filter: drop-shadow(0 12px 24px rgb(0 0 0 / 55%));
-	}
-
-	&__items,
-	&__empty {
-		position: absolute;
-		left: 15%;
-		right: 15%;
-		top: 31%;
-		bottom: 13%;
-	}
-
-	&__items {
-		list-style: none;
-		margin: 0;
-		padding: 4px;
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
-		align-content: start;
-		gap: 8px;
-		overflow-y: auto;
-		scrollbar-width: thin;
-	}
-
-	&__item {
-		position: relative;
-		display: grid;
-		justify-items: center;
-		gap: 4px;
-		width: 100%;
-		padding: 10px 6px 8px;
-		border-radius: var(--radius-m);
-		border: 1px solid rgb(225 189 127 / 30%);
-		background-color: rgb(255 240 210 / 6%);
-		@include relief;
-		color: var(--parchment-100);
-		cursor: pointer;
-
-		&:hover {
-			border-color: var(--ember-400);
-		}
-
-		&.is-selected {
-			border-color: var(--ember-300);
-			background-color: rgb(246 194 127 / 16%);
-			box-shadow: $relief, $relief-glow;
-		}
-	}
-
-	&__icon {
-		font-size: 2rem;
-		line-height: 1;
-		filter: drop-shadow(0 3px 4px rgb(0 0 0 / 60%));
-	}
-
-	&__name {
-		font-family: var(--font-ui);
-		font-size: 0.85rem;
-		font-weight: 700;
-		line-height: 1.15;
-		text-align: center;
-	}
-
-	&__count {
-		position: absolute;
-		top: 4px;
-		right: 6px;
-		font-family: var(--font-ui);
-		font-size: 0.8rem;
-		font-weight: 800;
-		color: var(--ember-300);
-	}
-
-	&__empty {
-		display: grid;
-		place-items: center;
-		margin: 0;
-		color: var(--parchment-300);
-		font-style: italic;
-	}
-
-	&__detail {
-		display: grid;
-		gap: 8px;
-		padding: 14px 16px;
-		border-radius: var(--radius-m);
-		border: 1px solid rgb(205 184 139 / 25%);
-		background: rgb(255 255 255 / 4%);
-	}
-
-	&__detail-name {
-		margin: 0;
-		font-family: var(--font-title);
-		color: var(--parchment-100);
-	}
-
-	&__detail-text {
-		margin: 0;
-		color: var(--mist-200);
-	}
-
-	&__actions {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 8px;
-	}
-
-	&__for {
-		font-family: var(--font-ui);
-		font-weight: 700;
-		color: var(--parchment-200);
-	}
-}
-
 .settings {
 	h3 {
 		font-size: 1.05rem;
@@ -7539,6 +7393,60 @@ $dice-colors: (
 
 	&__close {
 		@include round-btn(36px, 16px);
+	}
+
+	&__purse {
+		padding: 3px 10px;
+		border-radius: 999px;
+		border: 1px solid rgb(205 184 139 / 35%);
+		color: var(--ember-300);
+		font-family: var(--font-ui);
+		font-size: 0.85rem;
+		white-space: nowrap;
+	}
+
+	&__acts {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 10px;
+	}
+
+	&__use--soft {
+		border-color: rgb(205 184 139 / 50%);
+		color: var(--parchment-100);
+		font-family: var(--font-ui);
+		box-shadow: $relief;
+	}
+
+	/* Pour qui ? : un bouton par héros (ses PV). */
+	&__for {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		align-items: center;
+		gap: 8px;
+		color: var(--parchment-100);
+		font-family: var(--font-ui);
+	}
+
+	&__hero {
+		padding: 7px 14px;
+		border-radius: 999px;
+		border: 1px solid rgb(205 184 139 / 45%);
+		background-color: rgb(0 0 0 / 25%);
+		color: var(--parchment-100);
+		font-family: var(--font-ui);
+		cursor: pointer;
+		@include relief;
+
+		small {
+			color: var(--ember-300);
+		}
+
+		&--off {
+			opacity: 0.75;
+		}
 	}
 
 	&__tip {

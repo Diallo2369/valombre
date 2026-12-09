@@ -44,7 +44,7 @@ import { VoicePlayer, speechSupported, type PlayerState, type VoiceItem } from '
 import { voiceHash, voiceIndex, voiceKey } from '@/engine/voices';
 import { BagDrawer, type TryResult } from './puzzles/BagDrawer';
 import { lightBurst } from './fx/burst';
-import { ActionDock, BagPopin, SearchView, ShopView, TalentPopin, TryActions } from './AdventureTools';
+import { ActionDock, SearchView, ShopView, TalentPopin, TryActions } from './AdventureTools';
 import { ScreenFx } from './fx/fairy';
 import { CharacterSheet } from './CharacterSheet';
 import { Drawer, SettingsContent } from './Drawers';
@@ -643,11 +643,11 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 	/** Un objet utile, utilisé pendant le jeu : son aide se rejoue. */
 	const [pzReplay, setPzReplay] = useState(0);
 	/*
-	 * Le sac en volet, pendant un jeu : l'objet touché (« Utiliser ici ») ou lâché sur le jeu. S'il sert, une petite
-	 * victoire là où il est tombé (ou au centre du jeu) et son aide se rejoue ; sinon sa phrase reste sous l'objet.
+	 * Le sac (le même volet partout) : l'objet touché (« Utiliser ici ») ou lâché sur le jeu. S'il sert, une petite
+	 * victoire là où il est tombé (ou au centre du jeu, ou de l'écran) et, dans un jeu, son aide se rejoue ; sinon sa
+	 * phrase reste sous l'objet.
 	 */
-	const [drawer, setDrawer] = useState(false);
-	const tryInPuzzle = (itemId: string, at?: { x: number; y: number }): TryResult => {
+	const tryHere = (itemId: string, at?: { x: number; y: number }): TryResult => {
 		const r = tryItem(campaign, game, itemId);
 		const ok = !r.events.some((e) => e.kind === 'sfx' && e.id === 'sfx-echec');
 		if (!ok) {
@@ -657,12 +657,12 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 			return { ok, text: toast?.text.replace(/^🎒\s*/, '') };
 		}
 		const board = document.querySelector('[data-drop="puzzle"]')?.getBoundingClientRect();
-		const where = at ?? (board ? { x: board.left + board.width / 2, y: board.top + board.height / 2 } : undefined);
-		if (where && fx === 'full') {
+		const where = at ?? (board ? { x: board.left + board.width / 2, y: board.top + board.height / 2 } : { x: window.innerWidth / 2, y: window.innerHeight / 2 });
+		if (fx === 'full') {
 			lightBurst(where);
 			screenFx.current?.celebrate(where);
 		}
-		setPzReplay((n) => n + 1);
+		if (puzzleOpen) setPzReplay((n) => n + 1);
 		apply(r);
 		return { ok };
 	};
@@ -1083,22 +1083,12 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 										helped={puzzleHelped(game, scene.puzzle)}
 										media={media}
 										backdrop={stageImage ? media[stageImage] : undefined}
-										onBag={() => setDrawer(true)}
+										onBag={() => setPanel('sac')}
 										replay={pzReplay}
 										hasAid={puzzleAidInBag(game, scene)}
 										onMystery={mystery}
 									/>
 								</div>
-								{drawer ? (
-									<BagDrawer
-										items={Object.entries(state.bag)
-											.filter(([id, n]) => n > 0 && campaign.items[id])
-											.map(([id, n]) => ({ item: campaign.items[id], count: n }))}
-										media={media}
-										onTry={tryInPuzzle}
-										onClose={() => setDrawer(false)}
-									/>
-								) : null}
 							</div>,
 							document.body,
 						)
@@ -1135,22 +1125,16 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 			) : null}
 			{panel === 'talents-voir' ? <TalentPopin party={party} media={media} onClose={closePanel} /> : null}
 			{panel === 'sac' || panel === 'sac-voir' ? (
-				<BagPopin
-					campaign={campaign}
-					state={state}
+				<BagDrawer
+					items={Object.entries(state.bag)
+						.filter(([id, n]) => n > 0 && campaign.items[id])
+						.map(([id, n]) => ({ item: campaign.items[id], count: n }))}
+					media={media}
+					gold={state.gold}
 					party={party}
+					onTry={panel === 'sac' ? tryHere : undefined}
+					onConsume={(itemId, target) => apply(consumeItem(campaign, game, itemId, target))}
 					onClose={closePanel}
-					onTry={
-						panel === 'sac'
-							? (id) => {
-									const r = tryItem(campaign, game, id);
-									// Dans un jeu ouvert, l'objet qui sert ici rejoue son aide (le modèle redessine la rune).
-									if (puzzleOpen && !r.events.some((e) => e.kind === 'sfx' && e.id === 'sfx-echec')) setPzReplay((n) => n + 1);
-									apply(r);
-								}
-							: undefined
-					}
-					onUse={(itemId, target) => apply(consumeItem(campaign, game, itemId, target))}
 				/>
 			) : null}
 			{sheetHero ? (

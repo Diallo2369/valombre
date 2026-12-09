@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { createPortal } from 'react-dom';
-import type { Item } from '@/engine/types';
+import type { Character, Item } from '@/engine/types';
 import { GameIcon } from '../GameIcon';
 import { ItemIcon } from '../ItemIcon';
 
@@ -10,23 +10,36 @@ import { ItemIcon } from '../ItemIcon';
 export type TryResult = { ok: boolean; text?: string };
 
 /**
- * Le sac, en volet, pendant un jeu : il sort sur la gauche, par-dessus les héros. On touche un objet : il s'affiche en
- * grand à côté du volet, pour le voir en détail, avec la bulle « Utiliser ici ». On peut aussi le faire glisser sur le
- * jeu (tout élément `[data-drop="puzzle"]`). S'il sert, c'est une petite victoire et le volet se referme ; sinon,
- * l'objet tremble et la phrase s'affiche sous lui.
+ * Le sac du groupe, partout le même : un volet qui sort sur la gauche, par-dessus les héros. On touche un objet : il
+ * s'affiche en grand à côté du volet, pour le voir en détail, avec la bulle « Utiliser ici » (s'il y a où l'utiliser)
+ * et son effet propre (boire une potion, pour qui ?). Pendant un jeu, on peut aussi le faire glisser dessus (tout
+ * élément `[data-drop="puzzle"]`). S'il sert, c'est une petite victoire et le volet se referme ; sinon, l'objet
+ * tremble et la phrase s'affiche sous lui.
  */
 export function BagDrawer({
 	items,
 	media,
+	gold,
+	party = [],
 	onTry,
+	onConsume,
 	onClose,
 }: {
 	items: { item: Item; count: number }[];
 	media: Record<string, string>;
-	/** `at` : où l'objet a été lâché (en pixels d'écran) ; absent avec « Utiliser ici ». */
-	onTry: (itemId: string, at?: { x: number; y: number }) => TryResult;
+	/** Les pièces du groupe, en tête du volet. */
+	gold?: number;
+	party?: Character[];
+	/**
+	 * Essayer l'objet ici (la scène, ou le jeu ouvert) ; `at` : où il a été lâché (en pixels d'écran), absent avec
+	 * « Utiliser ici ». Absent : le sac s'ouvre juste pour voir ce qu'il contient.
+	 */
+	onTry?: (itemId: string, at?: { x: number; y: number }) => TryResult;
+	/** L'effet propre de l'objet (une potion), sur un héros ou tout le groupe. */
+	onConsume?: (itemId: string, targetId?: string) => void;
 	onClose: () => void;
 }) {
+	const [targeting, setTargeting] = useState(false);
 	const [selected, setSelected] = useState<string | null>(null);
 	const [refused, setRefused] = useState<{ id: string; text?: string; n: number } | null>(null);
 	const [leaving, setLeaving] = useState(false);
@@ -48,6 +61,7 @@ export function BagDrawer({
 	};
 
 	const attempt = (id: string, at?: { x: number; y: number }) => {
+		if (!onTry) return;
 		const r = onTry(id, at);
 		if (r.ok) close();
 		else setRefused((p) => ({ id, text: r.text, n: (p?.n ?? 0) + 1 }));
@@ -63,7 +77,7 @@ export function BagDrawer({
 	const move = (e: ReactPointerEvent<HTMLElement>) => {
 		const s = start.current;
 		if (!s) return;
-		if (!s.moved && Math.hypot(e.clientX - s.x, e.clientY - s.y) < 8) return;
+		if (!onTry || (!s.moved && Math.hypot(e.clientX - s.x, e.clientY - s.y) < 8)) return;
 		s.moved = true;
 		setDrag({ id: s.id, x: e.clientX, y: e.clientY, over: target(e.clientX, e.clientY) });
 	};
@@ -74,6 +88,7 @@ export function BagDrawer({
 		if (!s.moved) {
 			setSelected(s.id);
 			setRefused(null);
+			setTargeting(false);
 			return;
 		}
 		setDrag(null);
@@ -94,11 +109,16 @@ export function BagDrawer({
 				<header className="bag-drawer__head">
 					<GameIcon name="bag" className="bag-drawer__mark" />
 					<h2>Le sac</h2>
+					{gold !== undefined ? (
+						<span className="bag-drawer__purse" title="Les pièces du groupe">
+							{gold} pièce{gold > 1 ? 's' : ''}
+						</span>
+					) : null}
 					<button type="button" className="bag-drawer__close" onClick={close} aria-label="Refermer le sac" title="Refermer le sac">
 						<GameIcon name="close" />
 					</button>
 				</header>
-				<p className="bag-drawer__tip">Touchez un objet pour le voir, ou faites-le glisser sur le jeu.</p>
+				<p className="bag-drawer__tip">Touchez un objet pour le voir en détail.</p>
 				{items.length ? (
 					<ul className="bag-drawer__items">
 						{items.map(({ item: it, count }, i) => (
@@ -134,10 +154,45 @@ export function BagDrawer({
 					<p className="bag-drawer__title">{item.name}</p>
 					{item.description ? <p className="bag-drawer__desc">{item.description}</p> : null}
 					{refused?.id === item.id && refused.text ? <p className="bag-drawer__nope">{refused.text}</p> : null}
-					<button type="button" className="bag-drawer__use" onClick={() => attempt(item.id)}>
-						<GameIcon name="target" />
-						<span>Utiliser ici</span>
-					</button>
+					<div className="bag-drawer__acts">
+						{onTry ? (
+							<button type="button" className="bag-drawer__use" onClick={() => attempt(item.id)}>
+								<GameIcon name="target" />
+								<span>Utiliser ici</span>
+							</button>
+						) : null}
+						{item.use && onConsume ? (
+							targeting ? (
+								<div className="bag-drawer__for">
+									<span>Pour qui ?</span>
+									{party.map((c) => (
+										<button
+											key={c.id}
+											type="button"
+											className="bag-drawer__hero"
+											onClick={() => {
+												onConsume(item.id, c.id);
+												setTargeting(false);
+											}}
+										>
+											{c.name} <small>{c.pv}/{c.pvMax}</small>
+										</button>
+									))}
+									<button type="button" className="bag-drawer__hero bag-drawer__hero--off" onClick={() => setTargeting(false)}>
+										Annuler
+									</button>
+								</div>
+							) : (
+								<button
+									type="button"
+									className="bag-drawer__use bag-drawer__use--soft"
+									onClick={() => (item.use?.target === 'all' ? onConsume(item.id) : setTargeting(true))}
+								>
+									<span>{item.use.label}</span>
+								</button>
+							)
+						) : null}
+					</div>
 				</div>
 			) : null}
 
