@@ -108,39 +108,6 @@ export class ScreenFx {
 		);
 	}
 
-	/**
-	 * Un objet du sac part vers l'énigme : une petite lumière file du jeton au point où on l'a posé, en semant des
-	 * poussières ; à l'arrivée, `onArrive` lance le sort (le shader de fx/magic.ts).
-	 */
-	enchant(from: P, at: P, onArrive: () => void) {
-		this.fit();
-		const FLY = 300;
-		this.eng.draw({
-			life: FLY,
-			draw: (_ctx, t, e) => {
-				const k = 1 - (1 - t) ** 2;
-				const p = { x: from.x + (at.x - from.x) * k, y: from.y + (at.y - from.y) * k - Math.sin(t * Math.PI) * 60 };
-				e.add({ x: p.x, y: p.y, life: 110, size: 22, sizeEnd: 14, color: '#f6c27f', alpha: 0.4, neon: true, core: false });
-				e.add({ x: p.x, y: p.y, life: 90, size: 9, sizeEnd: 6, color: '#fff6d8', neon: true });
-				for (let i = 0; i < 2; i += 1)
-					e.add({ x: p.x, y: p.y, life: 420, vx: (Math.random() - 0.5) * 60, vy: 15, drag: 1.5, size: 3, sizeEnd: 0.5, color: GOLD[Math.floor(Math.random() * GOLD.length)], neon: true });
-			},
-		});
-		this.timers.push(
-			window.setTimeout(() => {
-				this.eng.burst(at, 24, { speed: 260, life: 700, size: 4, sizeEnd: 1, color: GOLD, drag: 1.8, neon: true });
-				this.eng.burst(at, 6, { speed: 150, life: 650, size: 14, sizeEnd: 3, color: ['#ffe28a', '#ffffff'], shape: 'twinkle', vr: 4, drag: 1.2 });
-				onArrive();
-			}, FLY),
-		);
-	}
-
-	/** L'objet ne sert à rien ici : une petite bouffée grise qui retombe. */
-	fizzle(at: P) {
-		this.fit();
-		this.eng.burst(at, 10, { speed: 70, life: 520, size: 4, sizeEnd: 1.5, color: ['#9aa3b5', '#c5cbd6', '#6f7890'], ay: 90, drag: 2 });
-	}
-
 	destroy() {
 		for (const t of this.timers) window.clearTimeout(t);
 		this.eng.destroy();

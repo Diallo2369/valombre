@@ -4370,8 +4370,11 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 	place-items: center;
 	overflow-y: auto;
 	padding: clamp(24px, 5vw, 70px);
-	/* La scène reste là, derrière : elle se floute et s'assombrit peu à peu, sans changer d'écran. */
-	background: radial-gradient(90% 80% at 50% 45%, rgb(0 0 0 / 25%) 30%, rgb(0 0 0 / 70%));
+	/*
+	 * La scène reste là, derrière : elle se floute peu à peu, sans changer d'écran. Un dégradé radial l'assombrit
+	 * vers les bords et laisse le centre, où est le jeu, à peine voilé.
+	 */
+	background: radial-gradient(70% 65% at 50% 50%, rgb(0 0 0 / 15%), rgb(0 0 0 / 45%) 60%, rgb(0 0 0 / 82%));
 	-webkit-backdrop-filter: blur(10px) brightness(0.6);
 	backdrop-filter: blur(10px) brightness(0.6);
 	animation: stage-veil 0.8s ease-out;
@@ -4383,71 +4386,17 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 		width: min(100%, 1200px);
 		animation: orb-in 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
 
-		/* La lueur de l'orbe, derrière lui. */
-		&::before {
-			content: '';
-			position: absolute;
-			inset: -80px -60px;
-			z-index: -1;
-			border-radius: 50%;
-			background: radial-gradient(closest-side, rgb(130 170 230 / 24%), rgb(130 170 230 / 9%) 65%, transparent);
-			filter: blur(30px);
-			animation: orb-breathe 6s ease-in-out infinite;
-			pointer-events: none;
-		}
 	}
 
-	/* La fumée qui tourne autour de l'orbe : des volutes floues, deux couches qui tournent en sens contraire. */
-	&__smoke {
-		position: absolute;
-		inset: -70px -50px;
-		z-index: 2;
-		pointer-events: none;
-		mix-blend-mode: screen;
-		-webkit-mask: radial-gradient(closest-side, transparent 72%, #000 88%, transparent 100%);
-		mask: radial-gradient(closest-side, transparent 72%, #000 88%, transparent 100%);
-
-		&::before,
-		&::after {
-			content: '';
-			position: absolute;
-			inset: 0;
-			background:
-				radial-gradient(18% 22% at 8% 50%, rgb(200 212 235 / 55%), transparent 70%),
-				radial-gradient(22% 18% at 50% 6%, rgb(200 212 235 / 45%), transparent 70%),
-				radial-gradient(20% 24% at 94% 42%, rgb(200 212 235 / 55%), transparent 70%),
-				radial-gradient(24% 18% at 46% 95%, rgb(200 212 235 / 45%), transparent 70%),
-				radial-gradient(16% 16% at 18% 12%, rgb(170 200 240 / 40%), transparent 70%),
-				radial-gradient(16% 16% at 84% 88%, rgb(170 200 240 / 40%), transparent 70%),
-				radial-gradient(14% 18% at 86% 10%, rgb(220 200 170 / 30%), transparent 70%),
-				radial-gradient(14% 18% at 12% 90%, rgb(220 200 170 / 30%), transparent 70%);
-			filter: blur(16px);
-			animation: smoke-spin 48s linear infinite;
-		}
-
-		&::after {
-			scale: 1.06 0.94;
-			opacity: 0.8;
-			animation: smoke-spin 70s linear infinite reverse;
-		}
-	}
-
+	/* Pas de panneau : le titre, la consigne et les boutons flottent sur la scène floutée, autour du plateau. */
 	.puzzle {
 		position: relative;
-		border: 1px solid rgb(205 184 139 / 40%);
-		border-radius: var(--radius-l);
-		@include glass;
-		background:
-			radial-gradient(90% 60% at 50% 0%, rgb(255 210 122 / 9%), transparent 65%),
-			rgb(8 11 20 / 55%);
-		/* L'orbe : des bords très arrondis, une lueur de vision à l'intérieur et un liseré de lumière. */
-		border-radius: 40px;
-		box-shadow:
-			inset 0 1px 0 rgb(255 255 255 / 14%),
-			inset 0 0 70px rgb(140 190 255 / 14%),
-			0 0 0 1px rgb(170 210 255 / 10%),
-			0 0 90px rgb(140 190 255 / 16%),
-			0 24px 60px rgb(0 0 0 / 55%);
+		border: 0;
+		border-radius: 0;
+		background: none;
+		-webkit-backdrop-filter: none;
+		backdrop-filter: none;
+		box-shadow: none;
 		animation: none;
 
 		/* Un filet doré sous le titre. */
@@ -4511,156 +4460,12 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 	}
 }
 
-@keyframes orb-breathe {
-	50% {
-		opacity: 0.65;
-		scale: 1.04;
-	}
-}
-
-@keyframes smoke-spin {
-	to {
-		rotate: 360deg;
-	}
-}
-
 @keyframes puzzle-enchant {
 	25% {
 		box-shadow: 0 0 0 2px #ffe28a, 0 0 60px rgb(255 210 122 / 55%), inset 0 0 40px rgb(255 210 122 / 25%);
 	}
 }
 
-/* Le sac, ouvert sous l'énigme : des jetons qu'on glisse sur le jeu. */
-.tray {
-	display: grid;
-	gap: 8px;
-	justify-items: center;
-
-	&__hint {
-		margin: 0;
-		font-family: var(--font-ui);
-		font-size: 0.9rem;
-		color: var(--mist-400);
-	}
-
-	&__items {
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: center;
-		gap: 10px;
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-
-	&__item {
-		display: grid;
-		justify-items: center;
-		gap: 4px;
-		width: 92px;
-		padding: 10px 6px 8px;
-		border: 1px solid rgb(205 184 139 / 35%);
-		border-radius: var(--radius-m);
-		@include glass;
-		@include relief;
-		color: var(--parchment-200);
-		cursor: grab;
-		touch-action: none;
-		user-select: none;
-		font: inherit;
-		transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
-
-		&:hover,
-		&:focus-visible {
-			outline: none;
-			transform: translateY(-3px);
-			border-color: #ffd9a0;
-			box-shadow: 0 0 18px rgb(255 210 122 / 30%);
-		}
-
-		&.is-lifted {
-			opacity: 0.35;
-		}
-
-		&.is-used {
-			animation: tray-used 0.6s ease-out;
-		}
-
-		&.is-refused {
-			animation: tray-refused 0.45s ease-in-out;
-		}
-
-		&--talent {
-			cursor: pointer;
-			border-style: dashed;
-		}
-	}
-
-	&__icon {
-		font-size: 1.9rem;
-		line-height: 1;
-
-		&.game-icon {
-			width: 30px;
-			height: 30px;
-		}
-	}
-
-	&__name {
-		font-family: var(--font-ui);
-		font-weight: 700;
-		font-size: 0.78rem;
-		line-height: 1.15;
-		text-align: center;
-	}
-
-	&__say {
-		min-height: 1.5em;
-		margin: 0;
-		color: #ffe9b8;
-		text-align: center;
-
-		&.is-refused {
-			color: var(--parchment-300);
-		}
-	}
-
-	/* L'objet qu'on glisse, sous le doigt. */
-	&__float {
-		position: fixed;
-		z-index: 80;
-		translate: -50% -50%;
-		font-size: 2.6rem;
-		pointer-events: none;
-		filter: drop-shadow(0 8px 12px rgb(0 0 0 / 60%));
-		transition: filter 0.15s, scale 0.15s;
-
-		&.is-over {
-			scale: 1.2;
-			filter: drop-shadow(0 0 14px rgb(255 210 122 / 90%));
-		}
-	}
-}
-
-@keyframes tray-used {
-	40% {
-		transform: translateY(-10px) scale(1.12);
-		box-shadow: 0 0 26px rgb(255 210 122 / 70%);
-	}
-}
-
-@keyframes tray-refused {
-	20%,
-	60% {
-		translate: -6px 0;
-	}
-	40%,
-	80% {
-		translate: 6px 0;
-	}
-}
-
-/* Un parchemin commun aux plateaux. */
 %puzzle-parchment {
 	border-radius: var(--radius-m);
 	border: 1px solid rgb(205 184 139 / 45%);
@@ -5415,13 +5220,9 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 	.decode--miroir .decode__text,
 	.decode__letter,
 	.rune.is-lit,
-	.tray__item,
 	.puzzle-stage .puzzle.is-enchanted,
 	.puzzle-stage,
 	.puzzle-stage__inner,
-	.puzzle-stage__inner::before,
-	.puzzle-stage__smoke::before,
-	.puzzle-stage__smoke::after,
 	.decode--runes.is-tool .rune,
 	.decode--runes.is-tool .rune line,
 	.decode--runes.is-tool::after,

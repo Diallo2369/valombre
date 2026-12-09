@@ -24,8 +24,8 @@ type Draft = PuzzleDef extends infer P ? (P extends PuzzleDef ? Omit<P, 'success
 
 /** Une scène de test : le module, l'objet qui l'aide, retour à l'atelier dans tous les cas. */
 /**
- * Une scène d'essai. `talk` en fait un jeu caché (`secret`) : la scène se joue comme une conversation, et c'est
- * l'objet utilisé ici qui désagrège l'écran et fait apparaître le jeu, pendant que le personnage parle.
+ * Une scène d'essai, toujours en jeu caché (`secret`) : la scène se joue d'abord, et c'est l'objet utilisé ici qui
+ * désagrège l'écran et fait apparaître le jeu. `talk` en fait une vraie mise en situation (un personnage qui parle).
  */
 function test(id: string, title: string, image: string, item: keyof typeof ITEMS, flag: string, puzzle: Draft, talk?: { lines: Scene['lines']; use: string; talent?: Partial<Record<ClassId, string>> }): Scene {
 	const { helpText, ...rest } = puzzle;
@@ -36,13 +36,13 @@ function test(id: string, title: string, image: string, item: keyof typeof ITEMS
 		chapter: 1,
 		zone: 'atelier',
 		media: { image },
-		lines: talk?.lines ?? [{ who: 'narrateur', text: `Module : ${title}. Essayez sans aide, puis glissez ${ITEMS[item].name.toLowerCase()} du sac sur l’énigme.` }],
+		lines: talk?.lines ?? [{ who: 'narrateur', text: `Module : ${title}. Utilisez ${ITEMS[item].name.toLowerCase()} (Utiliser un objet du sac) : la scène se désagrège et le jeu apparaît.` }],
 		uses: { [item]: aid },
 		...(talk?.talent ? { talents: Object.fromEntries(Object.entries(talk.talent).map(([k, text]) => [k, { text, effects: [{ setFlag: flag }] }])) } : {}),
-		...(talk ? { choices: [{ label: 'Revenir à l’atelier', to: 'atelier' }] } : {}),
+		choices: [{ label: 'Revenir à l’atelier', to: 'atelier' }],
 		puzzle: {
 			...rest,
-			...(talk ? { secret: true } : {}),
+			secret: true,
 			help: { if: [{ flag }], text: helpText },
 			success: { to: 'atelier', text: 'Réussi !' },
 			giveUp: { label: 'Revenir à l’atelier', outcome: { to: 'atelier' } },
@@ -190,7 +190,7 @@ const SCENES: Scene[] = [
 		kind: 'points',
 		title: 'La rune du mur',
 		prompt: 'Le creux du mur a la forme d’une rune. Redessinez-la du doigt sur la pierre, en autant de traits qu’il faut.',
-		helpText: 'Le modèle runique : la rune apparaît en transparence.',
+		helpText: 'Le modèle runique : regardez bien, la rune se dessine puis s’efface.',
 		dots: [
 			{ id: 'a', x: 50, y: 12 },
 			{ id: 'b', x: 22, y: 38 },

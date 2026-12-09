@@ -136,12 +136,12 @@ export function castSpell(
 ) {
 	if (opts.image) {
 		const pic = new Image();
-		pic.onload = () => run(at, box, onCovered, opts.ms ?? 1900, pic);
-		pic.onerror = () => run(at, box, onCovered, opts.ms ?? 1900);
+		pic.onload = () => run(at, box, onCovered, opts.ms ?? 3400, pic);
+		pic.onerror = () => run(at, box, onCovered, opts.ms ?? 3400);
 		pic.src = opts.image;
 		return;
 	}
-	run(at, box, onCovered, opts.ms ?? 1700);
+	run(at, box, onCovered, opts.ms ?? 3000);
 }
 
 function run(at: { x: number; y: number }, box: { x: number; y: number; w: number; h: number }, onCovered: () => void, ms: number, pic?: HTMLImageElement) {

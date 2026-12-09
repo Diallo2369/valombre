@@ -55,7 +55,6 @@ import { PartyPanel } from './PartyPanel';
 import { MapView, MiniMap } from './ZoneMapView';
 import { Popin } from './Popin';
 import { castSpell } from './fx/magic';
-import { PuzzleTray, type TrayResult } from './puzzles/PuzzleTray';
 import { PuzzleView } from './puzzles/PuzzleView';
 import { TrophyPopup } from './TrophyPopup';
 import { RollDialog, type RollRequest } from './RollDialog';
@@ -630,29 +629,6 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 	);
 
 	/** Les objets du sac, posés sous un mini-jeu. */
-	const bagItems = Object.entries(state.bag).flatMap(([id, n]) => (n > 0 && campaign.items[id] ? [campaign.items[id]] : []));
-	/**
-	 * Un objet posé sur le mini-jeu : il agit aussitôt (pas de popin), avec un sort (shader, effets complets) s'il sert,
-	 * une bouffée grise sinon. Sa phrase s'affiche sous le sac plutôt qu'en bulle.
-	 */
-	const placeOnPuzzle = (itemId: string, from: { x: number; y: number }, at?: { x: number; y: number }): TrayResult => {
-		const result = tryItem(campaign, game, itemId);
-		const ok = !result.events.some((e) => e.kind === 'sfx' && e.id === 'sfx-echec');
-		const said = result.events.find((e): e is Extract<GameEvent, { kind: 'toast' | 'narration' }> => e.kind === 'toast' || e.kind === 'narration');
-		const done = () => apply({ ...result, events: result.events.filter((e) => e.kind !== 'toast') });
-		const box = document.querySelector<HTMLElement>('[data-drop="puzzle"]')?.getBoundingClientRect();
-		const where = at ?? (box ? { x: box.left + box.width / 2, y: box.top + box.height / 2 } : from);
-		// En effets complets, l'aide n'apparaît que sous le voile du sort, qui se désagrège pour la révéler.
-		// Les runes s'éveillent d'elles-mêmes sur la pierre (DecodeBoard) : ni lumière qui vole, ni voile.
-		const runes = scene.puzzle?.kind === 'decode' && scene.puzzle.mode === 'runes';
-		if (ok && box && screenFx.current && !runes) screenFx.current.enchant(from, where, () => castSpell(where, { x: box.left, y: box.top, w: box.width, h: box.height }, done));
-		else {
-			done();
-			if (!ok) screenFx.current?.fizzle(where);
-		}
-		return { ok, text: said?.text.replace(/^🎒\s*/, '') };
-	};
-
 	/*
 	 * Un jeu caché (`puzzle.secret`) : quand son aide arrive (l'objet utilisé dans la scène), la scène se désagrège
 	 * en cendres et le jeu apparaît dessous, pendant que le récit continue (en effets complets ; sinon il apparaît).
@@ -989,14 +965,12 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 					<MiniMap map={zmap} media={media} here={here} dots={pins} onOpen={canMap ? openMap : undefined} artRef={miniRef} hidden={mapOpen} />
 				) : null}
 				{fighting ? null : dock}
-				{/* Le mini-jeu, dans un orbe de vision cerclé de fumée, par-dessus la scène qui se floute peu à peu : pas de
-				    changement d'écran, on reste dans le lieu. Une fois ouvert, il reste là jusqu'à la scène
-				    suivante : un objet ou un talent utilisé ici montre son aide tout de suite, sans repasser par le récit. */}
+				{/* Le mini-jeu, posé sur la scène qui se floute peu à peu : pas de changement d'écran, on reste dans le lieu.
+				    Une fois ouvert, il reste là jusqu'à la scène suivante. */}
 				{scene.puzzle && started && (scene.puzzle.secret ? secretUp === scene.id : allRevealed || puzzleUp === scene.id)
 					? createPortal(
 							<div className="puzzle-stage">
 								<div className="puzzle-stage__inner">
-									<span className="puzzle-stage__smoke" aria-hidden="true" />
 									<PuzzleView
 										key={scene.id}
 										puzzle={scene.puzzle}
@@ -1008,7 +982,6 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 										helped={puzzleHelped(game, scene.puzzle)}
 										media={media}
 									/>
-									<PuzzleTray items={bagItems} media={media} onUse={placeOnPuzzle} onTalents={() => setPanel('talents')} />
 								</div>
 							</div>,
 							document.body,
