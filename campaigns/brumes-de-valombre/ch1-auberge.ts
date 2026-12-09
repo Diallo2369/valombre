@@ -228,7 +228,7 @@ export const CH1_AUBERGE: Scene[] = [
 		title: 'Berthe Mâchefer',
 		chapter: 1,
 		zone: 'auberge',
-		media: { image: 'img-salle-commune', music: 'mus-auberge', ambience: 'amb-taverne' },
+		media: { image: 'img-salle-commune', closeup: 'img-gros-plan-berthe', music: 'mus-auberge', ambience: 'amb-taverne' },
 		lines: [
 			{ who: 'berthe', text: 'Qu’est-ce qu’il y a, mes poussins ? Encore faim ?', if: [{ visited: 'cuisine' }] },
 			{ who: 'berthe', text: 'Ah, mes aventuriers ! Je vous écoute, mais faites vite, j’ai des rats qui me dévorent la cuisine.', if: [{ notVisited: 'cuisine' }] },
@@ -256,7 +256,7 @@ export const CH1_AUBERGE: Scene[] = [
 		title: 'Berthe parle de Lisette',
 		chapter: 1,
 		zone: 'auberge',
-		media: { image: 'img-salle-commune', music: 'mus-auberge', ambience: 'amb-taverne' },
+		media: { image: 'img-salle-commune', closeup: 'img-gros-plan-berthe', music: 'mus-auberge', ambience: 'amb-taverne' },
 		lines: [
 			{
 				who: 'berthe',
@@ -275,7 +275,7 @@ export const CH1_AUBERGE: Scene[] = [
 		title: 'Berthe parle de la Grise',
 		chapter: 1,
 		zone: 'auberge',
-		media: { image: 'img-salle-commune', music: 'mus-mystere', ambience: 'amb-taverne' },
+		media: { image: 'img-salle-commune', closeup: 'img-gros-plan-berthe', music: 'mus-mystere', ambience: 'amb-taverne' },
 		lines: [
 			{
 				who: 'berthe',
@@ -296,7 +296,7 @@ export const CH1_AUBERGE: Scene[] = [
 		title: 'Le vieil Ossian',
 		chapter: 1,
 		zone: 'auberge',
-		media: { image: 'img-salle-commune', music: 'mus-mystere', ambience: 'amb-taverne' },
+		media: { image: 'img-salle-commune', closeup: 'img-gros-plan-ossian', music: 'mus-mystere', ambience: 'amb-taverne' },
 		note: 'Ossian n’est pas un veilleur : c’est un vieil aveugle qui sait les vieilles histoires. D’abord la Grise qui fait peur ; avec la carte des veilleurs ET la vision du puits, la légende de la Dame (le retournement).',
 		lines: [
 			{ who: 'ossian', text: 'Des pas jeunes… et un peu mouillés. Asseyez-vous, voyageurs. Mes yeux ne voient plus rien, mais mes oreilles voient tout.', if: [{ notVisited: 'ossian-legende' }] },
@@ -320,7 +320,7 @@ export const CH1_AUBERGE: Scene[] = [
 		title: 'Le dessin de Lisette',
 		chapter: 1,
 		zone: 'auberge',
-		media: { image: 'img-salle-commune', music: 'mus-mystere', ambience: 'amb-taverne' },
+		media: { image: 'img-salle-commune', closeup: 'img-gros-plan-ossian', music: 'mus-mystere', ambience: 'amb-taverne' },
 		note: 'Indice qui ouvre une conversation : le dessin trouvé en fouillant la chambre de Lisette.',
 		lines: [
 			{ who: 'narrateur', text: 'Vous glissez le dessin entre les vieilles mains d’Ossian. Il ne peut pas le voir, mais il sourit en sentant les traits de craie sous ses doigts.' },
@@ -336,7 +336,7 @@ export const CH1_AUBERGE: Scene[] = [
 		title: 'La légende de la Grise',
 		chapter: 1,
 		zone: 'auberge',
-		media: { image: 'img-salle-commune', music: 'mus-mystere', ambience: 'amb-taverne' },
+		media: { image: 'img-salle-commune', closeup: 'img-gros-plan-ossian', music: 'mus-mystere', ambience: 'amb-taverne' },
 		lines: [
 			{ who: 'ossian', text: 'La Grise… On la voit quand la brume monte du Bois-Noir. Une grande ombre, plus grise que la nuit, qui glisse entre les maisons sans faire un bruit.' },
 			{ who: 'ossian', text: 'Elle prend les enfants qui traînent dehors. Ma grand-mère disait : ferme tes volets, souffle ta chandelle, et ne réponds jamais quand on chante dans la brume.' },
@@ -351,7 +351,7 @@ export const CH1_AUBERGE: Scene[] = [
 		title: 'La Dame de l’Aube',
 		chapter: 1,
 		zone: 'auberge',
-		media: { image: 'img-salle-commune', music: 'mus-mystere', ambience: 'amb-taverne' },
+		media: { image: 'img-salle-commune', closeup: 'img-gros-plan-ossian', music: 'mus-mystere', ambience: 'amb-taverne' },
 		note: 'Le retournement : la Grise n’est pas un monstre. Il faut la carte des veilleurs (la crypte) et la vision (le puits). Ossian ne donne jamais son nom : il est gardé pour la fresque du ravin.',
 		lines: [
 			{ who: 'narrateur', text: 'Vous posez la carte des veilleurs entre les mains d’Ossian. Ses doigts suivent les chemins gravés, lentement… et s’arrêtent sur une petite lanterne, tout au cœur du bois.' },
@@ -371,7 +371,7 @@ export const CH1_AUBERGE: Scene[] = [
 		title: 'L’étal de Gaspard',
 		chapter: 1,
 		zone: 'auberge',
-		media: { image: 'img-salle-commune', music: 'mus-auberge', ambience: 'amb-taverne' },
+		media: { image: 'img-salle-commune', closeup: 'img-gros-plan-gaspard', music: 'mus-auberge', ambience: 'amb-taverne' },
 		lines: [
 			{ who: 'gaspard', text: 'Approchez, approchez, jeunes gens ! Gaspard Belle-Langue, pour vous servir ! Peignes en os, rubans de soie, et surtout… mes célèbres amulettes anti-brume ! Cinq pièces seulement !' },
 			{ who: 'gaspard', text: 'Ah, vous encore… Vous ne voulez toujours pas d’amulette ?', if: [{ flag: 'gaspard-mefiant' }, { notFlag: 'coeur-force' }] },
@@ -449,7 +449,7 @@ export const CH1_AUBERGE: Scene[] = [
 		title: 'Une drôle d’amulette',
 		chapter: 1,
 		zone: 'auberge',
-		media: { image: 'img-salle-commune', music: 'mus-auberge', ambience: 'amb-taverne' },
+		media: { image: 'img-salle-commune', closeup: 'img-gros-plan-gaspard', music: 'mus-auberge', ambience: 'amb-taverne' },
 		lines: [
 			{ who: 'narrateur', text: 'En grattant un peu avec l’ongle, la peinture dorée s’écaille : dessous, c’est un vulgaire caillou de rivière ! Ces amulettes ne protègent de rien du tout.' },
 			{ who: 'gaspard', text: 'Ahem… C’est… c’est la protection qui s’use, voilà. Normal. Très normal.' },
@@ -464,7 +464,7 @@ export const CH1_AUBERGE: Scene[] = [
 		title: 'Gaspard parle trop',
 		chapter: 1,
 		zone: 'auberge',
-		media: { image: 'img-salle-commune', music: 'mus-tension', ambience: 'amb-taverne' },
+		media: { image: 'img-salle-commune', closeup: 'img-gros-plan-gaspard', music: 'mus-tension', ambience: 'amb-taverne' },
 		lines: [
 			{ who: 'gaspard', text: 'Il y a sept jours ! Je suis passé par le Bois-Noir, un raccourci. Des ruines magnifiques, et là, sur une sorte d’autel, j’ai trouvé une pierre qui brillait comme un…' },
 			{ who: 'gaspard', text: '…euh. Comme un rien du tout. Je n’ai rien trouvé. Je n’ai rien dit. Il fait chaud ici, non ?' },
@@ -478,7 +478,7 @@ export const CH1_AUBERGE: Scene[] = [
 		title: 'Gaspard avoue tout',
 		chapter: 1,
 		zone: 'auberge',
-		media: { image: 'img-salle-commune', music: 'mus-mystere', ambience: 'amb-taverne' },
+		media: { image: 'img-salle-commune', closeup: 'img-gros-plan-gaspard', music: 'mus-mystere', ambience: 'amb-taverne' },
 		lines: [
 			{ who: 'gaspard', text: 'D’accord, d’accord ! Je l’ai prise, cette pierre. Elle était si belle… Je me disais qu’un riche seigneur me l’achèterait une fortune.' },
 			{ who: 'gaspard', text: 'Mais depuis, je fais des cauchemars. Une dame toute grise qui pleure. Tenez, prenez-la. Je n’en veux plus. Et… dites à la petite que je suis désolé.' },
@@ -499,7 +499,7 @@ export const CH1_AUBERGE: Scene[] = [
 		title: 'Gaspard nie tout',
 		chapter: 1,
 		zone: 'auberge',
-		media: { image: 'img-salle-commune', music: 'mus-tension', ambience: 'amb-taverne' },
+		media: { image: 'img-salle-commune', closeup: 'img-gros-plan-gaspard', music: 'mus-tension', ambience: 'amb-taverne' },
 		lines: [
 			{ who: 'gaspard', text: 'Un coffret ? Quel coffret ? Vous avez rêvé, mes jeunes amis. C’est la brume, ça donne des visions.' },
 			{ who: 'narrateur', text: 'Il serre sa besace contre lui et jette des coups d’œil inquiets vers la porte. Il ne vous lâchera rien comme ça… mais vous savez où regarder.' },
@@ -514,7 +514,7 @@ export const CH1_AUBERGE: Scene[] = [
 		title: 'Le sergent Brac',
 		chapter: 1,
 		zone: 'auberge',
-		media: { image: 'img-salle-commune', music: 'mus-auberge', ambience: 'amb-taverne' },
+		media: { image: 'img-salle-commune', closeup: 'img-gros-plan-brac', music: 'mus-auberge', ambience: 'amb-taverne' },
 		lines: [
 			{ who: 'brac', text: 'Hmpf. Des étrangers que la Grise laisse tranquilles… J’aurais donné ma moustache pour être à votre place. Moi, je ne peux même pas passer cette porte.' },
 			{ who: 'brac', text: 'Écoutez un vieux soldat : la cour et la place, allez-y. Mais ne traînez pas dehors. Chaque minute dans la brume, elle apprend un peu mieux qui vous êtes. Revenez souffler ici entre deux sorties.' },
@@ -541,7 +541,7 @@ export const CH1_AUBERGE: Scene[] = [
 		title: 'Brac se confie',
 		chapter: 1,
 		zone: 'auberge',
-		media: { image: 'img-salle-commune', music: 'mus-mystere', ambience: 'amb-taverne' },
+		media: { image: 'img-salle-commune', closeup: 'img-gros-plan-brac', music: 'mus-mystere', ambience: 'amb-taverne' },
 		lines: [
 			{ who: 'brac', text: 'Quand j’étais gamin, mon petit frère a suivi une lumière bleue dans la forêt. On l’a retrouvé le lendemain, endormi au pied d’un arbre, en pleine forme. Il disait qu’une dame triste lui avait chanté des chansons.' },
 			{ who: 'brac', text: 'Il dormait comme Mathis ce soir, avec le même sourire. Le lendemain, la brume est redescendue et il s’est réveillé. Mais cette fois… elle ne redescend pas. Trouvez où elle a emmené la petite.' },
@@ -553,7 +553,7 @@ export const CH1_AUBERGE: Scene[] = [
 		title: 'La chanson du frère de Brac',
 		chapter: 1,
 		zone: 'auberge',
-		media: { image: 'img-salle-commune', music: 'mus-mystere', ambience: 'amb-taverne' },
+		media: { image: 'img-salle-commune', closeup: 'img-gros-plan-brac', music: 'mus-mystere', ambience: 'amb-taverne' },
 		note: 'Fil de la berceuse : relie le puits, le frère de Brac et la Dame Grise. Brac devient un allié (il ne vous rappellera plus à l’auberge).',
 		lines: [
 			{ who: 'narrateur', text: 'Vous fredonnez les quelques notes entendues au fond du puits. Le sergent repose lentement sa cuillère.' },
@@ -571,7 +571,7 @@ export const CH1_AUBERGE: Scene[] = [
 		title: 'Le sergent fronce les sourcils',
 		chapter: 1,
 		zone: 'auberge',
-		media: { image: 'img-salle-commune', music: 'mus-tension', ambience: 'amb-taverne' },
+		media: { image: 'img-salle-commune', closeup: 'img-gros-plan-brac', music: 'mus-tension', ambience: 'amb-taverne' },
 		note: 'Indice qui ouvre une conversation : ce qu’on sait de Gaspard (roulotte ou bavardage) donne un moyen de le faire avouer sans dé.',
 		lines: [
 			{ who: 'brac', text: 'Une pierre qui brille, prise dans les ruines du Bois-Noir… Le jour où la Grise a commencé à monter.' },
@@ -586,7 +586,7 @@ export const CH1_AUBERGE: Scene[] = [
 		title: 'Aubin le meunier',
 		chapter: 1,
 		zone: 'auberge',
-		media: { image: 'img-salle-commune', music: 'mus-mystere', ambience: 'amb-taverne' },
+		media: { image: 'img-salle-commune', closeup: 'img-gros-plan-aubin', music: 'mus-mystere', ambience: 'amb-taverne' },
 		lines: [
 			{ who: 'narrateur', text: 'Aubin est assis par terre, le dos contre la porte barricadée, sa torche éteinte entre les mains. Il sursaute quand vous approchez.', if: [{ firstVisit: true }] },
 			{ who: 'aubin', text: 'Vous allez la chercher ? Merci… merci. Lisette a des nattes brunes et une écharpe rouge, elle ne la quitte jamais.' },

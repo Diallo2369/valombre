@@ -109,6 +109,8 @@ type StoryLine = { who: string; text: string };
 const SETTLE_MS = 1200;
 /** Une réplique sans voix reste à l'écran le temps de la lire (vite) avant la suivante. */
 const READ_MIN_MS = 500;
+/** La carte plein écran : son fondu de sortie. */
+const MAP_FADE_MS = 450;
 const READ_CHAR_MS = 25;
 const READ_MAX_MS = 3000;
 /** Temps de lecture d'une réplique sans enregistrement (pour la dévoiler à son tour). */
@@ -156,19 +158,19 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 	useEffect(() => setFolded(false), [game.state.turn]);
 	/** La carte de la zone a pris la place du récit (on y choisit où aller et à qui parler). */
 	const [mapOpen, setMapOpen] = useState(false);
-	// La petite carte (mesurée à l'ouverture : la grande en part en grandissant).
-	const miniRef = useRef<HTMLSpanElement>(null);
-	const [mapFrom, setMapFrom] = useState<DOMRect>();
-	// Refermer la carte : elle se réduit jusqu'à la petite (toujours là, cachée), puis on revient au récit.
-	const [mapShrink, setMapShrink] = useState<DOMRect>();
-	const closeMap = () => {
-		const to = miniRef.current?.getBoundingClientRect();
-		if (to?.width) setMapShrink(to);
-		else setMapOpen(false);
-	};
-	const mapShrunk = () => {
-		setMapShrink(undefined);
-		setMapOpen(false);
+	/*
+	 * La carte en plein écran : elle arrive en fondu, comme une nouvelle scène, et repart en fondu (on la ferme, ou
+	 * l'on choisit un lieu : la scène suivante apparaît ensuite).
+	 */
+	const [mapLeaving, setMapLeaving] = useState(false);
+	const leaveMap = (then?: () => void) => {
+		if (mapLeaving) return;
+		setMapLeaving(true);
+		window.setTimeout(() => {
+			setMapLeaving(false);
+			setMapOpen(false);
+			then?.();
+		}, MAP_FADE_MS);
 	};
 	const [prefs, setPrefs] = useState<Prefs>(DEFAULT_PREFS);
 	/** Niveau d'effets de combat, calculé après le montage (il dépend de l'appareil). */
@@ -462,15 +464,23 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 	// En revenant dans un lieu déjà raconté (rien de neuf à entendre, rien à décider ici) : directement la carte.
 	useEffect(() => {
 		const open = canMap && fresh !== 'all' && fresh.size === 0 && visible.length === 0;
-		if (open) setMapFrom(miniRef.current?.getBoundingClientRect());
-		setMapShrink(undefined);
+		setMapLeaving(false);
 		setMapOpen(open);
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [state.turn]);
+	// Une scène pivot sans choix (la salle commune) : une fois le récit fini, la carte s'ouvre d'elle-même, une fois par visite.
+	const autoMapTurn = useRef(-1);
+	useEffect(() => {
+		if (!canMap || mapOpen || !allRevealed || !scene.hub || visible.length > 0 || autoMapTurn.current === state.turn) return;
+		const t = window.setTimeout(() => {
+			autoMapTurn.current = state.turn;
+			setMapOpen(true);
+		}, 900);
+		return () => window.clearTimeout(t);
+	}, [canMap, mapOpen, allRevealed, scene.hub, visible.length, state.turn]);
 	/** Ouvrir la carte : le récit s'arrête et s'efface, la carte prend sa place. */
 	const openMap = () => {
 		showAll();
-		setMapFrom(miniRef.current?.getBoundingClientRect());
 		setMapOpen(true);
 	};
 	const showAll = () => {
@@ -629,7 +639,9 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 	});
 
 	const sheetHero = panel && typeof panel === 'object' ? party.find((c) => c.id === panel.sheet) : undefined;
-	const stageImage = combat && combatDef?.enemy.image ? combatDef.enemy.image : scene.media?.image;
+	// À qui l'on parle : son gros plan, s'il est déjà généré (sinon l'image large de la scène).
+	const closeup = scene.media?.closeup && media[scene.media.closeup] ? scene.media.closeup : undefined;
+	const stageImage = combat && combatDef?.enemy.image ? combatDef.enemy.image : (closeup ?? scene.media?.image);
 	// L'écran de chargement : la carte du monde, et la position du groupe dessus (sa zone).
 	const mapUrl = campaign.map ? media[campaign.map.image] : undefined;
 	const mapAt = campaign.map?.zones[scene.zone ?? ''];
@@ -924,14 +936,14 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 					)}
 				</div>
 
-				{fighting ? null : (
+				{fighting || (mapOpen && canMap) ? null : (
 					<div className="game__party">
 						<PartyPanel party={party} media={media} onOpenSheet={(id) => setPanel({ sheet: id })} />
 					</div>
 				)}
 
 				{/* Au centre : le récit qui remonte en s'effaçant, puis « Que faites-vous ? » et les choix. */}
-				<main className={`game__dialog${mapOpen && canMap ? ' game__dialog--map' : allRevealed ? '' : ' game__dialog--talk'}`} ref={mainRef} tabIndex={-1} aria-labelledby="scene-title">
+				<main className={`game__dialog${allRevealed ? '' : ' game__dialog--talk'}`} ref={mainRef} tabIndex={-1} aria-labelledby="scene-title">
 					{fighting || (mapOpen && canMap) ? null : (
 						<>
 							<section className={`story${storyFade ? ' story--fade' : ''}`} onScroll={(e) => setStoryFade(e.currentTarget.scrollTop > 4)} aria-live="polite" aria-label="Le récit (faire défiler pour relire)" tabIndex={0} ref={storyRef}>
@@ -982,21 +994,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 								Retour au portail
 							</Link>
 						</section>
-					) : fighting ? null : mapOpen && canMap && zmap ? (
-						// La carte prend la place du récit : on y choisit où aller et à qui parler.
-						<section className={`decide decide--map${mapShrink ? ' is-closing' : ''}`} aria-labelledby="decide-title">
-							<div className="decide__head">
-								<h2 id="decide-title" className="decide__title">
-									{zmap.title}
-								</h2>
-								<button type="button" className="decide__fold" onClick={closeMap} disabled={Boolean(mapShrink)} aria-label="Réduire la carte" title="Réduire la carte">
-									<GameIcon name="shrink" />
-								</button>
-							</div>
-							<MapView campaign={campaign} map={zmap} media={media} pins={pins} hints={pinHints} here={here} onPin={choose} from={mapFrom} shrinkTo={mapShrink} onShrunk={mapShrunk} />
-							<TryActions onTalents={() => setPanel('talents')} onBag={() => setPanel('sac')} />
-						</section>
-					) : (
+					) : fighting || (mapOpen && canMap && zmap) ? null : (
 						<section className={`decide${scene.board ? ' decide--board' : ''}${folded ? ' is-folded' : ''}`} aria-labelledby="decide-title">
 							<div className="decide__head">
 								<h2 id="decide-title" className="decide__title">
@@ -1081,9 +1079,25 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 
 				{/* À droite : la petite carte de la zone, quand vient « Que faites-vous ? ». */}
 				{zmap && allRevealed && !combat && !scene.ending ? (
-					<MiniMap map={zmap} media={media} here={here} dots={pins} onOpen={canMap ? openMap : undefined} artRef={miniRef} hidden={mapOpen} />
+					<MiniMap map={zmap} media={media} here={here} dots={pins} onOpen={canMap ? openMap : undefined} hidden={mapOpen} />
 				) : null}
-				{fighting ? null : dock}
+				{fighting || (mapOpen && canMap) ? null : dock}
+				{/* La carte en plein écran : la seule image, sans les héros ; une croix pour la fermer, le journal reste là. */}
+				{mapOpen && canMap && zmap && allRevealed && !fighting
+					? createPortal(
+							<div className={`map-screen${mapLeaving ? ' is-leaving' : ''}`} role="dialog" aria-modal="true" aria-label={zmap.title}>
+								<h2 className="map-screen__title">{zmap.title}</h2>
+								<button type="button" className="panel-close map-screen__close" onClick={() => leaveMap()} disabled={mapLeaving} aria-label="Fermer la carte" title="Fermer la carte">
+									<GameIcon name="close" />
+								</button>
+								<div className="map-screen__map">
+									<MapView campaign={campaign} map={zmap} media={media} pins={pins} hints={pinHints} here={here} onPin={(id) => leaveMap(() => choose(id))} />
+								</div>
+								{dock}
+							</div>,
+							document.body,
+						)
+					: null}
 				{/* Le mini-jeu, posé sur la scène qui se floute peu à peu : pas de changement d'écran, on reste dans le lieu.
 				    Une fois ouvert, il reste là jusqu'à la scène suivante. */}
 				{puzzleOpen && scene.puzzle

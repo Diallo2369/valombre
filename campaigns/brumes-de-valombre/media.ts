@@ -276,6 +276,38 @@ export const MEDIA: MediaAsset[] = [
 		'Chambre d’auberge, matin gris. Une aubergiste robuste pose un linge humide sur le front d’un jeune aventurier couché. Bol de soupe fumant sur la table de nuit. Ambiance rassurante.',
 	),
 
+	/* Gros plans : la personne à qui l'on parle, dans la salle commune (scene.media.closeup). */
+	img(
+		'img-gros-plan-berthe',
+		'Gros plan : Berthe',
+		'Berthe Mâchefer, aubergiste d’une cinquantaine d’années, solide, joues rouges, bras de boulangère, tablier taché, torchon sur l’épaule, cheveux gris relevés en chignon avec une cuillère en bois piquée dedans, sourcils froncés mais yeux qui rient, les mains serrées sur un torchon, inquiète pour sa petite. Gros plan cinéma, cadré à la taille, dans la salle commune de l’auberge la nuit : derrière, flou, le feu de la cheminée, les poutres, la brume aux carreaux. Lumière chaude du feu sur un côté du visage. Le personnage regarde vers le spectateur, comme s’il lui parlait. Le bas de l’image reste calme et sombre (le texte s’y affiche). Format paysage 16:9.',
+		'Gros plan de conversation : remplace l’image large de la salle commune quand on parle à ce personnage.',
+	),
+	img(
+		'img-gros-plan-ossian',
+		'Gros plan : Ossian',
+		'Ossian, vieil homme très âgé assis près du feu, longue barbe blanche tressée, yeux laiteux d’aveugle, sourire paisible, bonnet de laine, plume d’oie derrière l’oreille, doigts tachés d’encre posés sur une vieille canne. Gros plan cinéma, cadré à la taille, dans la salle commune de l’auberge la nuit : derrière, flou, le feu de la cheminée, les poutres, la brume aux carreaux. Lumière chaude du feu sur un côté du visage. Le personnage regarde vers le spectateur, comme s’il lui parlait. Le bas de l’image reste calme et sombre (le texte s’y affiche). Format paysage 16:9.',
+		'Gros plan de conversation : remplace l’image large de la salle commune quand on parle à ce personnage.',
+	),
+	img(
+		'img-gros-plan-gaspard',
+		'Gros plan : Gaspard',
+		'Gaspard Belle-Langue, colporteur maigre aux yeux vifs, fine moustache recourbée, chapeau à large bord orné d’une plume de faisan, gilet bariolé couvert de breloques, sourire un peu trop large, une amulette brillante entre les doigts, assis à une table couverte de babioles. Gros plan cinéma, cadré à la taille, dans la salle commune de l’auberge la nuit : derrière, flou, le feu de la cheminée, les poutres, la brume aux carreaux. Lumière chaude du feu sur un côté du visage. Le personnage regarde vers le spectateur, comme s’il lui parlait. Le bas de l’image reste calme et sombre (le texte s’y affiche). Format paysage 16:9.',
+		'Gros plan de conversation : remplace l’image large de la salle commune quand on parle à ce personnage.',
+	),
+	img(
+		'img-gros-plan-brac',
+		'Gros plan : le sergent Brac',
+		'Le sergent Brac, vieux soldat grisonnant à la moustache en brosse, casque cabossé posé sur la table, cape de garde délavée, cicatrice sur le sourcil, air bourru mais fatigué et honnête, devant un bol de soupe fumant. Gros plan cinéma, cadré à la taille, dans la salle commune de l’auberge la nuit : derrière, flou, le feu de la cheminée, les poutres, la brume aux carreaux. Lumière chaude du feu sur un côté du visage. Le personnage regarde vers le spectateur, comme s’il lui parlait. Le bas de l’image reste calme et sombre (le texte s’y affiche). Format paysage 16:9.',
+		'Gros plan de conversation : remplace l’image large de la salle commune quand on parle à ce personnage.',
+	),
+	img(
+		'img-gros-plan-aubin',
+		'Gros plan : Aubin le meunier',
+		'Aubin le meunier, homme d’une quarantaine d’années, grand et doux, couvert de farine jusque dans les sourcils, visage ravagé d’inquiétude, les yeux rougis, debout près de la porte barricadée. Gros plan cinéma, cadré à la taille, dans la salle commune de l’auberge la nuit : derrière, flou, le feu de la cheminée, les poutres, la brume aux carreaux. Lumière chaude du feu sur un côté du visage. Le personnage regarde vers le spectateur, comme s’il lui parlait. Le bas de l’image reste calme et sombre (le texte s’y affiche). Format paysage 16:9.',
+		'Gros plan de conversation : remplace l’image large de la salle commune quand on parle à ce personnage.',
+	),
+
 	/* ================================================================ */
 	/* PORTRAITS — PNJ                                                   */
 	/* ================================================================ */

@@ -480,6 +480,8 @@ export interface CombatDef {
 /** Références vers le catalogue de médias de la campagne (ou le catalogue commun). */
 export interface MediaRef {
 	image?: string;
+	/** Le gros plan sur le personnage à qui l'on parle (l'image large tant qu'il n'est pas généré). */
+	closeup?: string;
 	video?: string;
 	music?: string;
 	/** La musique démarre dès l'entrée en scène (sinon elle attend un peu : voir lib/audio.ts). */

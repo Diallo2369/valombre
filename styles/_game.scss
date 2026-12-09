@@ -2097,22 +2097,82 @@ $scene-shade: linear-gradient(0deg, rgb(8 11 18 / 92%) 0%, rgb(8 11 18 / 70%) 32
 	}
 }
 
-/* La carte prend la place du récit, au milieu de l'écran, avec de l'air entre elle et les boutons. */
-.game--cinema .game__dialog--map {
-	justify-content: center;
+/*
+ * La carte en plein écran : la seule image, sur un fond sombre, sans les héros ni le récit. Elle arrive en fondu
+ * comme une nouvelle scène, et repart en fondu (fermée, ou un lieu choisi).
+ */
+.map-screen {
+	--game-gutter: clamp(12px, 2.4vw, 32px);
 
-	/* Pendant qu'elle se réduit : le titre et les boutons s'effacent. */
-	.decide--map.is-closing > :not(.zmap) {
-		opacity: 0;
-		transition: opacity 0.2s ease;
+	position: fixed;
+	inset: 0;
+	z-index: 44;
+	display: grid;
+	place-items: center;
+	background: radial-gradient(ellipse at 50% 45%, #1d1913 0%, #0a0907 70%, #050404 100%);
+	animation: map-screen-in 0.7s ease both;
+
+	&.is-leaving {
+		pointer-events: none;
+		animation: map-screen-out 0.45s ease forwards;
 	}
 
-	.decide--map {
-		/* La carte a sa propre arrivée (elle grandit depuis la petite) : pas de fondu décalé qui fausserait sa place. */
-		animation: none;
-		gap: 24px;
-		max-height: none;
-		overflow: visible;
+	&__title {
+		position: absolute;
+		top: 18px;
+		left: 50%;
+		translate: -50% 0;
+		margin: 0;
+		font-family: var(--font-title);
+		font-variant: small-caps;
+		font-size: clamp(1.1rem, 2.2vw, 1.6rem);
+		font-weight: 500;
+		letter-spacing: 0.04em;
+		color: var(--parchment-100);
+		text-shadow: 0 2px 12px rgb(0 0 0 / 80%);
+		white-space: nowrap;
+	}
+
+	&__close {
+		top: 14px;
+		right: 16px;
+	}
+
+	/* Le plus grand possible, aux proportions de l'image (16/9), sous le titre. */
+	&__map {
+		width: min(96vw, calc((100vh - 120px) * 16 / 9));
+		animation: map-screen-map 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+
+		.zmap {
+			box-shadow: none;
+			animation: none;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		&,
+		&__map {
+			animation-duration: 0.01s;
+		}
+	}
+}
+
+@keyframes map-screen-in {
+	from {
+		opacity: 0;
+	}
+}
+
+@keyframes map-screen-out {
+	to {
+		opacity: 0;
+	}
+}
+
+@keyframes map-screen-map {
+	from {
+		scale: 1.05;
+		filter: blur(6px);
 	}
 }
 
@@ -2120,27 +2180,7 @@ $scene-shade: linear-gradient(0deg, rgb(8 11 18 / 92%) 0%, rgb(8 11 18 / 70%) 32
 	position: relative;
 	border-radius: var(--radius-l, 18px);
 	box-shadow: 0 14px 40px rgb(0 0 0 / 60%);
-	transform-origin: 100% 100%;
-	animation: zmap-in 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 
-	@media (prefers-reduced-motion: reduce) {
-		animation: none;
-	}
-
-	/* On la referme : les pastilles s'éteignent d'abord, puis elle rétrécit jusqu'à la petite carte (en JS). */
-	&.is-shrinking .zmap__pin {
-		opacity: 0;
-		transition: opacity 0.15s ease;
-	}
-
-	/* Ouverte depuis la petite carte : c'est elle qui grandit (animée en JS), puis les pastilles se posent. */
-	&--grow {
-		animation: none;
-
-		.zmap__pin {
-			animation: zmap-pins-in 0.35s 0.55s ease-out both;
-		}
-	}
 
 	/* Le dessin, aux proportions de l'image : les pastilles s'y placent en %. */
 	&__art {
@@ -2493,21 +2533,6 @@ $scene-shade: linear-gradient(0deg, rgb(8 11 18 / 92%) 0%, rgb(8 11 18 / 70%) 32
 	from {
 		opacity: 0;
 		filter: blur(6px);
-	}
-}
-
-@keyframes zmap-in {
-	from {
-		opacity: 0;
-		scale: 0.3;
-		filter: blur(8px);
-	}
-}
-
-@keyframes zmap-pins-in {
-	from {
-		opacity: 0;
-		scale: 0.6;
 	}
 }
 
