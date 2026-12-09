@@ -737,7 +737,7 @@ export function scorePuzzle(pz: PuzzleDef, answer: PuzzleAnswer): { right: numbe
 		case 'points': {
 			const at = new Map(pz.dots.map((d) => [d.id, [d.x, d.y] as Pt]));
 			const segments = pz.solution.map((e) => e.split('-').map((id) => at.get(id)!) as [Pt, Pt]);
-			return scoreFigure(segments, strokesOf(answer), 1, pz.tolerance ?? 7);
+			return scoreFigure(segments, strokesOf(answer), 1, pz.tolerance ?? 11);
 		}
 		default: {
 			const placed = answer && typeof answer === 'object' && !Array.isArray(answer) ? (answer as Record<string, string>) : {};

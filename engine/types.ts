@@ -230,7 +230,7 @@ export interface DotsPuzzle extends PuzzleBase {
 	dots: { id: string; x: number; y: number }[];
 	/** Les segments de la figure, « a-b » d'un clou à l'autre. */
 	solution: string[];
-	/** La marge d'erreur autour de chaque segment, en % de la largeur (7 par défaut). */
+	/** La marge d'erreur autour de chaque segment, en % de la largeur (11 par défaut : la forme compte, pas la taille ni la place). */
 	tolerance?: number;
 }
 

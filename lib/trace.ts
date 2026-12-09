@@ -69,19 +69,42 @@ export function scoreRoute(route: Pt[], stroke: Stroke, ratio: number, tol: numb
 }
 
 /**
- * Une figure redessinée en plusieurs traits (une rune) : combien de ses segments sont couverts (85 % de leur
- * longueur à moins de `tol` d'un trait), et combien de traits partent ailleurs (plus d'un quart hors de la figure).
+ * Une figure redessinée en plusieurs traits (une rune), très permissif : c'est la FORME qui compte, pas la taille ni la
+ * place. Le dessin est d'abord recalé sur le cadre de la figure (on l'étire pour qu'il en ait la largeur, la hauteur et
+ * la position), puis on compte ses segments couverts (70 % de leur longueur à moins de `tol` d'un trait) et les traits
+ * qui partent ailleurs (plus de 30 % hors de la figure, ou trop d'encre égarée en tout).
  */
 export function scoreFigure(segments: [Pt, Pt][], strokes: Stroke[], ratio: number, tol: number) {
 	const segs = segments.map(([a, b]) => flat([a, b], ratio));
-	const lines = strokes.map((s) => resample(flat(strokePoints(s), ratio), 1)).filter((l) => l.length);
+	const raw = strokes.map((s) => resample(flat(strokePoints(s), ratio), 1)).filter((l) => l.length);
+	const lines = fitTo(raw, segs.flat());
 	const ink = lines.flat();
 	const right = segs.filter((seg) => {
 		const along = resample(seg, 2);
-		return along.filter((q) => ink.some((p) => dist(p, q) <= tol)).length / along.length >= 0.85;
+		return along.filter((q) => ink.some((p) => dist(p, q) <= tol)).length / along.length >= 0.7;
 	}).length;
-	const extra = lines.filter((l) => l.filter((p) => !segs.some(([a, b]) => distToSegment(p, a, b) <= tol * 1.3)).length / l.length > 0.25).length;
+	// L'encre hors de la figure : un trait surtout ailleurs compte « en trop » ; sinon, trop d'encre égarée en tout aussi.
+	const astray = (p: Pt) => !segs.some(([a, b]) => distToSegment(p, a, b) <= tol);
+	const lost = lines.map((l) => l.filter(astray).length);
+	const extra = lines.filter((l, i) => lost[i] / l.length > 0.3).length || (lost.reduce((n, k) => n + k, 0) / Math.max(1, ink.length) > 0.12 ? 1 : 0);
 	return { right, total: segs.length, extra };
+}
+
+/** Recale des traits sur le cadre d'une figure (même largeur, même hauteur, même place). */
+function fitTo(lines: Pt[][], figure: Pt[]): Pt[][] {
+	const box = (pts: Pt[]) => {
+		const xs = pts.map((p) => p[0]);
+		const ys = pts.map((p) => p[1]);
+		return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
+	};
+	const ink = lines.flat();
+	if (ink.length < 2) return lines;
+	const from = box(ink);
+	const to = box(figure);
+	// Un dessin presque plat dans un sens (un seul trait) n'est pas étiré dans ce sens.
+	const sx = from.w > 4 ? to.w / from.w : 1;
+	const sy = from.h > 4 ? to.h / from.h : 1;
+	return lines.map((l) => l.map(([x, y]): Pt => [to.x + (x - from.x) * sx, to.y + (y - from.y) * sy]));
 }
 
 /** Le dessin d'un trait à main levée : une courbe lissée qui passe par le milieu de chaque pas. */

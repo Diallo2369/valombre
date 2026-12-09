@@ -73,7 +73,7 @@ export function DotsBoard({ puzzle, tries, lastWrong, helped, onSubmit, onGiveUp
 		return () => window.clearTimeout(id);
 	}, [demo, puzzle.solution.length]);
 	const dot = (id: string) => puzzle.dots.find((d) => d.id === id)!;
-	const tol = puzzle.tolerance ?? 7;
+	const tol = puzzle.tolerance ?? 11;
 	const segments = puzzle.solution.map((e) => e.split('-').map((id) => [dot(id).x, dot(id).y]) as [Pt, Pt]);
 	/*
 	 * Pas de bouton « Essayer » : une rune juste se reconnaît dès qu'on lève le doigt ; et quand on a tracé à peu près
