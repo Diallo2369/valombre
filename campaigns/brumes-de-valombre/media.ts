@@ -103,6 +103,12 @@ export const MEDIA: MediaAsset[] = [
 		'Le jeu de la rune se joue sur la pierre centrale (puzzle.focus) : elle doit être au centre, bien éclairée, sans détail qui gêne le tracé.',
 	),
 	img(
+		'parchemin-veilleurs',
+		'Le parchemin des veilleurs',
+		'Un vieux parchemin des veilleurs, vu de face, à plat : papier épais jauni, bords irréguliers, un peu déchirés et brunis, une tache d’humidité dans un coin, traces de pliure en croix. En haut, une petite lanterne dessinée à l’encre, emblème des veilleurs. Une fine bordure à l’encre, ornée de feuilles de chêne et d’étoiles, court tout autour. L’intérieur de la bordure est vide : papier nu, uni et clair, sans écriture, sans lettres ni runes ni symboles. Lumière douce et égale. Fond transparent autour du parchemin. Format portrait 3:4.',
+		'Fond transparent (webp ou png). Le jeu écrit par-dessus l’alphabet des veilleurs et les runes avec leur sens (lib/runes.ts) : l’image doit rester vide à l’intérieur de la bordure.',
+	),
+	img(
 		'img-pff',
 		'Pff, le brumelin',
 		'Petite créature de brume grise de la taille d’un chat, aux grands yeux bleus ronds et humides, aux oreilles pointues qui tombent, au corps vaporeux qui s’effiloche en volutes. Elle tient une miette de pain dans ses petites mains. Adorable et un peu triste, assise sur un tonneau de cave.',
