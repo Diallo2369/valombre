@@ -4359,7 +4359,39 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 	}
 }
 
-/* ---- Les modules de mini-jeu : un parchemin commun, puis chaque plateau. ---- */
+/* ---- Les modules de mini-jeu ---- */
+
+/* Le mini-jeu en plein écran, sur fond noir, comme le combat (au-dessous des popins du sac et des talents). */
+.puzzle-stage {
+	position: fixed;
+	inset: 0;
+	z-index: 45;
+	display: grid;
+	place-items: center;
+	overflow-y: auto;
+	padding: clamp(12px, 3vw, 32px);
+	background: radial-gradient(120% 90% at 50% 40%, #0d111c, #000 75%);
+	animation: fade-in 0.35s ease;
+
+	&__inner {
+		display: grid;
+		gap: 14px;
+		width: min(100%, 1200px);
+	}
+
+	.puzzle {
+		animation: none;
+	}
+
+	.try-actions {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 10px;
+	}
+}
+
+/* Un parchemin commun aux plateaux. */
 %puzzle-parchment {
 	border-radius: var(--radius-m);
 	border: 1px solid rgb(205 184 139 / 45%);
@@ -4377,8 +4409,8 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 	grid-template-columns: repeat(var(--cols), 1fr);
 	grid-template-rows: repeat(var(--rows), 1fr);
 	gap: 3px;
-	width: min(100%, 720px);
-	aspect-ratio: 3 / 2;
+	width: min(100%, calc((100dvh - 300px) * var(--ratio, 1.78)));
+	aspect-ratio: var(--ratio, 1.78);
 	margin-inline: auto;
 	padding: 3px;
 	border-radius: var(--radius-m);
@@ -4435,8 +4467,6 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 	&__float {
 		position: fixed;
 		z-index: 80;
-		width: calc(min(100vw - 48px, 720px) / var(--cols));
-		aspect-ratio: calc(3 * var(--rows) / var(--cols)) / 2;
 		translate: -50% -50%;
 		scale: 1.06;
 		border-radius: 4px;
@@ -4710,7 +4740,7 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 	display: grid;
 	grid-template-columns: repeat(var(--cols), 1fr);
 	grid-template-rows: repeat(var(--rows), 1fr);
-	width: min(100%, 720px);
+	width: min(100%, calc((100dvh - 320px) * var(--cols) / var(--rows)));
 	aspect-ratio: calc(var(--cols) / var(--rows));
 	margin-inline: auto;
 	background-size: cover;

@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { saveGameAction, saveNotesAction, setTutorialDoneAction } from '@/app/actions/game';
 import {
 	combatTurn,
@@ -375,6 +376,11 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 	// Tout est dit quand la dernière réplique est affichée ET que le conteur l'a finie (sinon les choix arriveraient
 	// dès sa première syllabe) ; seul le texte de fin s'affiche pendant qu'on le lit.
 	const allRevealed = revealed >= lines.length && (playerState === 'idle' || (speaking ?? -1) >= lines.length);
+	/** Le mini-jeu de cette scène est ouvert : il ne se referme plus quand un objet ou un talent relance le récit. */
+	const [puzzleUp, setPuzzleUp] = useState<string>();
+	useEffect(() => {
+		if (scene.puzzle && allRevealed) setPuzzleUp(scene.id);
+	}, [scene.puzzle, scene.id, allRevealed]);
 
 	// Le récit défile au-dessus des choix : on suit la réplique lue (ou la dernière arrivée) ; les anciennes remontent et s'effacent.
 	const storyRef = useRef<HTMLElement>(null);
@@ -873,20 +879,6 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 								</button>
 							</div>
 							<div id="decide-body" className="decide__body" hidden={folded}>
-								{scene.puzzle ? (
-									// Un mini-jeu : on le résout en groupe (ou on laisse tomber) ; les choix éventuels restent dessous.
-									<PuzzleView
-										key={scene.id}
-										puzzle={scene.puzzle}
-										tries={state.puzzleTries?.[scene.id] ?? 0}
-										lastWrong={step.events.find((e): e is Extract<GameEvent, { kind: 'puzzle-wrong' }> => e.kind === 'puzzle-wrong') ?? null}
-										onSubmit={(answer) => apply(solvePuzzle(campaign, game, answer))}
-										onGiveUp={() => apply(giveUpPuzzle(campaign, game))}
-										volume={prefs.audio.muted ? 0 : prefs.audio.sfx}
-										helped={puzzleHelped(game, scene.puzzle)}
-										media={media}
-									/>
-								) : null}
 								{scene.search ? (
 									<SearchView scene={scene} media={media} spots={searchSpots(game, scene)} onSearch={(id) => apply(searchSpot(campaign, game, id))} />
 								) : null}
@@ -955,6 +947,29 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 					<MiniMap map={zmap} media={media} here={here} dots={pins} onOpen={canMap ? openMap : undefined} artRef={miniRef} hidden={mapOpen} />
 				) : null}
 				{fighting ? null : dock}
+				{/* Le mini-jeu, en plein écran sur fond noir (comme le combat). Une fois ouvert, il reste là jusqu'à la scène
+				    suivante : un objet ou un talent utilisé ici montre son aide tout de suite, sans repasser par le récit. */}
+				{scene.puzzle && started && (allRevealed || puzzleUp === scene.id)
+					? createPortal(
+							<div className="puzzle-stage">
+								<div className="puzzle-stage__inner">
+									<PuzzleView
+										key={scene.id}
+										puzzle={scene.puzzle}
+										tries={state.puzzleTries?.[scene.id] ?? 0}
+										lastWrong={step.events.find((e): e is Extract<GameEvent, { kind: 'puzzle-wrong' }> => e.kind === 'puzzle-wrong') ?? null}
+										onSubmit={(answer) => apply(solvePuzzle(campaign, game, answer))}
+										onGiveUp={() => apply(giveUpPuzzle(campaign, game))}
+										volume={prefs.audio.muted ? 0 : prefs.audio.sfx}
+										helped={puzzleHelped(game, scene.puzzle)}
+										media={media}
+									/>
+									<TryActions onTalents={() => setPanel('talents')} onBag={() => setPanel('sac')} />
+								</div>
+							</div>,
+							document.body,
+						)
+					: null}
 			</div>
 
 			{trophies[0] && campaign.items[trophies[0]] ? (

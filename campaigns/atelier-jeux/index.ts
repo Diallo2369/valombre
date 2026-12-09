@@ -91,12 +91,12 @@ const SCENES: Scene[] = [
 		hints: ['La berceuse commence par une note du milieu.', 'La plus grave arrive en dernier.'],
 	}),
 	...([4, 8, 16, 32] as const).map((tiles) =>
-		test(`taquin-${tiles}`, `Taquin, ${tiles} cases`, 'img-salle-commune', 'croquis', `aide-taquin-${tiles}`, {
+		test(`taquin-${tiles}`, `Taquin, ${tiles} cases`, 'img-couverture', 'croquis', `aide-taquin-${tiles}`, {
 			kind: 'taquin',
 			title: `La fresque en ${tiles} morceaux`,
 			prompt: 'Échangez les morceaux deux par deux (glissez l’un sur l’autre, ou touchez l’un puis l’autre) jusqu’à retrouver l’image.',
 			helpText: 'Le croquis posé dessous : on devine le modèle en transparence.',
-			image: 'img-salle-commune',
+			image: 'img-couverture',
 			tiles,
 		}),
 	),
