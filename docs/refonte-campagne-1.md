@@ -41,20 +41,20 @@ qu'on joue à un jeu de rôle et pas à un jeu vidéo.
   - la Dame : douce, triste, des phrases qui ressemblent à une berceuse.
 - **Les conséquences se disent avec tendresse** : Berthe gronde puis sourit, la place vide de Gaspard à la fête se
   remarque sans reproche. On sent qu'un choix a compté, on ne se sent jamais puni.
-- **Le mystère tient jusqu'au bout** : les révélations arrivent par morceaux (la médaille, les combles, la fresque),
+- **Le mystère tient jusqu'au bout** : les révélations arrivent par morceaux (le poème, la vision du puits, la crypte, la fresque),
   chaque morceau en appelle un autre.
 
 ## L'auberge est un donjon
 
-Avec la chambre, les combles, la cave et la crypte, l'auberge est un vrai donjon sur plusieurs niveaux. On garde
+Avec la chambre, la cave, la crypte et le puits, l'auberge est un vrai donjon sur plusieurs niveaux. On garde
 pourtant **une seule carte : le plan du rez-de-chaussée** (salle commune, cuisine, escaliers). Les autres niveaux
 sont des scènes.
 
 - **Sur le plan, la cave et l'étage sont des pastilles** (l'escalier qui descend, l'escalier qui monte). Un clic mène
   à la scène de la cave ou de la chambre.
-- **Dans la scène, les salles cachées se découvrent en fouillant** : le mur de la cave, puis la crypte ; l'escalier
-  caché de la chambre, puis les combles. Une fois découverte, la salle cachée devient **un choix de la scène**
-  (« Entrer dans la crypte », « Monter aux combles ») ; elle n'apparaît jamais sur le plan.
+- **Dans la scène, la salle cachée se découvre** : le mur de la cave, puis la crypte. C'est le seul passage secret de
+  l'auberge. Une fois ouverte, elle devient **un choix de la scène** (« Entrer dans la crypte ») ; elle n'apparaît
+  jamais sur le plan.
 - **Pour remonter ou redescendre, on rouvre la carte** du rez-de-chaussée, comme partout : « Vous êtes ici » se place
   sur l'escalier par lequel on est passé.
 - **La transition** : la scène s'ouvre en grandissant depuis la pastille de l'escalier, le plan restant derrière,
@@ -66,12 +66,18 @@ sont des scènes.
 
 - Le Chaudron Fêlé est bâti sur les ruines du **Relais des Veilleurs**, les anciens gardiens de la Lanterne d'Aube.
   Ils tenaient compagnie à la Dame et entretenaient sa lumière. Tout le monde l'a oublié, même Berthe.
-- Ossian était **le dernier veilleur**. Il a perdu la vue, et sa médaille est tombée dans le puits.
-- Il y a sept jours, **Gaspard** a pris le Cœur de l'Aube au sanctuaire. La pierre gardait un reste de lumière, qui
+- **Ossian** n'est pas un veilleur : c'est un vieil aveugle qui **sait**, le gardien des vieilles histoires. Les
+  veilleurs sont pour lui une légende de sa grand-mère.
+- **La crypte menait autrefois au puits** par un tunnel, aujourd'hui effondré. Le puits était la seconde entrée des
+  veilleurs : c'est là qu'ils ont caché leur codex, le parchemin des runes.
+- Il y a sept jours, **Gaspard** a pris le Cœur de l'Aube au sanctuaire. Il n'y avait pas encore de mur de brume
+  (c'est le départ du Cœur qui l'a créé), la Dame dormait et plus personne ne gardait le sanctuaire. Marchand de
+  babioles perdu en coupant par le bois, il a cru trouver un bijou qui ferait sa fortune : un étourdi cupide, pas un
+  méchant, qui a peur depuis que la brume est tombée. La pierre gardait un reste de lumière, qui
   **s'est éteint ce soir, la septième nuit** : c'est pour ça que la Grise descend dans les rues ce soir.
 - La Dame, sans veilleurs puis sans lumière, s'est endormie et **a oublié son propre nom**. Ses feux-follets lui
-  amènent des enfants pour qu'elle ne soit plus seule. Quand le groupe arrive avec la médaille et son nom, c'est
-  comme si les veilleurs revenaient.
+  amènent des enfants pour qu'elle ne soit plus seule. Quand le groupe l'appelle par son nom, c'est comme si les
+  veilleurs revenaient.
 - **Le mur de brume** n'existe que depuis le départ du Cœur. Brac connaît les repères du bois d'avant ; la carte des
   veilleurs montre le vieux chemin qu'ils prenaient à travers la brume. L'un ne suffit pas sans l'autre.
 - Le lendemain, la brume est toujours là, et la roulotte de Gaspard est vide : le groupe fait le lien lui-même.
@@ -94,26 +100,57 @@ sont des scènes.
 3. **La cave** : Pff est vaincu ou convaincu, et dans les deux cas **il reste avec le groupe**. En inspectant la cave,
    Pff renifle un vieux mur gravé d'un creux en forme de rune. Le Rôdeur ou le Cœur-sauvage lui parlent :
    « Ça sent pareil… là-haut ! »
-4. **Le puits** (facultatif, mais il aide) : la **médaille des veilleurs**, et la vision de Lisette endormie.
-   Rendue à Ossian : « J'étais veilleur. Notre relais était sous cette auberge. On disait qu'il y avait une salle
-   secrète… je ne l'ai jamais trouvée. »
-5. **La chambre** (à l'étage de l'auberge) : près du mur du fond, la flamme de la bougie se couche, comme sous un
-   souffle froid. Derrière le mur, un escalier caché monte aux **combles des veilleurs**, que même Berthe ne
-   connaissait pas. **Seul un talent le découvre, et un seul selon le groupe**, par ordre de priorité :
-   - le **Rôdeur**, s'il est là : un arc de cercle dans la poussière, le mur a déjà tourné ;
-   - sinon la **Guerrière** : elle pousse, le mur bouge ;
-   - sinon le **Barde** : ses notes reviennent en écho de derrière le mur ;
-   - sinon le **Mage** : il sent une vieille magie runique derrière les planches ;
-   - sinon le **Cœur-sauvage** : une souris lui montre l'endroit (secours, pour qu'aucun groupe ne soit bloqué).
-   Les autres talents ne font rien ici. Après deux essais ratés, le conteur suggère qu'un don pourrait aider, sans
-   dire lequel.
-6. **Les combles** : le **parchemin des veilleurs** (cinq runes et leur sens, et l'alphabet).
-7. **Retour à la cave** : on reproduit la rune sur le mur (module « relier les points »), la **crypte** s'ouvre.
+4. **Le vieux mur de la cave**, si on y va d'abord : la rune, qu'on ne sait pas lire (le « ? »). L'intrigue renvoie à
+   la chambre : « Les anciens disaient que les veilleurs écrivaient leurs secrets là où ils dormaient… »
+5. **La chambre** (à l'étage) : pas de passage secret. Derrière la tête du lit, une vieille feuille clouée au mur,
+   jaunie : **le poème des veilleurs**. On la prend ; elle s'ouvre comme le parchemin (voir le texte plus bas).
+6. **Le faux chemin, le moulin** : la deuxième strophe mène aussi bien au moulin qu'au puits. Ce n'est pas une
+   impasse : le chat de Corvine y est. La troisième strophe départage (l'eau qui dort, où la lune se mire).
+7. **Le puits** (obligatoire) : on entend chanter tout au fond. On y descend ; « compte les pierres » mène à une niche
+   entre les pierres, au-dessus de l'eau, où dort dans une toile cirée **le codex des veilleurs** (le parchemin :
+   cinq runes et leur sens, l'alphabet). Et la **vision** : Lisette vivante, la Dame qui chante, le Loup de cendre
+   couché devant le sanctuaire, qui ne bouge pas tant qu'on n'approche pas.
+8. **Retour à la cave** : on trace la rune sur le mur (module « relier les points »), **la crypte** s'ouvre. Elle
+   raconte les veilleurs par le décor : des noms effacés par le temps, la table où ils préparaient leurs rondes, et
+   dessus **la carte des veilleurs**, gravée en relief. Au fond, le tunnel effondré souffle un air humide, et l'on
+   entend tout bas la chanson du puits : on comprend qu'il y menait. Personne ne dit à quoi sert la carte.
    Secours : le Mage sent la rune à travers le mur.
-8. **La crypte** contient **la carte des veilleurs** : personne n'en parle, aucun personnage ne dit à quoi elle sert.
+8 bis. **Ossian**, avec la carte et la vision : il lit la carte du bout des doigts, et la légende de la Dame se
+   débloque (le retournement : la Grise n'est pas un monstre). Avant, il ne parle que de la Grise qui fait peur :
+   « Elle descend quand la brume monte. Elle prend les enfants qui traînent dehors. » Après : « Une dame qui chante ?
+   Alors c'est vrai, ce que disait ma grand-mère… La Grise n'a pas toujours été grise. On l'appelait la Dame de
+   l'Aube. Des veilleurs gardaient sa lumière… Si elle chante encore, c'est qu'elle est bien seule. » Il ne donne
+   jamais son nom (gardé pour le ravin). Sa pastille se rallume sur la carte quand il a du nouveau.
 9. **La forêt, la nuit** : lisière, puis sous-bois, jusqu'au **mur de brume** de la **Combe aux Échos**. Impossible de passer. La cloche de
    Berthe rappelle le groupe.
 10. On dort à l'auberge.
+
+**Le poème des veilleurs** (dans la chambre) :
+
+> **Aux veilleurs qui viendront**
+>
+> Quand la Grise descend sur la vallée
+> Et que meurent les lanternes du soir,
+> Ce que les veilleurs ont su garder,
+> L'eau le cache, tout au fond du noir.
+>
+> Cherche la pierre taillée en rond,
+> Cherche la roue qui grince dans le vent,
+> Cherche l'eau qui chante sa chanson
+> Pour qui sait l'écouter, patiemment.
+>
+> Mais l'eau qui court ne garde rien :
+> Elle passe, et file sans un regard.
+> Seule l'eau qui dort se souvient,
+> Là où la lune se mire, le soir.
+>
+> Descends sans peur où le jour se retire,
+> Compte les pierres, une à une, en bas :
+> Ce que la brume ne sait pas lire,
+> Une main de veilleur l'a mis là.
+
+La deuxième strophe trompe (la meule ou la margelle, la roue du moulin ou celle du seau, la rivière ou la berceuse
+du puits) ; la troisième départage ; la dernière dit quoi faire en bas.
 
 ### Le matin
 
@@ -121,7 +158,8 @@ sont des scènes.
     café. **Son nouveau sujet ne s'ouvre que si l'on a vu le mur de brume** : « Vous êtes allés jusque-là ? Alors
     écoutez bien. » Il donne la route sous forme de souvenirs : « Depuis le chêne foudroyé, le soleil dans le dos,
     jusqu'au ruisseau qui coule à l'envers ; ne jamais marcher sur la mousse… »
-12. À la fin de la conversation, les boutons habituels (carte, talent, sac). **Si on utilise la carte des veilleurs**,
+12. À la fin de la conversation, les boutons habituels (carte, talent, sac). **Si on utilise la carte des veilleurs**
+    (celle de la crypte : c'est sur elle qu'on trace le dessin avec le sergent),
     le module « chemin » s'ouvre, la carte servant de plateau : on trace la route de Brac.
     Si on retourne voir Brac sans avoir utilisé la carte : « Si seulement vous aviez une vieille carte de ce bois… »
 13. Tracé juste : le passage secret à travers le mur de brume est ouvert. Départ à l'aube.
@@ -143,7 +181,7 @@ parlée du héron, le combat de la clairière, la rencontre du Loup).
       - ou en combattant : on a les pierres, mais les cousins sont fâchés, Pff boude, et à la clairière les
         brumelins ne l'écoutent plus ;
     - **retour au ravin** : on remet les pierres (module « taquin »), la fresque se reforme, et une inscription en
-      runes apparaît sous la Dame. Le **modèle runique** des combles sert d'alphabet : on lit **son nom, Albe**
+      runes apparaît sous la Dame. Le **codex des veilleurs** (trouvé dans le puits) sert d'alphabet : on lit **son nom, Albe**
       (« aube » en vieux français : la Dame Grise était autrefois la Dame de l'Aube).
 16. Au fond du ravin, **le gué du héron** et son énigme (conservée).
 17. **La clairière des brumelins**, où Gaspard est prisonnier :
@@ -159,7 +197,6 @@ parlée du héron, le combat de la clairière, la rencontre du Loup).
       **jamais retenu le nom** : il fallait le noter. Après un essai raté, un indice (« Quatre lettres… comme le lever
       du jour, en vieux français. »). Sans le nom : résister à la berceuse (mini-jeu de sons plus dur, ou l'Esprit) ;
     - **le Cœur la réveille** : la lumière revient, la Grise recule ;
-    - avec la médaille : « Tu portes la médaille des veilleurs… Ils sont revenus. »
 20. **Lisette** ne veut pas partir : « Elle est toute seule, je reste avec elle. » **Le cheval de bois de Tilo** la
     convainc : « Il est jaloux, hein ? Bon… on rentre. » Sans lui : le Barde ou un jet de Charme, plus difficile.
 21. Retour et fête au village.
@@ -168,7 +205,6 @@ parlée du héron, le combat de la clairière, la rencontre du Loup).
 
 | Détour | Ce qu'il donne | Où ça sert |
 |---|---|---|
-| Le puits | la médaille des veilleurs, la vision | lance la piste des veilleurs (Ossian), phrase de la Dame |
 | Tilo, à l'écurie | l'anecdote de la lumière bleue, **le cheval de bois** | convaincre Lisette |
 | Le chat de Corvine (voir ci-dessous) | **le verre de lune** | lire les pierres dressées |
 | Les pierres dressées | le secret du Loup | apaiser le Loup avec le Cœur |
@@ -197,9 +233,9 @@ Il achète des aides, avec un plafond (le tableau ne rapporte pas à l'infini) :
 | Briquet | sac de départ | éclairer (brièvement) |
 | Lanterne | achetée à Gaspard | éclairer la chambre de Lisette |
 | Lard | Berthe (mission, charme, ou achat) | attirer le chat ; le Loup |
-| Médaille des veilleurs | le puits | Ossian ; la Dame |
-| Modèle runique | les combles | ouvrir la crypte ; lire le nom dans le ravin |
-| Carte des veilleurs | la crypte | tracer la route de Brac |
+| Poème des veilleurs | la chambre | mener au puits |
+| Codex des veilleurs (le parchemin) | le puits | ouvrir la crypte ; lire le nom dans le ravin |
+| Carte des veilleurs | la crypte | Ossian (avec la vision) ; tracer la route de Brac |
 | Pierres de la fresque | les terriers (cousins de Pff) | reformer la fresque du ravin |
 | Nom de la Dame (Albe) | la fresque du ravin (décodée) | arrêter la berceuse |
 | Verre de lune | Corvine (contre le chat) | lire les pierres dressées |
@@ -210,7 +246,9 @@ Il achète des aides, avec un plafond (le tableau ne rapporte pas à l'infini) :
 ## Ce qui disparaît
 
 - Le morceau de carte du puits, la carte d'Ossian et le sentier caché (doublon avec Brac et la crypte).
-- La pièce ancienne, remplacée par la médaille des veilleurs.
+- La pièce ancienne et la médaille des veilleurs : le nom de la Dame suffit à gagner sa confiance.
+- L'escalier caché de la chambre et les combles : un seul passage secret dans l'auberge (le mur de la cave).
+- Ossian « dernier veilleur » : c'est un vieillard qui sait.
 - Le lien inexpliqué entre la pièce et le secret du Loup.
 - Le pain du four, remplacé par le lard près de la cheminée.
 - La lanterne donnée par Tilo (il ne donne plus que le cheval de bois).
@@ -261,12 +299,13 @@ Un seul système d'aides, commun à tous : un objet du sac, un drapeau ou un tal
 
 1. Les modules de jeu, le système d'aides, la page de test — **fait** (16fb439).
 1 bis. Les répliques qui comptent (passage doré, onglet « Ce qu'ils ont dit ») et le carnet d'enquête à imprimer.
-2. La chaîne de l'auberge : Berthe et le lard, Pff qui reste, la chambre, les combles, la crypte.
-   - **Fait** : la chambre (le mur du fond, découvert par un seul talent selon le groupe, l'escalier caché), la salle des veilleurs sous les toits (le
-     parchemin des veilleurs : cinq runes et leur sens, l'alphabet), la cave calme et le vieux mur (la rune à
-     dessiner dans le décor, le « ? » et la quête « L'alphabet oublié » sans le parchemin), la crypte (la carte des
-     veilleurs). Images à générer : `img-combles`, `img-crypte`.
-   - Reste : le lard, Pff qui reste avec le groupe, la médaille d'Ossian.
+2. La chaîne de l'auberge : Berthe et le lard, Pff qui reste, le poème de la chambre, le puits (codex et vision),
+   la crypte (carte, tunnel effondré), Ossian débloqué.
+   - **Fait** : la cave calme et le vieux mur (la rune à dessiner dans le décor, le « ? » et la quête « L'alphabet
+     oublié » sans le parchemin), la crypte (la carte des veilleurs).
+   - **À défaire** : l'escalier caché et les combles (commits 20f9803 et précédents) ; le parchemin passe au puits.
+   - Reste : le poème, le puits refait, le décor de la crypte, Ossian en deux temps, le lard, Pff qui reste.
+     Image à générer : `img-crypte` (`img-combles` n'est plus utile).
 3. La chambre de Lisette au moulin avec le chat, Corvine et le verre de lune, Tilo et le cheval de bois.
 4. La nuit dans la forêt, le mur de brume, le matin avec Brac, le tracé du chemin.
 5. Le Bois-Noir dans l'ombre : le carrefour, le ravin et sa fresque, les terriers, la clairière et Gaspard, le sanctuaire et la nouvelle fin.
