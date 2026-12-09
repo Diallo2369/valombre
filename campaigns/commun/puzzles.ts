@@ -1,4 +1,5 @@
 import type { DotsPuzzle } from '@/engine/types';
+import { CAST_RUNES } from '../../lib/runes';
 
 /**
  * La rune qui ouvre le vieux mur de la cave (« Ouvrir le passage secret », lib/runes.ts SIGILS) : la même dans la
@@ -7,15 +8,7 @@ import type { DotsPuzzle } from '@/engine/types';
  */
 export const RUNE_DU_MUR: Pick<DotsPuzzle, 'kind' | 'dots' | 'solution' | 'focus' | 'rule'> = {
 	kind: 'points',
-	dots: [
-		{ id: 'a', x: 50, y: 12 },
-		{ id: 'b', x: 22, y: 38 },
-		{ id: 'c', x: 78, y: 38 },
-		{ id: 'd', x: 50, y: 62 },
-		{ id: 'e', x: 22, y: 88 },
-		{ id: 'f', x: 78, y: 88 },
-	],
-	solution: ['a-b', 'a-c', 'b-f', 'c-e'],
+	...CAST_RUNES.mur,
 	focus: { x: 49, y: 50, size: 32 },
 	rule: 'Dessinez la rune',
 };

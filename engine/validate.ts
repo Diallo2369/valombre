@@ -1,5 +1,5 @@
 import { mapAvailable, moveNarration, placeOf, plainWord, puzzleKind, sceneChoices } from './engine';
-import { RUNES } from '../lib/runes';
+import { CAST_RUNES, RUNES } from '../lib/runes';
 import { CLASSES } from './rules';
 import type { Act, Campaign, Choice, Cond, Effect, MediaAsset, OrderPuzzle, PuzzleDef, Scene } from './types';
 
@@ -121,6 +121,8 @@ export function validateCampaign(campaign: Campaign, common: MediaAsset[]): stri
 				errors.push(`${aw} : un objet ou un talent ne déplace pas le groupe (il montre son effet sur place) ; si le geste est un trajet, ajouter travel: true`);
 			if (act.who) need(Boolean(campaign.npcs[act.who]), `${aw} : personnage inconnu « ${act.who} »`);
 			if (act.effects?.some((e) => 'message' in e)) errors.push(`${aw} : le résultat se raconte (text, lu à voix haute), pas dans une bulle (message)`);
+			if (act.roll) checkConds(aw, act.roll.easy?.if);
+			for (const e of act.effects ?? []) if ('rune' in e) need(e.rune in CAST_RUNES, `${aw} : rune inconnue « ${e.rune} »`);
 		}
 		for (const id of Object.keys(s.uses ?? {})) need(Boolean(campaign.items[id]), `${w} : objet utilisable inconnu « ${id} »`);
 		for (const id of Object.keys(s.talents ?? {})) need(id in CLASSES, `${w} : talent d’une classe inconnue « ${id} »`);
@@ -300,7 +302,7 @@ export function sceneActs(s: Scene): [string, Act][] {
 		...Object.entries(s.uses ?? {}).map(([id, a]): [string, Act] => [`objet « ${id} »`, a]),
 		...Object.entries(s.talents ?? {}).map(([id, a]): [string, Act] => [`talent « ${id} »`, a!]),
 		...(s.search?.spots ?? []).map((p): [string, Act] => [`fouille « ${p.id} »`, p]),
-	];
+	].flatMap(([w, a]): [string, Act][] => (a.roll ? [[w, a], [`${w} (dé raté)`, a.roll.failure]] : [[w, a]]));
 }
 
 /** Un mini-jeu se tient : sa solution existe sur son plateau. */

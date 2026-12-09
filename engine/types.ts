@@ -96,6 +96,8 @@ export type BaseEffect =
 	| { rest: true }
 	/** Message affiché en bulle. */
 	| { message: string }
+	/** Une rune se trace sur la scène (lib/runes CAST_RUNES) : la bonne qui s'allume, ou une ratée qui se brise. */
+	| { rune: string; ok: boolean }
 	/** Le groupe apprend un indice (campaign.clues), noté dans le journal. */
 	| { clue: string };
 
@@ -282,6 +284,20 @@ export interface Act {
 	 * Sinon un objet ou un talent montre son effet sur place, et le groupe décide lui-même de la suite.
 	 */
 	travel?: boolean;
+	/**
+	 * Le geste se tente aux dés : un talent, c'est le héros de la classe qui lance ; un objet, on choisit qui.
+	 * Réussi : l'action se joue. Raté : `failure` (sa phrase, ses effets), et l'on peut retenter.
+	 */
+	roll?: ActRoll;
+}
+
+export interface ActRoll {
+	stat: StatKey;
+	difficulty: Difficulty;
+	/** Plus facile quand… (la boîte à musique ouverte, le parchemin déroulé). */
+	easy?: { if: Cond[]; difficulty: Difficulty };
+	/** Le raté : jamais une impasse, il dit ce qui manque. */
+	failure: Act;
 }
 
 /** Une fouille : une illustration, des endroits à cliquer. */
@@ -853,6 +869,8 @@ export type GameEvent =
 	/** Un essai raté : `right` sur `total` justes (pièces bien placées, pas du bon chemin, traits) ; `extra` : traits en trop. */
 	| { kind: 'puzzle-wrong'; right: number; total: number; extra?: number }
 	| { kind: 'sfx'; id: string }
+	/** Une rune tracée sur la scène, bonne ou ratée (effet `rune`). */
+	| { kind: 'rune'; rune: string; ok: boolean }
 	/** Phrase de résultat (après un dé) lue en tête de la scène suivante. */
 	| { kind: 'narration'; text: string; who?: string }
 	/** Un coup en combat, pour l'animer : l'ennemi touché (carte qui tremble, cœur barré) ou un héros blessé. */

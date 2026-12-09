@@ -524,12 +524,14 @@ export const CH1_DEHORS: Scene[] = [
 		noRecall: true,
 		media: { image: 'img-fond-puits', music: 'mus-mystere', ambience: 'amb-puits', sfx: ['sfx-plouf'] },
 		redirects: [{ if: [{ flag: 'puits-fini' }], to: 'puits-niche' }],
-		note: 'Mini-jeu : reproduire la berceuse avec les cailloux. Elle court, folle, tant qu’on n’a pas ouvert la boîte à musique de la Dame (vendue cher par Gaspard : il faut des missions) et que le barde ne joue pas avec elle. Sans la boîte : le « ? », qui ouvre la quête de la musique perdue.',
+		note: 'Le barde rechante la berceuse (dé de charme). Elle court, folle : sans la boîte à musique de la Dame (vendue cher par Gaspard, il faut des missions) c’est difficile, avec elle c’est facile. Un raté ouvre la quête de la musique perdue et dit où chercher.',
 		lines: [
 			{ who: 'narrateur', text: 'L’eau vous arrive aux chevilles. Sur la paroi, une pierre est gravée d’une lanterne entourée de rayons. C’est elle qui brille faiblement.' },
 			{ who: 'narrateur', text: 'Et la berceuse… elle sort de la pierre. Mais ici, tout près, elle ne berce plus personne : elle court, elle s’emballe, folle comme une rivière en crue.' },
 			{ who: 'narrateur', text: 'Autour de la pierre gravée, quatre cailloux dépassent du mur. Quand on les touche, ils chantent, chacun sa note. On dirait que la pierre attend qu’on lui rechante sa berceuse… mais à ce rythme-là ?' },
 			{ who: 'narrateur', text: '« Compte les pierres, une à une, en bas »… Vous repensez au poème des veilleurs, et vous regardez les quatre cailloux.', if: [{ item: 'poeme-veilleurs' }] },
+			{ who: 'narrateur', text: 'Cette musique est trop folle pour être suivie à l’oreille. Il faudrait un instrument qui la connaisse… Au village, quelqu’un vend bien des choses venues de très loin ?', if: [{ tries: 1 }, { notFlag: 'boite-ouverte' }] },
+			{ who: 'narrateur', text: 'La boîte à musique joue toujours : la berceuse s’est calmée. C’est le moment, pour le barde.', if: [{ flag: 'boite-ouverte' }] },
 			// Le barde reconnaît la mélodie : c'est l'indice vers la boîte de Gaspard.
 			{ who: 'narrateur', text: 'Le barde fronce les sourcils. Cette mélodie, il l’a déjà entendue quelque part… toute petite, comme sortie d’une boîte à musique.', if: [{ notItem: 'boite-musique' }] },
 			{ who: 'narrateur', text: 'Vous bâillez sans le vouloir. Cette chanson donne terriblement sommeil… Mieux vaut ne pas rester là trop longtemps.' },
@@ -541,51 +543,22 @@ export const CH1_DEHORS: Scene[] = [
 				again: true,
 			},
 		},
+		// Le barde rechante la berceuse aux dés : presque impossible tant qu'elle court, folle ; facile avec la boîte de la Dame.
 		talents: {
 			barde: {
-				if: [{ flag: 'boite-ouverte' }],
-				text: 'Vous prenez la mélodie de la boîte, et vous la jouez avec elle, tout doux, note à note. La pierre vous écoute… et sa berceuse se calme, jusqu’à prendre votre pas. Chaque caillou s’allume quand il chante.',
-				effects: [{ setFlag: 'barde-joue' }],
-				again: true,
-			},
-		},
-		puzzle: {
-			title: 'La berceuse de la pierre',
-			prompt: 'Écoutez la berceuse, puis faites glisser les cailloux dans l’ordre de ses notes. Touchez un caillou pour l’entendre.',
-			pieces: [
-				{ id: 'grosse', label: 'Le gros caillou', icon: '🪨', sound: 'cloche-grave' },
-				{ id: 'brillante', label: 'Le caillou qui brille', icon: '💎', sound: 'clochette' },
-				{ id: 'ronde', label: 'Le caillou rond', icon: '🪨', sound: 'cloche-moyenne' },
-				{ id: 'petite', label: 'Le petit caillou', icon: '🪨', sound: 'cloche-petite' },
-			],
-			space: 'grotte',
-			listen: { label: '👂 Écouter la berceuse', sequence: ['cloche-moyenne', 'cloche-petite', 'clochette', 'cloche-grave'] },
-			ring: '🎵 Faire chanter les cailloux',
-			rush: true,
-			// La boîte ouverte, et le barde qui joue avec elle : le groupe est toujours complet, il y a toujours un barde.
-			help: {
-				if: [{ flag: 'boite-ouverte' }, { flag: 'barde-joue' }],
-				text: 'La boîte à musique joue : la berceuse s’est calmée, et chaque caillou brille quand il chante.',
-			},
-			mystery: 'Cette berceuse court, folle comme un fleuve en crue : personne ne pourrait la suivre. Il faudrait une musique pour la calmer… celle que la Dame a perdue, peut-être. Qui, à Combeloup, vend des choses venues de très loin ?',
-			mysteryQuest: 'q-boite',
-			slots: [
-				{ id: 'n1', label: '1re note' },
-				{ id: 'n2', label: '2e note' },
-				{ id: 'n3', label: '3e note' },
-				{ id: 'n4', label: '4e note' },
-			],
-			solution: { n1: 'ronde', n2: 'petite', n3: 'brillante', n4: 'grosse' },
-			hints: [
-				'Plus un caillou est petit, plus il chante aigu : celui qui brille est le plus aigu de tous, le gros le plus grave.',
-				'Une berceuse calme, ça se suit note à note, en regardant quel caillou s’allume.',
-			],
-			success: {
-				to: 'puits-niche',
-				text: 'La dernière note s’éteint doucement, avec celle de la boîte. La pierre gravée frémit… et pivote sur elle-même, comme une porte. Derrière, il y a une niche.',
+				roll: {
+					stat: 'charme',
+					difficulty: 'difficile',
+					easy: { if: [{ flag: 'boite-ouverte' }], difficulty: 'facile' },
+					failure: {
+						text: 'Vous essayez de suivre la berceuse, note à note… mais elle file plus vite que vos doigts, saute, s’emballe, et vous perdez le fil. Les cailloux se taisent.',
+						effects: [{ quest: 'q-boite', status: 'active', if: [{ notFlag: 'boite-ouverte' }, { quest: 'q-boite', status: 'none' }] }],
+					},
+				},
+				text: 'Vous prenez la mélodie, et vous la jouez tout doux, note à note. La pierre vous écoute… et sa berceuse se calme, jusqu’à prendre votre pas. La dernière note s’éteint. La pierre gravée frémit, et pivote sur elle-même, comme une porte. Derrière, il y a une niche.',
 				effects: [{ xp: 1 }, { quest: 'q-boite', status: 'done', if: [{ quest: 'q-boite', status: 'active' }] }],
+				to: 'puits-niche',
 			},
-			giveUp: { label: 'Remonter pour l’instant', outcome: { to: 'puits' } },
 		},
 		choices: REMONTER_DU_PUITS,
 	},

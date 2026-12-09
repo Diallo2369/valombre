@@ -26,7 +26,7 @@ const VERTICES_AFTER = 5;
  * Un segment du modèle, tracé à main levée comme par quelqu'un : il ondule un peu de part et d'autre de la ligne
  * droite (toujours le même tremblé pour un même segment), et ses bouts ne tombent pas pile sur les sommets.
  */
-function handDrawn(a: { x: number; y: number }, b: { x: number; y: number }, seed: number) {
+export function handDrawn(a: { x: number; y: number }, b: { x: number; y: number }, seed: number) {
 	const [dx, dy] = [b.x - a.x, b.y - a.y];
 	const len = Math.hypot(dx, dy) || 1;
 	const [nx, ny] = [-dy / len, dx / len];

@@ -11,6 +11,9 @@ import {
 	placeOf,
 	choiceHint,
 	resolveCheck,
+	resolveActRoll,
+	actRoll,
+	type ActSource,
 	takeChoice,
 	bardSong,
 	buyItem,
@@ -34,7 +37,7 @@ import {
 	type ChoiceRef,
 	type PuzzleAnswer,
 } from '@/engine/engine';
-import { DIFFICULTY, STAT_LABEL, evaluateRoll, rollD6, type AbilityId, type RollResult } from '@/engine/rules';
+import { DIFFICULTY, STAT_LABEL, TALENTS, evaluateRoll, rollD6, type AbilityId, type RollResult } from '@/engine/rules';
 import type { Hex } from '@/engine/board';
 import type { Campaign, Character, CombatDef, CombatState, Game, GameEvent, MapPin, StepResult } from '@/engine/types';
 import { AudioDirector } from '@/lib/audio';
@@ -44,6 +47,7 @@ import { VoicePlayer, speechSupported, type PlayerState, type VoiceItem } from '
 import { voiceHash, voiceIndex, voiceKey } from '@/engine/voices';
 import { BagDrawer, type TryResult } from './puzzles/BagDrawer';
 import { lightBurst } from './fx/burst';
+import { RuneCast } from './RuneCast';
 import { ActionDock, SearchView, ShopView, TalentPopin, TryActions } from './AdventureTools';
 import { ScreenFx } from './fx/fairy';
 import { CharacterSheet } from './CharacterSheet';
@@ -89,6 +93,8 @@ interface Toast {
 
 type PendingRoll =
 	| { kind: 'check'; ref: ChoiceRef; request: RollRequest }
+	/** Un talent ou un objet qui se tente aux dés (Act.roll). */
+	| { kind: 'act'; src: ActSource; request: RollRequest }
 	| { kind: 'talk'; request: RollRequest }
 	| { kind: 'flee'; request: RollRequest };
 
@@ -125,6 +131,8 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 	/** Les objets-trophées gagnés, affichés en grand l'un après l'autre. */
 	/** Les objets trouvés, un à la fois : ils surgissent puis filent en orbe jusqu'au sac. */
 	const [trophies, setTrophies] = useState<{ id: string; qty: number; n: number }[]>([]);
+	/** La rune que trace le mage (effet `rune`), bonne ou ratée. */
+	const [runeCast, setRuneCast] = useState<{ rune: string; ok: boolean; n: number } | null>(null);
 	const foundSeq = useRef(0);
 	const bagBtn = useRef<HTMLButtonElement>(null);
 	const [pending, setPending] = useState<PendingRoll | null>(null);
@@ -480,6 +488,8 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 		if (quests.length) setQuestPops((q) => [...q, ...quests]);
 		const won = events.flatMap((e) => (e.kind === 'item-found' ? [{ id: e.itemId, qty: e.qty, n: ++foundSeq.current }] : []));
 		if (won.length) setTrophies((t) => [...t, ...won]);
+		const rune = events.find((e): e is Extract<GameEvent, { kind: 'rune' }> => e.kind === 'rune');
+		if (rune) setRuneCast({ rune: rune.rune, ok: rune.ok, n: ++foundSeq.current });
 		if (!fresh.length) return;
 		setToasts((t) => [...t, ...fresh].slice(-5));
 		for (const t of fresh) window.setTimeout(() => setToasts((all) => all.filter((x) => x.id !== t.id)), Math.max(6000, readMs(t.text) + 2000));
@@ -569,8 +579,20 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 		resolveWith(p, hero.id, evaluateRoll(rollD6(), hero.stats[p.request.stat], p.request.difficulty, p.request.harder ?? 0));
 	};
 
+	/** Un geste qui se tente aux dés : le volet se ferme et le dé s'affiche (un talent : c'est son héros qui lance). */
+	const tryRolled = (src: ActSource) => {
+		const r = actRoll(campaign, game, src);
+		if (!r) return false;
+		const hero = r.heroId ? party.find((c) => c.id === r.heroId) : undefined;
+		const title = 'item' in src ? (campaign.items[src.item]?.name ?? src.item) : `${hero?.name ?? ''} : ${hero ? TALENTS[hero.classId].name : ''}`;
+		closePanel();
+		setPending({ kind: 'act', src, request: { title, stat: r.stat, difficulty: r.difficulty, heroId: r.heroId, cancellable: true } });
+		return true;
+	};
+
 	const resolveWith = (p: PendingRoll, heroId: string, roll: RollResult, rerollBy?: string) => {
 		if (p.kind === 'check') apply(resolveCheck(campaign, game, p.ref, heroId, roll, rerollBy));
+		else if (p.kind === 'act') apply(resolveActRoll(campaign, game, p.src, heroId, roll, rerollBy));
 		else if (p.kind === 'talk') apply(combatTurn(campaign, game, { kind: 'talk', roll, rerollBy }));
 		else if (p.kind === 'flee') apply(combatTurn(campaign, game, { kind: 'flee', roll, rerollBy }));
 	};
@@ -656,6 +678,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 	 * phrase reste sous l'objet.
 	 */
 	const tryHere = (itemId: string, at?: { x: number; y: number }): TryResult => {
+		if (tryRolled({ item: itemId })) return { ok: true };
 		const r = tryItem(campaign, game, itemId);
 		const ok = !r.events.some((e) => e.kind === 'sfx' && e.id === 'sfx-echec');
 		if (!ok) {
@@ -1114,6 +1137,23 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 					: null}
 			</div>
 
+			{runeCast ? (
+				<RuneCast
+					key={runeCast.n}
+					rune={runeCast.rune}
+					ok={runeCast.ok}
+					onPeak={(ok) => {
+						if (fx !== 'full') return;
+						const mid = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+						if (ok) {
+							lightBurst(mid);
+							screenFx.current?.celebrate(mid);
+						}
+					}}
+					onDone={() => setRuneCast(null)}
+				/>
+			) : null}
+
 			{trophies[0] && campaign.items[trophies[0].id] ? (
 				<ItemFound
 					key={trophies[0].n}
@@ -1152,7 +1192,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 
 			{panel === 'journal' ? <JournalPopin campaign={campaign} game={game} focus={journalFocus} onClose={closePanel} /> : null}
 			{panel === 'talents' ? (
-				<TalentPopin party={party} media={media} onClose={closePanel} onTalent={(id) => apply(tryTalent(campaign, game, id))} />
+				<TalentPopin party={party} media={media} onClose={closePanel} onTalent={(id) => tryRolled({ talent: id }) || apply(tryTalent(campaign, game, id))} />
 			) : null}
 			{panel === 'talents-voir' ? <TalentPopin party={party} media={media} onClose={closePanel} /> : null}
 			{panel === 'sac' || panel === 'sac-voir' ? (

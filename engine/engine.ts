@@ -326,6 +326,8 @@ export function applyEffects(campaign: Campaign, game: Game, effects: Effect[] |
 			events.push({ kind: 'toast', text: 'Repos : PV et pouvoirs rechargés.', tone: 'good' });
 		} else if ('message' in e) {
 			events.push({ kind: 'toast', text: e.message, tone: 'info' });
+		} else if ('rune' in e) {
+			events.push({ kind: 'rune', rune: e.rune, ok: e.ok });
 		} else if ('clue' in e) {
 			if ((state.clues ?? []).includes(e.clue)) continue;
 			state.clues = [...(state.clues ?? []), e.clue];
@@ -549,6 +551,7 @@ export function tryItem(campaign: Campaign, game: Game, itemId: string): StepRes
 	const key = `fait:${scene.id}:objet:${itemId}`;
 	const name = campaign.items[itemId]?.name ?? itemId;
 	if (!actReady(work, act, key)) return fumble(work, `🎒 ${NOTHING_ITEM[Math.floor(Math.random() * NOTHING_ITEM.length)](name)}`);
+	if (act.roll) throw new Error('Ce geste se tente aux dés (actRoll)');
 	log(work.state, 'effect', `On utilise : ${name}`);
 	if (act.consume) applyEffects(campaign, work, [{ removeItem: itemId }], []);
 	return performAct(campaign, work, scene, act, key, []);
@@ -564,8 +567,47 @@ export function tryTalent(campaign: Campaign, game: Game, heroId: string): StepR
 	const key = `fait:${scene.id}:talent:${hero.classId}`;
 	const talent = TALENTS[hero.classId];
 	if (!actReady(work, act, key)) return fumble(work, `${talent.icon} ${hero.name} ${talent.nothing}`);
+	if (act.roll) throw new Error('Ce geste se tente aux dés (actRoll)');
 	log(work.state, 'effect', `${hero.name} : ${talent.name}`);
 	return performAct(campaign, work, scene, act, key, []);
+}
+
+/** D'où vient un geste : un objet du sac, ou le talent d'un héros. */
+export type ActSource = { item: string } | { talent: string };
+
+function actOf(campaign: Campaign, game: Game, src: ActSource) {
+	const scene = getScene(campaign, game.state.sceneId);
+	if ('item' in src) return { scene, act: scene.uses?.[src.item], key: `fait:${scene.id}:objet:${src.item}` };
+	const hero = game.party.find((c) => c.id === src.talent);
+	return { scene, hero, act: hero ? scene.talents?.[hero.classId] : undefined, key: `fait:${scene.id}:talent:${hero?.classId}` };
+}
+
+/** Ce geste se tente aux dés, ici et maintenant ? Alors : la caractéristique, la difficulté, et qui lance (un talent : son héros). */
+export function actRoll(campaign: Campaign, game: Game, src: ActSource) {
+	const { act, key } = actOf(campaign, game, src);
+	if (!act?.roll || !actReady(game, act, key)) return null;
+	const easy = act.roll.easy && evalAll(game, act.roll.easy.if);
+	return { stat: act.roll.stat, difficulty: easy ? act.roll.easy!.difficulty : act.roll.difficulty, heroId: 'talent' in src ? src.talent : undefined };
+}
+
+/** Le dé d'un geste est lancé : réussi, le geste se joue ; raté, son `failure` (on peut retenter). */
+export function resolveActRoll(campaign: Campaign, game: Game, src: ActSource, heroId: string, roll: RollResult, usedRerollBy?: string): StepResult {
+	const work: Game = { state: clone(game.state), party: clone(game.party) };
+	const { scene, act, key } = actOf(campaign, work, src);
+	if (!act?.roll) throw new Error('Ce geste ne se tente pas aux dés');
+	if (usedRerollBy) spendPower(work, usedRerollBy);
+	const hero = work.party.find((c) => c.id === heroId);
+	const what = 'item' in src ? (campaign.items[src.item]?.name ?? src.item) : TALENTS[hero?.classId ?? 'barde'].name;
+	log(work.state, 'roll', `${hero?.name ?? '?'} tente (${what}) : ${roll.die} + ${roll.stat} = ${roll.total} → ${roll.success ? 'réussite' : 'échec'}`);
+	const events: GameEvent[] = [{ kind: 'sfx', id: roll.success ? 'sfx-succes' : 'sfx-echec' }];
+	if ('item' in src && act.consume && roll.success) applyEffects(campaign, work, [{ removeItem: src.item }], events);
+	if (roll.success) return withEvents(performAct(campaign, work, scene, act, key, []), events);
+	bumpTries(work.state, scene.id);
+	return withEvents(performAct(campaign, work, scene, { ...act.roll.failure, again: true }, `${key}:rate`, []), events);
+}
+
+function withEvents(r: StepResult, before: GameEvent[]): StepResult {
+	return { ...r, events: [...before, ...r.events] };
 }
 
 /** Échoppe : ce qui est à vendre maintenant (certains objets n'apparaissent qu'après un indice). */

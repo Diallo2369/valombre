@@ -98,3 +98,21 @@ export const SIGILS: { id: string; name: string; strokes: [number, number, numbe
 		],
 	},
 ];
+
+/**
+ * Les runes qu'un héros trace dans une scène (effet `rune`) : des points en % d'un carré, et les traits qui les relient.
+ * « mur » : la rune du vieux mur de la cave (« Ouvrir le passage secret »), la même que dans le jeu de l'atelier.
+ */
+export const CAST_RUNES: Record<string, { dots: { id: string; x: number; y: number }[]; solution: string[] }> = {
+	mur: {
+		dots: [
+			{ id: 'a', x: 50, y: 12 },
+			{ id: 'b', x: 22, y: 38 },
+			{ id: 'c', x: 78, y: 38 },
+			{ id: 'd', x: 50, y: 62 },
+			{ id: 'e', x: 22, y: 88 },
+			{ id: 'f', x: 78, y: 88 },
+		],
+		solution: ['a-b', 'a-c', 'b-f', 'c-e'],
+	},
+};

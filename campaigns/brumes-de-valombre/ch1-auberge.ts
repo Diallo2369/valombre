@@ -1,6 +1,5 @@
 import type { Scene } from '@/engine/types';
 import { LEADS, POEME_STROPHES } from './bible';
-import { RUNE_DU_MUR, RUNE_MYSTERE } from '../commun/puzzles';
 
 /**
  * CHAPITRE 1 — Une nuit au Chaudron Fêlé (intérieur de l'auberge)
@@ -959,24 +958,32 @@ export const CH1_AUBERGE: Scene[] = [
 			{ who: 'narrateur', text: 'Vous vous approchez du vieux mur. Au centre, une grande pierre lisse, plus claire que les autres. Un filet de lueur bleue suinte de ses joints.' },
 			{ who: 'narrateur', text: 'Dans la pierre, un creux en forme de rune, comme si on avait arraché une clé. Le creux est usé par le temps : on devine seulement, en bas, deux traits qui se croisent.' },
 			{ who: 'pff', text: 'Pff ! Ça sent l’eau froide… et la vieille chanson !', if: [{ flag: 'pff-ami' }, { notItem: 'parchemin-veilleurs' }] },
+			{ who: 'narrateur', text: 'Le mage sent une vieille magie dormir dans la pierre. Mais quelle rune tracer ? Sans l’alphabet des veilleurs, il pourrait dessiner n’importe quoi… Les anciens disaient que les veilleurs écrivaient leurs secrets là où ils dormaient.', if: [{ tries: 1 }, { notFlag: 'aide-rune' }] },
 		],
+		onEnter: [{ quest: 'q-alphabet', status: 'active', if: [{ notItem: 'parchemin-veilleurs' }, { quest: 'q-alphabet', status: 'none' }] }],
 		uses: {
 			'parchemin-veilleurs': {
-				text: 'Vous déroulez le parchemin des veilleurs près du mur. Plusieurs runes, chacune avec son sens… Laquelle ouvre ce mur ?',
+				text: 'Vous déroulez le parchemin des veilleurs contre le mur. Rune après rune, vous comparez… Celle-là ! « Ouvrir le passage » : un toit pointu, deux traits qui se croisent en bas. Exactement le creux de la pierre. Reste à la tracer, et ça, c’est un travail de mage.',
 				effects: [{ setFlag: 'aide-rune' }],
 				again: true,
 			},
 		},
-		puzzle: {
-			...RUNE_DU_MUR,
-			title: 'La rune du mur',
-			prompt: 'Le creux du mur a la forme d’une rune. Redessinez-la du doigt sur la pierre.',
-			help: { if: [{ flag: 'aide-rune' }], text: 'Le parchemin des veilleurs : laquelle de ses runes ouvre un passage ?' },
-			mystery: RUNE_MYSTERE,
-			mysteryQuest: 'q-alphabet',
-			hints: ['Derrière ce mur, il y a une salle : quelle rune ouvre un passage ?', 'Deux traits qui se croisent en bas, un toit pointu en haut.'],
-			success: { to: 'crypte', effects: [{ setFlag: 'crypte-ouverte' }], text: 'La rune s’allume d’un bleu de glace. Un grondement sourd… et la grande pierre recule, puis glisse sur le côté.' },
-			giveUp: { label: 'Laisser le mur pour l’instant', outcome: { to: 'cave-calme' } },
+		// Le mage trace la rune aux dés, mais seulement s'il sait laquelle (le parchemin déroulé) : sinon il hésite.
+		talents: {
+			mage: {
+				if: [{ flag: 'aide-rune' }],
+				roll: {
+					stat: 'esprit',
+					difficulty: 'moyen',
+					failure: {
+						text: 'Le trait dérape. La rune grésille, se tord… et se brise en étincelles grises. Le mur ne bouge pas. Le mage souffle sur ses doigts engourdis : il faudra recommencer, plus calmement.',
+						effects: [{ rune: 'mur', ok: false }],
+					},
+				},
+				text: 'Le mage pose deux doigts sur la pierre et trace la rune, lentement. Un trait, puis un autre… La rune s’allume d’un bleu de glace. Un grondement sourd, et la grande pierre recule, puis glisse sur le côté.',
+				effects: [{ rune: 'mur', ok: true }, { setFlag: 'crypte-ouverte' }, { xp: 1 }],
+				to: 'crypte',
+			},
 		},
 		choices: [{ label: 'Retourner dans la cave', to: 'cave-calme' }],
 	},
