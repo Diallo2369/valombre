@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { DotsPuzzle } from '@/engine/types';
 import { scoreFigure, type Pt, type Stroke } from '@/lib/trace';
 import { GameIcon } from '../GameIcon';
+import { Parchment } from './Parchment';
 import { PuzzleShell, type BoardProps } from './PuzzleShell';
 import { TraceSurface } from './TraceSurface';
 
@@ -17,8 +18,6 @@ import { TraceSurface } from './TraceSurface';
  */
 /** Le temps de dessiner un segment du modèle (lentement, qu'on ait le temps de suivre). */
 const DRAW_S = 1.2;
-/** La plongée dans le décor (styles : .puzzle-zoom) : le modèle attend qu'elle soit finie. */
-const ZOOM_S = 3.2;
 /** Les aides se gagnent : revoir la rune après 4 essais ratés, ses sommets après 5. */
 const REPLAY_AFTER = 4;
 const VERTICES_AFTER = 5;
@@ -45,7 +44,7 @@ function handDrawn(a: { x: number; y: number }, b: { x: number; y: number }, see
 	return d;
 }
 
-export function DotsBoard({ puzzle, tries, lastWrong, helped, onSubmit, onGiveUp, backdrop, onBag, replay = 0 }: BoardProps<DotsPuzzle>) {
+export function DotsBoard({ puzzle, tries, lastWrong, helped, onSubmit, onGiveUp, media, backdrop, onBag, replay = 0 }: BoardProps<DotsPuzzle>) {
 	const [strokes, setStrokes] = useState<Stroke[]>([]);
 	// Le jeu dans le décor : on trace sur l'image de la scène, en gros plan, sans rien autour.
 	const scenic = Boolean(puzzle.focus && backdrop);
@@ -53,17 +52,25 @@ export function DotsBoard({ puzzle, tries, lastWrong, helped, onSubmit, onGiveUp
 	const [demo, setDemo] = useState(0);
 	// « Obtenir de l'aide » : les sommets de la rune s'allument, comme de petites flammes.
 	const [vertices, setVertices] = useState(false);
+	/*
+	 * Dans le décor, l'aide (le parchemin des veilleurs) s'ouvre à côté de la pierre : ses runes et leur sens, à nous
+	 * de trouver laquelle dessiner. Ailleurs, l'aide dessine la rune sous nos yeux.
+	 */
+	const [scroll, setScroll] = useState(false);
+	const opened = useRef(0);
 	useEffect(() => {
-		if (helped) setDemo((d) => d + 1);
-	}, [helped, replay]);
+		if (!helped) return;
+		if (scenic) {
+			setScroll(true);
+			opened.current += 1;
+		} else setDemo((d) => d + 1);
+	}, [helped, replay, scenic]);
 	useEffect(() => {
 		if (!demo) return;
-		const lead = scenic && demo === 1 ? ZOOM_S : 0;
-		const id = window.setTimeout(() => setDemo(0), (lead + puzzle.solution.length * DRAW_S + 0.8) * 1000);
+		const id = window.setTimeout(() => setDemo(0), (puzzle.solution.length * DRAW_S + 0.8) * 1000);
 		return () => window.clearTimeout(id);
-	}, [demo, puzzle.solution.length, scenic]);
+	}, [demo, puzzle.solution.length]);
 	const dot = (id: string) => puzzle.dots.find((d) => d.id === id)!;
-	const lead = scenic && demo === 1 ? ZOOM_S : 0;
 	const tol = puzzle.tolerance ?? 7;
 	const segments = puzzle.solution.map((e) => e.split('-').map((id) => [dot(id).x, dot(id).y]) as [Pt, Pt]);
 	/*
@@ -94,7 +101,7 @@ export function DotsBoard({ puzzle, tries, lastWrong, helped, onSubmit, onGiveUp
 			{puzzle.solution.map((e, i) => {
 				const [a, b] = e.split('-').map(dot);
 				const d = handDrawn(a, b, i + 1);
-				const style = { '--delay': `${lead + i * DRAW_S}s`, '--draw': `${DRAW_S}s` } as React.CSSProperties;
+				const style = { '--delay': `${i * DRAW_S}s`, '--draw': `${DRAW_S}s` } as React.CSSProperties;
 				return (
 					<g key={e} style={style}>
 						<path d={d} pathLength={1} className="dots__model-glow" />
@@ -134,6 +141,13 @@ export function DotsBoard({ puzzle, tries, lastWrong, helped, onSubmit, onGiveUp
 			<section className="puzzle puzzle--scenic" aria-label={puzzle.title} data-drop="puzzle">
 				<h2 className="puzzle__rule">{puzzle.rule ?? puzzle.title}</h2>
 				{surface}
+				{scroll ? (
+					<Parchment
+						image={media['parchemin-veilleurs']}
+						className={`dots-scroll${opened.current <= 1 ? ' is-first' : ''}`}
+						onClose={() => setScroll(false)}
+					/>
+				) : null}
 				<div className="dots-bar">
 					{wrong ? <p className="dots-bar__say" aria-live="polite">{wrong}</p> : null}
 					<div className="dots-bar__row">

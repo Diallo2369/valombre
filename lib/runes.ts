@@ -41,3 +41,60 @@ export function runeStrokes(letter: string): [number, number, number, number][] 
 		return [a[0], a[1], b[0], b[1]];
 	});
 }
+
+/**
+ * Les grandes runes des veilleurs, celles qui ont un sens (sur le parchemin des veilleurs) : chacune est un dessin
+ * de quelques traits dans un carré de 100 × 100, et un mot. La rune du mur de la cave est la Porte : le mur cache
+ * une salle. Les autres trompent l'œil, ou servent ailleurs (le Loup aux pierres dressées, le Sommeil au sanctuaire).
+ */
+export const SIGILS: { id: string; name: string; strokes: [number, number, number, number][] }[] = [
+	{
+		id: 'porte',
+		name: 'la Porte',
+		strokes: [
+			[50, 12, 22, 38],
+			[50, 12, 78, 38],
+			[22, 38, 78, 88],
+			[78, 38, 22, 88],
+		],
+	},
+	{
+		id: 'gardien',
+		name: 'le Gardien',
+		strokes: [
+			[50, 10, 50, 90],
+			[50, 42, 22, 16],
+			[50, 42, 78, 16],
+		],
+	},
+	{
+		id: 'lumiere',
+		name: 'la Lumière',
+		strokes: [
+			[50, 10, 80, 50],
+			[80, 50, 50, 90],
+			[50, 90, 20, 50],
+			[20, 50, 50, 10],
+			[50, 30, 50, 70],
+		],
+	},
+	{
+		id: 'sommeil',
+		name: 'le Sommeil',
+		strokes: [
+			[20, 22, 80, 22],
+			[80, 22, 20, 78],
+			[20, 78, 80, 78],
+		],
+	},
+	{
+		id: 'loup',
+		name: 'le Loup',
+		strokes: [
+			[30, 10, 30, 90],
+			[30, 22, 72, 46],
+			[72, 46, 30, 70],
+			[72, 46, 72, 90],
+		],
+	},
+];

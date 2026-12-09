@@ -4520,6 +4520,114 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 	text-shadow: 0 2px 10px rgb(0 0 0 / 90%), 0 0 24px rgb(255 210 122 / 35%);
 }
 
+/* Le parchemin des veilleurs : l'image vide, et par-dessus, écrits à l'encre, les runes et leur sens puis l'alphabet. */
+.parchment {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.6em;
+	aspect-ratio: 1086 / 1448;
+	padding: 17% 13% 13%;
+	border: 0;
+	background: center / contain no-repeat;
+	color: #3a2410;
+	font: inherit;
+	cursor: pointer;
+	filter: drop-shadow(0 16px 30px rgb(0 0 0 / 60%));
+
+	&__title {
+		font-family: var(--font-title);
+		font-size: clamp(0.8rem, 1.3vw, 1.1rem);
+		font-weight: 700;
+		letter-spacing: 0.05em;
+
+		&--small {
+			font-size: clamp(0.7rem, 1vw, 0.9rem);
+		}
+	}
+
+	&__sigils {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: 0.5em 0.8em;
+		width: 100%;
+	}
+
+	&__sigil {
+		display: grid;
+		justify-items: center;
+		gap: 0.15em;
+
+		svg {
+			width: 72%;
+			aspect-ratio: 1;
+			fill: none;
+			stroke: #3a2410;
+			stroke-width: 7;
+			stroke-linecap: round;
+			opacity: 0.88;
+		}
+
+		span {
+			font-family: var(--font-title);
+			font-size: clamp(0.55rem, 0.85vw, 0.78rem);
+			font-weight: 700;
+		}
+	}
+
+	&__rule {
+		width: 70%;
+		height: 1px;
+		background: linear-gradient(90deg, transparent, rgb(58 36 16 / 55%), transparent);
+	}
+
+	&__alphabet {
+		display: grid;
+		grid-template-columns: repeat(7, 1fr);
+		gap: 0.25em 0.2em;
+		width: 100%;
+	}
+
+	&__letter {
+		display: grid;
+		justify-items: center;
+		font-family: var(--font-title);
+		font-size: clamp(0.5rem, 0.75vw, 0.7rem);
+		font-weight: 700;
+
+		.rune {
+			width: 1.3em;
+			height: 1.75em;
+			stroke: #3a2410;
+			stroke-width: 0.6;
+		}
+	}
+}
+
+/* À côté de la pierre, le parchemin arrive doucement, en glissant et en se redressant. */
+.dots-scroll {
+	position: absolute;
+	top: 50%;
+	left: calc(100% + 40px);
+	translate: 0 -50%;
+	width: min(calc(var(--zone, 400px) * 0.7), calc((100vw - var(--zone, 400px)) / 2 - 56px));
+	animation: scroll-in 1s cubic-bezier(0.2, 0.8, 0.2, 1);
+
+	&.is-first {
+		animation-delay: 3s;
+		animation-fill-mode: backwards;
+	}
+}
+
+@keyframes scroll-in {
+	from {
+		opacity: 0;
+		translate: 40px -50%;
+		rotate: 5deg;
+		scale: 0.9;
+	}
+}
+
 .dots.dots--scene {
 	width: 100%;
 	border-radius: 0;
@@ -4583,7 +4691,8 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 	}
 
 	.puzzle-spot,
-	.puzzle--scenic {
+	.puzzle--scenic,
+	.dots-scroll {
 		animation: none;
 		opacity: 1;
 	}

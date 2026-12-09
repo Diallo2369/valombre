@@ -1,4 +1,4 @@
-import type { Act, Campaign, ClassId, Item, PuzzleDef, Scene } from '@/engine/types';
+import type { Act, Campaign, Item, PuzzleDef, Scene } from '@/engine/types';
 import { COMMON_STYLE } from '../commun/media';
 import { BRUMES_DE_VALOMBRE } from '../brumes-de-valombre';
 
@@ -14,7 +14,7 @@ const ITEMS: Record<string, Item> = {
 	'verre-rouge': { id: 'verre-rouge', name: 'Le verre rouge', description: 'Posé sur un message hachuré, il efface le rouge.', icon: 'shard' },
 	'verre-lune': { id: 'verre-lune', name: 'Le verre de lune', description: 'Un éclat de verre vert : dessous, on voit ce que la lune seule éclaire.', icon: 'shard' },
 	miroir: { id: 'miroir', name: 'Le miroir', description: 'Il remet à l’endroit un texte écrit à l’envers.', icon: 'mirror' },
-	'modele-runique': { id: 'modele-runique', name: 'Le modèle runique', description: 'L’alphabet des veilleurs, et une rune à reproduire.', icon: 'scroll' },
+	'modele-runique': { id: 'modele-runique', name: 'Le parchemin des veilleurs', description: 'Les grandes runes des veilleurs et leur sens, et leur alphabet.', icon: 'scroll', image: 'parchemin-veilleurs' },
 	'carte-veilleurs': { id: 'carte-veilleurs', name: 'La carte des veilleurs', description: 'Elle nomme les repères du bois.', icon: 'map' },
 	oreille: { id: 'oreille', name: 'Le cornet', description: 'Il ralentit les sons, comme l’oreille du barde.', icon: 'horn' },
 };
@@ -27,7 +27,7 @@ type Draft = PuzzleDef extends infer P ? (P extends PuzzleDef ? Omit<P, 'success
  * Une scène d'essai, toujours en jeu caché (`secret`) : la scène se joue d'abord, et c'est l'objet utilisé ici qui
  * fait apparaître le jeu ; gagné, l'écran se désagrège. `talk` en fait une vraie mise en situation (un personnage qui parle).
  */
-function test(id: string, title: string, image: string, item: keyof typeof ITEMS, flag: string, puzzle: Draft, talk?: { lines: Scene['lines']; use: string; talent?: Partial<Record<ClassId, string>> }): Scene {
+function test(id: string, title: string, image: string, item: keyof typeof ITEMS, flag: string, puzzle: Draft, talk?: { lines: Scene['lines']; use: string }): Scene {
 	const { helpText, ...rest } = puzzle;
 	const aid: Act = { text: talk?.use ?? `Vous sortez ${ITEMS[item].name.toLowerCase()} du sac.`, effects: [{ setFlag: flag }] };
 	return {
@@ -38,7 +38,6 @@ function test(id: string, title: string, image: string, item: keyof typeof ITEMS
 		media: { image },
 		lines: talk?.lines ?? [{ who: 'narrateur', text: `Module : ${title}. Utilisez ${ITEMS[item].name.toLowerCase()} (Utiliser un objet du sac) : le jeu apparaît. Gagnez-le : l’écran se désagrège.` }],
 		uses: { [item]: aid },
-		...(talk?.talent ? { talents: Object.fromEntries(Object.entries(talk.talent).map(([k, text]) => [k, { text, effects: [{ setFlag: flag }] }])) } : {}),
 		choices: [{ label: 'Revenir à l’atelier', to: 'atelier' }],
 		puzzle: {
 			...rest,
@@ -84,7 +83,7 @@ const SCENES: Scene[] = [
 			{ label: 'Lecture : le miroir', to: 'decode-miroir' },
 			{ label: 'Lecture : les runes (alphabet)', to: 'decode-runes' },
 			{ label: 'Chemin : la route de Brac (jeu caché : montrer la carte)', to: 'chemin' },
-			{ label: 'La rune du mur (la cave, puis le vieux mur : modèle runique ou talent du Mage)', to: 'cave-rune' },
+			{ label: 'La rune du mur (la cave, puis le vieux mur : le parchemin des veilleurs)', to: 'cave-rune' },
 		],
 	},
 	test('sons', 'La berceuse des cailloux', 'img-cave', 'oreille', 'aide-sons', {
@@ -217,15 +216,14 @@ const SCENES: Scene[] = [
 		// le carré du jeu tient dans sa hauteur.
 		focus: { x: 49, y: 50, size: 32 },
 		rule: 'Dessinez la rune',
-		hints: ['Elle ressemble à une lanterne posée sur deux jambes croisées.'],
+		hints: ['Derrière ce mur, il y a une salle : quelle rune ouvre un passage ?', 'Deux traits qui se croisent en bas, un toit pointu en haut.'],
 	}, {
 		lines: [
 			{ who: 'narrateur', text: 'Vous vous approchez du vieux mur. Au centre, une grande pierre lisse, plus claire que les autres. Un filet de lueur bleue suinte de ses joints.' },
 			{ who: 'narrateur', text: 'Dans la pierre, un creux en forme de rune, comme si on avait arraché une clé. Pff renifle le creux en éternuant : « Pff ! Ça sent pareil… là-haut ! »' },
-			{ who: 'narrateur', text: 'Le creux est usé par le temps. Impossible d’en deviner la forme exacte à l’œil nu.' },
+			{ who: 'narrateur', text: 'Le creux est usé par le temps. On devine seulement, en bas, deux traits qui se croisent.' },
 		],
-		use: 'Vous tenez le modèle runique contre le mur. Le papier se met à briller d’un bleu de givre, et la rune se dessine d’elle-même sur la pierre…',
-		talent: { mage: 'Vous posez la main sur la pierre froide et murmurez. Une lueur bleue court dans le creux, et la rune se dessine d’elle-même…' },
+		use: 'Vous déroulez le parchemin des veilleurs près du mur. Plusieurs runes, chacune avec son sens… Laquelle ouvre ce mur ?',
 	}),
 
 ];
