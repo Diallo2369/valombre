@@ -1,6 +1,7 @@
 import { BOARD, approach, distance, hexKey, neighbors, reachable, sameHex, startPositions, type Hex } from './board';
 import { ABILITIES, CLASSES, ENEMY_INITIATIVE, GRUDGE_MAX, STAT_LABEL, TALENTS, blocksOf, countFace, evaluateRoll, hitsOf, initiativeOf, levelFromXp, notesOf, rollD6, rollDice, type Ability, type AbilityId, type RollResult } from './rules';
 import { voiceHash } from './voices';
+import { scoreFigure, scoreRoute, type Pt, type Stroke } from '../lib/trace';
 import type {
 	Act,
 	Affliction,
@@ -701,7 +702,8 @@ export function puzzleHelped(game: Game, pz: PuzzleDef) {
 }
 
 /** Une réponse : case → pièce (ordre), cases dans l'ordre (taquin, chemin), traits (points), texte (lecture). */
-export type PuzzleAnswer = Record<string, string> | number[] | string[] | string;
+/** Ce qu'on propose : des pièces placées, un ordre de cases, un mot, ou des traits à main levée (chemin, points). */
+export type PuzzleAnswer = Record<string, string> | number[] | string[] | string | Stroke[];
 
 /** Sans majuscules, accents, espaces ni ponctuation : « Albe ! » = « albe ». */
 export function plainWord(text: string) {
@@ -712,9 +714,9 @@ export function plainWord(text: string) {
 		.replace(/[^a-z0-9]/g, '');
 }
 
-/** Un trait « a-b » = « b-a ». */
-function edgeKey(edge: string) {
-	return edge.split('-').sort().join('-');
+/** Les traits à main levée d'une réponse (rien si ce n'en est pas). */
+function strokesOf(answer: PuzzleAnswer): Stroke[] {
+	return Array.isArray(answer) ? (answer as unknown[]).filter((s): s is Stroke => Array.isArray(s)) : [];
 }
 
 /** Combien de réponses justes, sur combien (et, pour les points, combien de traits en trop). */
@@ -729,17 +731,13 @@ export function scorePuzzle(pz: PuzzleDef, answer: PuzzleAnswer): { right: numbe
 			return { right: pz.answers.some((a) => plainWord(a) === word) ? 1 : 0, total: 1 };
 		}
 		case 'chemin': {
-			const path = Array.isArray(answer) ? (answer as number[]) : [];
-			let right = 0;
-			while (right < pz.solution.length && path[right] === pz.solution[right]) right++;
-			// Un chemin juste mais qui continue après l'arrivée reste faux.
-			return { right: right === pz.solution.length && path.length > right ? right - 1 : right, total: pz.solution.length };
+			const strokes = strokesOf(answer);
+			return scoreRoute(pz.route, strokes[strokes.length - 1] ?? [], pz.ratio ?? 16 / 9, pz.tolerance ?? 6);
 		}
 		case 'points': {
-			const want = new Set(pz.solution.map(edgeKey));
-			const drawn = new Set((Array.isArray(answer) ? (answer as string[]) : []).map(edgeKey));
-			const right = [...drawn].filter((e) => want.has(e)).length;
-			return { right, total: want.size, extra: drawn.size - right };
+			const at = new Map(pz.dots.map((d) => [d.id, [d.x, d.y] as Pt]));
+			const segments = pz.solution.map((e) => e.split('-').map((id) => at.get(id)!) as [Pt, Pt]);
+			return scoreFigure(segments, strokesOf(answer), 1, pz.tolerance ?? 7);
 		}
 		default: {
 			const placed = answer && typeof answer === 'object' && !Array.isArray(answer) ? (answer as Record<string, string>) : {};

@@ -1,34 +1,51 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { DotsPuzzle } from '@/engine/types';
+import type { Stroke } from '@/lib/trace';
 import { PuzzleShell, type BoardProps } from './PuzzleShell';
-
-const key = (a: string, b: string) => [a, b].sort().join('-');
+import { TraceSurface } from './TraceSurface';
 
 /**
- * Module « relier les points » : on touche un point, puis un autre, pour tracer (ou effacer) un trait.
- * L'aide (ex. le modèle runique) montre la figure en transparence.
+ * Module « points » : on redessine une figure à main levée, en un ou plusieurs traits, sur la pierre nue (les
+ * points de la figure ne sont pas montrés : ils ne servent qu'à la décrire).
+ * Un trait tremblé passe (la marge d'erreur, `tolerance`) ; un trait qui part ailleurs compte « en trop ».
+ * L'aide (ex. le modèle runique) dessine la figure sous nos yeux, trait après trait, puis elle disparaît vite :
+ * c'est à nous de la reproduire de mémoire. « Revoir le modèle » la redessine.
  */
+const DRAW_S = 0.55;
+
 export function DotsBoard({ puzzle, tries, lastWrong, helped, onSubmit, onGiveUp }: BoardProps<DotsPuzzle>) {
-	const [edges, setEdges] = useState<string[]>([]);
-	const [from, setFrom] = useState<string | null>(null);
+	const [strokes, setStrokes] = useState<Stroke[]>([]);
+	// Le modèle qui se dessine : un numéro par démonstration (pour la rejouer), 0 quand elle est finie.
+	const [demo, setDemo] = useState(0);
+	useEffect(() => {
+		if (helped) setDemo((d) => d + 1);
+	}, [helped]);
+	useEffect(() => {
+		if (!demo) return;
+		const id = window.setTimeout(() => setDemo(0), (puzzle.solution.length * DRAW_S + 0.8) * 1000);
+		return () => window.clearTimeout(id);
+	}, [demo, puzzle.solution.length]);
 	const dot = (id: string) => puzzle.dots.find((d) => d.id === id)!;
-	const tap = (id: string) => {
-		if (!from) return setFrom(id);
-		if (from !== id) {
-			const k = key(from, id);
-			setEdges((cur) => (cur.includes(k) ? cur.filter((e) => e !== k) : [...cur, k]));
-		}
-		setFrom(null);
-	};
-	const line = (k: string, className: string) => {
-		const [a, b] = k.split('-').map(dot);
-		return <line key={`${className}-${k}`} className={className} x1={a.x} y1={a.y} x2={b.x} y2={b.y} />;
-	};
 	const wrong = lastWrong
 		? `Pas encore… ${lastWrong.right} trait${lastWrong.right > 1 ? 's' : ''} juste${lastWrong.right > 1 ? 's' : ''} sur ${lastWrong.total}${lastWrong.extra ? `, et ${lastWrong.extra} en trop` : ''}.`
 		: null;
+	const ghost = helped ? (
+		<g key={demo} className={`dots__model${demo ? ' is-drawing' : ''}`}>
+			{puzzle.solution.map((e, i) => {
+				const [a, b] = e.split('-').map(dot);
+				const len = Math.hypot(b.x - a.x, b.y - a.y);
+				const style = { '--len': len, '--delay': `${i * DRAW_S}s`, '--draw': `${DRAW_S}s` } as React.CSSProperties;
+				return (
+					<g key={e} style={style}>
+						<line x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="dots__model-glow" />
+						<line x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="dots__model-line" />
+					</g>
+				);
+			})}
+		</g>
+	) : null;
 
 	return (
 		<PuzzleShell
@@ -40,32 +57,32 @@ export function DotsBoard({ puzzle, tries, lastWrong, helped, onSubmit, onGiveUp
 			wrong={wrong}
 			actions={
 				<>
-					<button type="button" className="btn" disabled={!edges.length} onClick={() => onSubmit(edges)}>
+					<button type="button" className="btn" disabled={!strokes.length} onClick={() => onSubmit(strokes)}>
 						Essayer
 					</button>
-					<button type="button" className="btn btn--ghost" disabled={!edges.length} onClick={() => setEdges([])}>
+					<button type="button" className="btn btn--ghost" disabled={!strokes.length} onClick={() => setStrokes(strokes.slice(0, -1))}>
+						Effacer le dernier trait
+					</button>
+					<button type="button" className="btn btn--ghost" disabled={!strokes.length} onClick={() => setStrokes([])}>
 						Tout effacer
 					</button>
+					{helped ? (
+						<button type="button" className="btn btn--ghost" disabled={demo > 0} onClick={() => setDemo((d) => d + 1)}>
+							Revoir le modèle
+						</button>
+					) : null}
 				</>
 			}
 		>
-			<div className="dots">
-				<svg className="dots__lines" viewBox="0 0 100 100" aria-hidden="true">
-					{helped ? puzzle.solution.map((k) => line(key(...(k.split('-') as [string, string])), 'dots__ghost')) : null}
-					{edges.map((k) => line(k, 'dots__edge'))}
-				</svg>
-				{puzzle.dots.map((d) => (
-					<button
-						key={d.id}
-						type="button"
-						className={`dots__dot${from === d.id ? ' is-from' : ''}`}
-						style={{ left: `${d.x}%`, top: `${d.y}%` }}
-						onClick={() => tap(d.id)}
-						aria-pressed={from === d.id}
-						aria-label={from === d.id ? `Point ${d.id}, choisi : touchez un autre point` : `Point ${d.id}`}
-					/>
-				))}
-			</div>
+			<TraceSurface
+				ratio={1}
+				tone="frost"
+				strokes={strokes}
+				onChange={setStrokes}
+				under={ghost}
+				className="dots"
+				label="Le mur : redessinez la rune du doigt ou à la souris."
+			/>
 		</PuzzleShell>
 	);
 }

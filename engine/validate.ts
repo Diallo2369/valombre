@@ -315,14 +315,10 @@ function checkPuzzle(w: string, pz: PuzzleDef, need: (ok: boolean, msg: string) 
 			if (pz.mode === 'runes') need([...pz.text].every((c) => c === ' ' || RUNES[c.toLowerCase()]), `${m}, lettres sans rune (seulement a-z et espaces)`);
 			return;
 		case 'chemin': {
-			const cells = pz.cols * pz.rows;
-			const inside = (c: number) => Number.isInteger(c) && c >= 0 && c < cells;
-			need(inside(pz.start) && inside(pz.end), `${m}, départ ou arrivée hors de la grille`);
-			need(pz.solution[0] === pz.start && pz.solution.at(-1) === pz.end, `${m}, la route doit aller du départ à l'arrivée`);
-			need(new Set(pz.solution).size === pz.solution.length, `${m}, la route repasse deux fois par la même case`);
-			const near = (a: number, b: number) => Math.abs((a % pz.cols) - (b % pz.cols)) + Math.abs(Math.floor(a / pz.cols) - Math.floor(b / pz.cols)) === 1;
-			need(pz.solution.every((c, i) => inside(c) && (i === 0 || near(pz.solution[i - 1], c))), `${m}, la route saute une case`);
-			for (const k of pz.marks) need(inside(k.cell), `${m}, repère « ${k.label} » hors de la grille`);
+			const inside = ([x, y]: [number, number]) => x >= 0 && x <= 100 && y >= 0 && y <= 100;
+			need(pz.route.length >= 2, `${m}, la route a besoin d'au moins un départ et une arrivée`);
+			need(pz.route.every(inside), `${m}, un point de la route sort du cadre`);
+			for (const k of pz.marks) need(inside([k.x, k.y]), `${m}, repère « ${k.label} » hors du cadre`);
 			if (pz.image) need(media.has(pz.image), `${m}, image inconnue « ${pz.image} »`);
 			return;
 		}

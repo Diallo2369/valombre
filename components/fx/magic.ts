@@ -1,12 +1,12 @@
 /**
- * Le sort d'un objet posé sur une énigme, dessiné par la carte graphique (un shader WebGL plein écran, en lumière
- * ajoutée par-dessus la page) :
- * 1. un éclair au point d'impact, puis un cercle magique qui s'ouvre : deux anneaux, une couronne de runes qui tourne,
- *    un hexagramme, et une énergie dorée qui tourbillonne dedans ;
- * 2. une onde de choc bleutée qui part du centre ;
- * 3. un rideau de lumière qui balaie le plateau de gauche à droite, au bord frangé de flammes, et laisse une poussière
- *    scintillante derrière lui : c'est le moment où l'aide apparaît.
- * Le canevas n'existe que le temps du sort. Sans WebGL ou avec « réduire les animations », rien n'est dessiné.
+ * Le sort d'un objet posé sur une énigme, dessiné par la carte graphique (un shader WebGL plein écran) : une
+ * désagrégation.
+ * 1. Un éclair au point d'impact, et un voile de brume nocturne qui recouvre le plateau en un instant : c'est
+ *    sous lui que l'énigme change (l'aide apparaît, voir `onCovered`).
+ * 2. Le voile se désagrège depuis le point d'impact, par un front irrégulier (du bruit) : ses bords rougeoient
+ *    comme du papier qui brûle, de l'or au blanc, et s'en détachent des cendres qui s'envolent en s'éteignant.
+ * 3. Il ne reste que le plateau, avec l'aide. Le canevas n'existe que le temps du sort.
+ * Sans WebGL ou avec « réduire les animations », rien n'est dessiné et `onCovered` est appelé tout de suite.
  */
 
 const VERT = `
@@ -22,8 +22,7 @@ uniform vec2 res;
 uniform float t;
 uniform vec2 c;
 uniform vec4 box;
-uniform float R;
-const float PI = 3.14159265;
+uniform float dpr;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
@@ -36,76 +35,105 @@ float fbm(vec2 p) {
 	for (int i = 0; i < 5; i++) { v += a * noise(p); p *= 2.03; a *= 0.5; }
 	return v;
 }
-/* Un trait lumineux : un cœur fin et un halo large. */
-float glow(float d, float w) { return exp(-d * d / (w * w)) + 0.35 * exp(-abs(d) / (w * 6.0)); }
-/* Distance au bord d'un triangle (en rayon normalisé), pour l'hexagramme. */
-float tri(float a, float rr, float rot) {
-	float k = 0.42 / cos(mod(a + rot, 2.0 * PI / 3.0) - PI / 3.0);
-	return rr - k;
+
+/* Quand le front de désagrégation passe en ce point (0 : tout de suite, 1 : à la fin). */
+float front(vec2 px) {
+	float far = length(max(abs(box.xy + box.zw * 0.5 - c) + box.zw * 0.5, vec2(1.0)));
+	float r = length(px - c) / far;
+	vec2 q = px / (90.0 * dpr);
+	return r * 0.78 + (fbm(q) - 0.5) * 0.42 + (noise(q * 6.0) - 0.5) * 0.08;
+}
+
+/* Dans le plateau (bords arrondis). */
+float inBox(vec2 px) {
+	vec2 h = box.zw * 0.5;
+	vec2 d = abs(px - box.xy - h) - h + 22.0 * dpr;
+	return 1.0 - smoothstep(-1.0, 1.0, length(max(d, 0.0)) - 22.0 * dpr);
 }
 
 void main() {
 	vec2 px = uv * res;
-	vec2 d = px - c;
-	float r = length(d);
-	float a = atan(d.y, d.x);
+	vec3 gold = vec3(1.0, 0.72, 0.32);
+	vec3 white = vec3(1.0, 0.96, 0.86);
+	vec3 ember = vec3(1.0, 0.38, 0.12);
 
-	float open = smoothstep(0.0, 0.32, t);
-	float fade = 1.0 - smoothstep(0.55, 1.0, t);
-	float rr = r / (R * mix(0.25, 1.0, 1.0 - pow(1.0 - open, 3.0)));
-	float px1 = 1.6 / R;
+	/* Le voile monte en 12 % du temps, puis le front avance. */
+	float cover = smoothstep(0.0, 0.12, t);
+	float prog = mix(-0.25, 1.05, smoothstep(0.12, 0.92, t));
+	float f = front(px);
+	float k = f - prog;
 
-	vec3 gold = vec3(1.0, 0.78, 0.38);
-	vec3 white = vec3(1.0, 0.97, 0.88);
-	vec3 blue = vec3(0.45, 0.78, 1.0);
+	/* Le voile : une brume de nuit, marbrée, un peu plus claire là où elle va céder. */
+	float mist = fbm(px / (140.0 * dpr) + vec2(t * 0.4, -t * 0.2));
+	vec3 veil = mix(vec3(0.03, 0.045, 0.08), vec3(0.10, 0.12, 0.19), mist);
+	veil += gold * 0.12 * smoothstep(0.25, 0.0, k);
+	float va = step(0.0, k) * inBox(px) * cover;
 
-	/* Le cercle magique. */
-	float rings = glow(rr - 1.0, px1 * 1.6) + 0.8 * glow(rr - 0.80, px1 * 1.2) + 0.5 * glow(rr - 0.30, px1);
-	float spin = a + t * 2.4;
-	float seg = floor(spin * 28.0 / (2.0 * PI));
-	float band = step(0.82, rr) * step(rr, 0.98);
-	float runes = band * step(0.42, hash(vec2(seg, 7.0))) * step(0.18, fract(spin * 28.0 / (2.0 * PI))) * step(fract(spin * 28.0 / (2.0 * PI)), 0.82);
-	runes *= 0.55 + 0.45 * sin(seg * 1.7 + t * 9.0);
-	float rot = -t * 1.3;
-	float hex = glow(tri(a, rr, rot), px1 * 1.3) + glow(tri(a, rr, rot + PI / 3.0), px1 * 1.3);
-	hex *= step(rr, 0.85);
-	float sigil = (rings + runes * 0.9 + hex * 0.8) * fade * open;
+	/* Le bord qui brûle : une braise, de l'orange au blanc tout contre le front. */
+	float rim = exp(-abs(k) / 0.012) * inBox(px) * step(0.0, t - 0.12);
+	float hot = exp(-max(k, 0.0) / 0.004);
+	vec3 burn = mix(ember, mix(gold, white, hot), smoothstep(0.0, 1.0, rim)) * rim * 2.2;
+	burn *= 1.0 - smoothstep(0.92, 1.0, t);
 
-	/* L'énergie qui tourbillonne dans le cercle. */
-	float swirl = fbm(vec2(a * 2.0 + t * 4.0 + rr * 3.0, rr * 5.0 - t * 6.0));
-	float energy = smoothstep(0.5, 1.0, swirl) * smoothstep(1.05, 0.15, rr) * fade * open * 1.4;
+	/* Les cendres : des éclats nés sur le front, emportés vers le haut et le vent, qui s'éteignent. */
+	vec3 ash = vec3(0.0);
+	for (int l = 0; l < 3; l++) {
+		float fl = float(l);
+		float cell = (5.0 + fl * 2.0) * dpr;
+		for (int a = 1; a < 5; a++) {
+			float age = float(a) * 0.05 + fl * 0.013;
+			vec2 drift = vec2(70.0 + 50.0 * fl, -170.0 - 60.0 * fl) * dpr * age / 0.2;
+			vec2 src = px - drift;
+			vec2 id = floor(src / cell);
+			float h = hash(id + fl * 17.0);
+			vec2 sway = vec2(sin(h * 40.0 + t * 12.0), 0.0) * 6.0 * dpr * age / 0.2;
+			id = floor((src - sway) / cell);
+			h = hash(id + fl * 17.0);
+			float born = front((id + 0.5) * cell);
+			float since = prog - born;
+			float alive = step(0.0, since) * step(since, age * 1.6) * inBox((id + 0.5) * cell);
+			vec2 inCell = fract((src - sway) / cell) - 0.5;
+			float spark = smoothstep(0.42, 0.0, length(inCell)) * step(0.86, h);
+			float life = 1.0 - since / (age * 1.6 + 0.0001);
+			ash += mix(ember, white, h) * spark * alive * life * life * 1.6;
+		}
+	}
+	ash *= 1.0 - smoothstep(0.9, 1.0, t);
 
 	/* L'éclair d'impact. */
-	float flash = exp(-r / (R * 0.18)) * (1.0 - smoothstep(0.0, 0.28, t)) * 2.2;
+	float flash = exp(-length(px - c) / (60.0 * dpr)) * (1.0 - smoothstep(0.0, 0.25, t)) * 1.8;
 
-	/* L'onde de choc. */
-	float wave = smoothstep(0.08, 0.75, t);
-	float sw = glow(r - wave * max(res.x, res.y) * 0.8, 10.0 + 40.0 * wave) * (1.0 - wave) * 0.7;
-
-	/* Le rideau de lumière sur le plateau. */
-	vec2 bq = (px - box.xy) / box.zw;
-	float inside = step(0.0, bq.x) * step(bq.x, 1.0) * step(0.0, bq.y) * step(bq.y, 1.0);
-	float sweep = smoothstep(0.22, 0.92, t);
-	float edge = (bq.x - sweep * 1.15) * box.z + 30.0 * (fbm(vec2(bq.y * 6.0, t * 3.0)) - 0.5);
-	float curtain = glow(edge, 18.0) * inside * (1.0 - smoothstep(0.85, 1.0, t));
-	float dust = step(0.985, hash(floor(px / 3.0) + floor(t * 30.0))) * step(edge, 0.0) * inside * (1.0 - smoothstep(0.7, 1.0, t));
-
-	vec3 col = gold * sigil * 1.3 + mix(gold, white, swirl) * energy + white * flash + blue * sw + mix(gold, white, 0.4) * curtain * 1.1 + white * dust * 1.5;
-	col = col / (1.0 + col * 0.25);
-	float al = clamp(max(col.r, max(col.g, col.b)), 0.0, 1.0);
+	vec3 light = burn + ash + white * flash;
+	light = light / (1.0 + light * 0.3);
+	float la = clamp(max(light.r, max(light.g, light.b)), 0.0, 1.0);
+	/* Prémultiplié : le voile opaque par-dessous, la lumière ajoutée par-dessus. */
+	vec3 col = veil * va * (1.0 - la) + light;
+	float al = clamp(va + la * (1.0 - va), 0.0, 1.0);
 	gl_FragColor = vec4(min(col, vec3(al)), al);
 }
 `;
 
-/** Lance le sort : `at` le point d'impact, `box` le plateau (en pixels d'écran). */
-export function castSpell(at: { x: number; y: number }, box: { x: number; y: number; w: number; h: number }, ms = 1500) {
-	if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+/**
+ * Lance le sort : `at` le point d'impact, `box` le plateau (en pixels d'écran). `onCovered` est appelé quand le
+ * voile cache le plateau : c'est là qu'on fait changer l'énigme, pour que la désagrégation la révèle.
+ */
+export function castSpell(at: { x: number; y: number }, box: { x: number; y: number; w: number; h: number }, onCovered: () => void, ms = 1700) {
+	let covered = false;
+	const cover = () => {
+		if (covered) return;
+		covered = true;
+		onCovered();
+	};
+	if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return cover();
 	const canvas = document.createElement('canvas');
 	canvas.setAttribute('aria-hidden', 'true');
-	canvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:71;mix-blend-mode:screen';
+	canvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:71';
 	document.body.appendChild(canvas);
 	const gl = canvas.getContext('webgl', { premultipliedAlpha: true, alpha: true });
-	if (!gl) return canvas.remove();
+	if (!gl) {
+		canvas.remove();
+		return cover();
+	}
 	const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
 	canvas.width = Math.round(window.innerWidth * dpr);
 	canvas.height = Math.round(window.innerHeight * dpr);
@@ -120,7 +148,10 @@ export function castSpell(at: { x: number; y: number }, box: { x: number; y: num
 	gl.attachShader(prog, sh(gl.VERTEX_SHADER, VERT));
 	gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FRAG));
 	gl.linkProgram(prog);
-	if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return canvas.remove();
+	if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+		canvas.remove();
+		return cover();
+	}
 	gl.useProgram(prog);
 	gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
 	gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
@@ -130,7 +161,7 @@ export function castSpell(at: { x: number; y: number }, box: { x: number; y: num
 	gl.uniform2f(gl.getUniformLocation(prog, 'res'), canvas.width, canvas.height);
 	gl.uniform2f(gl.getUniformLocation(prog, 'c'), at.x * dpr, at.y * dpr);
 	gl.uniform4f(gl.getUniformLocation(prog, 'box'), box.x * dpr, box.y * dpr, box.w * dpr, box.h * dpr);
-	gl.uniform1f(gl.getUniformLocation(prog, 'R'), Math.min(260, Math.max(120, Math.min(box.w, box.h) * 0.42)) * dpr);
+	gl.uniform1f(gl.getUniformLocation(prog, 'dpr'), dpr);
 	const ut = gl.getUniformLocation(prog, 't');
 	gl.clearColor(0, 0, 0, 0);
 	const start = performance.now();
@@ -139,8 +170,12 @@ export function castSpell(at: { x: number; y: number }, box: { x: number; y: num
 		gl.clear(gl.COLOR_BUFFER_BIT);
 		gl.uniform1f(ut, t);
 		gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+		if (t >= 0.13) cover();
 		if (t < 1) requestAnimationFrame(frame);
-		else canvas.remove();
+		else {
+			cover();
+			canvas.remove();
+		}
 	};
 	requestAnimationFrame(frame);
 }

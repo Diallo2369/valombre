@@ -2,29 +2,40 @@
 
 import { useState } from 'react';
 import type { PathPuzzle } from '@/engine/types';
+import { strokePoints, type Stroke } from '@/lib/trace';
 import { GameIcon, isIconName } from '../GameIcon';
 import { PuzzleShell, type BoardProps } from './PuzzleShell';
+import { TraceSurface } from './TraceSurface';
 
 /**
- * Module « chemin » : on trace une route sur une grille, case voisine après case voisine, du départ à l'arrivée.
- * Toucher une case déjà tracée revient jusqu'à elle. Les repères n'ont leur nom qu'avec l'aide (ex. la carte).
+ * Module « chemin » : on suit la route d'un seul trait, à main levée, du départ à l'arrivée. Un trait tremblé passe
+ * (la marge d'erreur, `tolerance`) ; un raccourci ou un détour hors de la route, non. Lever le doigt sur l'arrivée
+ * propose le tracé. Les repères n'ont leur nom qu'avec l'aide (ex. la carte des veilleurs).
  */
 export function PathBoard({ puzzle, tries, lastWrong, helped, onSubmit, onGiveUp, media }: BoardProps<PathPuzzle>) {
-	const { cols, rows, start, end } = puzzle;
-	const [path, setPath] = useState<number[]>([start]);
-	const last = path[path.length - 1];
-	const near = (a: number, b: number) => {
-		const [ax, ay, bx, by] = [a % cols, Math.floor(a / cols), b % cols, Math.floor(b / cols)];
-		return Math.abs(ax - bx) + Math.abs(ay - by) === 1;
-	};
-	const tap = (cell: number) => {
-		const at = path.indexOf(cell);
-		if (at >= 0) setPath(path.slice(0, Math.max(1, at + 1)));
-		else if (near(last, cell) && last !== end) setPath([...path, cell]);
-	};
-	const center = (cell: number) => `${((cell % cols) + 0.5) * (100 / cols)},${(Math.floor(cell / cols) + 0.5) * (100 / rows)}`;
+	const ratio = puzzle.ratio ?? 16 / 9;
+	const tol = puzzle.tolerance ?? 6;
+	const [strokes, setStrokes] = useState<Stroke[]>([]);
+	const [start, end] = [puzzle.route[0], puzzle.route[puzzle.route.length - 1]];
 	const url = puzzle.image ? media[puzzle.image] : undefined;
-	const steps = lastWrong ? Math.max(0, lastWrong.right - 1) : 0;
+	const near = (s: Stroke, [x, y]: [number, number]) => {
+		const pts = strokePoints(s);
+		const [lx, ly] = pts[pts.length - 1];
+		return Math.hypot(lx - x, (ly - y) / ratio) <= tol * 1.5;
+	};
+	const change = (next: Stroke[]) => {
+		setStrokes(next);
+		if (near(next[0], end)) onSubmit(next);
+	};
+	const wrong = !lastWrong
+		? null
+		: lastWrong.right === 0
+			? 'Il faut partir du départ, et dès les premiers pas, ce n’est pas la route.'
+			: lastWrong.right >= lastWrong.total
+				? 'Vous arrivez, mais par des détours hors de la route.'
+				: lastWrong.right < lastWrong.total / 2
+					? 'Vous vous perdez assez vite.'
+					: 'Presque : vous vous perdez vers la fin.';
 
 	return (
 		<PuzzleShell
@@ -33,41 +44,42 @@ export function PathBoard({ puzzle, tries, lastWrong, helped, onSubmit, onGiveUp
 			helped={helped}
 			onGiveUp={onGiveUp}
 			className="puzzle--path"
-			wrong={lastWrong ? (steps ? `Vous vous perdez après ${steps} pas.` : 'Dès le premier pas, ce n’est pas le bon chemin.') : null}
+			wrong={wrong}
 			actions={
 				<>
-					<button type="button" className="btn" disabled={last !== end} onClick={() => onSubmit(path)}>
-						Suivre ce chemin
+					<button type="button" className="btn" disabled={!strokes.length} onClick={() => onSubmit(strokes)}>
+						Suivre ce tracé
 					</button>
-					<button type="button" className="btn btn--ghost" disabled={path.length < 2} onClick={() => setPath([start])}>
-						Tout effacer
+					<button type="button" className="btn btn--ghost" disabled={!strokes.length} onClick={() => setStrokes([])}>
+						Effacer
 					</button>
 				</>
 			}
 		>
-			<div className="path" style={{ '--cols': cols, '--rows': rows, backgroundImage: url ? `url(${url})` : undefined } as React.CSSProperties}>
-				<svg className="path__line" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-					<polyline points={path.map(center).join(' ')} />
-				</svg>
-				{Array.from({ length: cols * rows }, (_, cell) => {
-					const mark = puzzle.marks.find((m) => m.cell === cell);
-					const at = path.indexOf(cell);
-					const label = cell === start ? 'Départ' : cell === end ? 'Arrivée' : mark && helped ? mark.label : undefined;
-					return (
-						<button
-							key={cell}
-							type="button"
-							className={`path__cell${at >= 0 ? ' is-on' : ''}${cell === last ? ' is-last' : ''}${cell === start ? ' is-start' : ''}${cell === end ? ' is-end' : ''}${near(last, cell) && at < 0 && last !== end ? ' is-next' : ''}`}
-							onClick={() => tap(cell)}
-							title={label}
-							aria-label={`${label ?? (mark ? 'Un repère' : 'Case')} (colonne ${(cell % cols) + 1}, rangée ${Math.floor(cell / cols) + 1})${at >= 0 ? `, pas ${at}` : ''}`}
-						>
-							{mark ? <span className="path__mark" aria-hidden="true">{isIconName(mark.icon) ? <GameIcon name={mark.icon} /> : mark.icon}</span> : null}
-							{label && (helped || !mark) ? <span className="path__label">{label}</span> : null}
-						</button>
-					);
-				})}
-			</div>
+			<TraceSurface
+				ratio={ratio}
+				strokes={strokes}
+				onChange={change}
+				single
+				className="path"
+				style={{ backgroundImage: url ? `url(${url})` : undefined }}
+				label="La carte : tracez la route du doigt ou à la souris, d’un seul trait, du départ à l’arrivée."
+			>
+				{[
+					{ at: start, label: 'Départ', end: false },
+					{ at: end, label: 'Arrivée', end: true },
+				].map((p) => (
+					<span key={p.label} className={`path__pin${p.end ? ' is-end' : ''}`} style={{ left: `${p.at[0]}%`, top: `${p.at[1]}%` }}>
+						<span className="path__label">{p.label}</span>
+					</span>
+				))}
+				{puzzle.marks.map((m, i) => (
+					<span key={i} className="path__mark" style={{ left: `${m.x}%`, top: `${m.y}%` }} title={helped ? m.label : undefined}>
+						{isIconName(m.icon) ? <GameIcon name={m.icon} /> : m.icon}
+						{helped ? <span className="path__label">{m.label}</span> : null}
+					</span>
+				))}
+			</TraceSurface>
 		</PuzzleShell>
 	);
 }

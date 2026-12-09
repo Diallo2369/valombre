@@ -4865,146 +4865,197 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 	}
 }
 
-/* Chemin : une grille posée sur une carte, la route tracée case à case. */
-.path {
-	@extend %puzzle-parchment;
+/* Une surface où l'on trace à main levée : l'encre est un trait de plume lumineux, un peu tremblé. */
+.trace {
 	position: relative;
-	display: grid;
-	grid-template-columns: repeat(var(--cols), 1fr);
-	grid-template-rows: repeat(var(--rows), 1fr);
-	width: min(100%, calc((100dvh - 320px) * var(--cols) / var(--rows)));
-	aspect-ratio: calc(var(--cols) / var(--rows));
 	margin-inline: auto;
-	background-size: cover;
-	background-position: center;
+	touch-action: none;
+	user-select: none;
+	cursor: crosshair;
+
+	&__svg {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		overflow: visible;
+		pointer-events: none;
+	}
+
+	&__ink path {
+		fill: none;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+
+	&__glow {
+		stroke: rgb(255 196 110 / 55%);
+		stroke-width: 3.2;
+	}
 
 	&__line {
+		stroke: #f2b45a;
+		stroke-width: 1.3;
+	}
+
+	&__core {
+		stroke: #fff4d6;
+		stroke-width: 0.45;
+	}
+
+	&__ink.is-live &__glow {
+		stroke: rgb(255 226 150 / 75%);
+	}
+
+	&__sparks {
 		position: absolute;
 		inset: 0;
 		width: 100%;
 		height: 100%;
 		pointer-events: none;
-
-		polyline {
-			fill: none;
-			stroke: #b3261e;
-			stroke-linecap: round;
-			stroke-linejoin: round;
-			stroke-dasharray: 2.4 1.6;
-			vector-effect: non-scaling-stroke;
-			stroke-width: 4px;
-		}
 	}
 
-	&__cell {
-		position: relative;
-		display: grid;
-		place-items: center;
-		align-content: center;
-		gap: 2px;
-		padding: 2px;
-		border: 1px dashed rgb(90 60 20 / 25%);
-		background: transparent;
-		color: var(--ink-900);
-		cursor: pointer;
-		font: inherit;
-
-		&:hover,
-		&:focus-visible {
-			outline: none;
-			background: rgb(255 240 200 / 35%);
-		}
-
-		&.is-next {
-			background: rgb(255 226 138 / 18%);
-		}
-
-		&.is-on {
-			background: rgb(179 38 30 / 14%);
-		}
-
-		&.is-start,
-		&.is-end {
-			background: rgb(255 226 138 / 40%);
-			font-weight: 700;
-		}
-
-		&.is-last {
-			box-shadow: inset 0 0 0 3px #b3261e;
-		}
+	/* Le givre : une encre bleu glacé, qui brille et palpite doucement une fois gravée. */
+	&--frost &__glow {
+		stroke: rgb(120 205 255 / 60%);
+		stroke-width: 3.6;
+		animation: frost-pulse 2.4s ease-in-out infinite;
 	}
 
-	&__mark {
-		font-size: 1.5rem;
-		line-height: 1;
+	&--frost &__line {
+		stroke: #7fd3ff;
+		stroke-width: 1.5;
 	}
 
-	&__label {
-		font-family: var(--font-ui);
-		font-size: 0.72rem;
-		font-weight: 700;
-		line-height: 1.1;
-		text-align: center;
+	&--frost &__core {
+		stroke: #f2fbff;
+		stroke-width: 0.55;
+	}
+
+	&--frost &__ink.is-live &__glow {
+		stroke: rgb(190 235 255 / 85%);
+		animation: none;
 	}
 }
 
-/* Relier les points : des clous d'or sur la pierre, des traits gravés entre eux. */
-.dots {
-	position: relative;
-	width: min(100%, 360px);
-	aspect-ratio: 1;
-	margin-inline: auto;
-	border-radius: var(--radius-m);
-	background:
-		radial-gradient(circle at 40% 30%, #59617a, #2e3447 70%),
-		#2e3447;
-	box-shadow: inset 0 0 30px rgb(0 0 0 / 60%), 0 6px 18px rgb(0 0 0 / 45%);
+@keyframes rune-draw {
+	to {
+		stroke-dashoffset: 0;
+	}
+}
 
-	&__lines {
+@keyframes frost-pulse {
+	50% {
+		opacity: 0.55;
+	}
+}
+
+/* Chemin : la carte, ses repères, le départ et l'arrivée ; la route se suit d'un seul trait. */
+.path {
+	width: min(100%, calc((100dvh - 320px) * 1.78));
+	border-radius: var(--radius-m);
+	background: radial-gradient(circle at 50% 40%, #e9d6a8, #b99a62) center / cover;
+	background-size: cover;
+	background-position: center;
+	box-shadow: inset 0 0 40px rgb(0 0 0 / 45%), 0 8px 24px rgb(0 0 0 / 50%);
+
+	&__mark,
+	&__pin {
 		position: absolute;
-		inset: 0;
-		width: 100%;
-		height: 100%;
+		display: grid;
+		justify-items: center;
+		gap: 2px;
+		translate: -50% -50%;
 		pointer-events: none;
 	}
 
-	&__edge,
-	&__ghost {
-		stroke-linecap: round;
-		vector-effect: non-scaling-stroke;
+	&__mark {
+		color: #3a2a14;
+		filter: drop-shadow(0 1px 2px rgb(255 240 200 / 70%));
+
+		.game-icon {
+			width: 28px;
+			height: 28px;
+		}
 	}
 
-	&__edge {
-		stroke: #ffe28a;
-		stroke-width: 5px;
-		filter: drop-shadow(0 0 3px rgb(255 210 122 / 80%));
-	}
-
-	&__ghost {
-		stroke: rgb(188 218 243 / 35%);
-		stroke-width: 9px;
-	}
-
-	&__dot {
-		position: absolute;
-		width: 30px;
-		height: 30px;
-		translate: -50% -50%;
-		border: 2px solid #ffd9a0;
+	&__pin {
+		width: 18px;
+		height: 18px;
+		border: 2px solid #fff4d6;
 		border-radius: 50%;
-		background: radial-gradient(circle at 35% 30%, #fff3d2, #c99a4a);
-		cursor: pointer;
-		box-shadow: 0 3px 6px rgb(0 0 0 / 50%);
-		transition: transform 0.12s, box-shadow 0.12s;
+		background: #f2b45a;
+		box-shadow: 0 0 0 4px rgb(242 180 90 / 30%), 0 0 16px rgb(255 210 122 / 70%);
 
-		&:hover,
-		&:focus-visible {
-			outline: none;
-			transform: scale(1.15);
+		&.is-end {
+			background: #8fd0ff;
+			box-shadow: 0 0 0 4px rgb(143 208 255 / 30%), 0 0 16px rgb(143 208 255 / 70%);
 		}
 
-		&.is-from {
-			box-shadow: 0 0 0 4px rgb(255 226 138 / 55%), 0 0 18px rgb(255 226 138 / 80%);
+		.path__label {
+			position: absolute;
+			top: calc(100% + 4px);
+		}
+	}
+
+	&__label {
+		padding: 1px 7px;
+		border-radius: 999px;
+		background: rgb(8 11 20 / 70%);
+		color: #ffe9b8;
+		font-family: var(--font-ui);
+		font-size: 0.74rem;
+		font-weight: 700;
+		white-space: nowrap;
+	}
+}
+
+/* Points : une pierre nue ; la rune s'y redessine à main levée. */
+.dots {
+	width: min(100%, 380px, calc(100dvh - 340px));
+	border-radius: var(--radius-m);
+	/* De la pierre : un grain (bruit fractal), des veines, une lumière rasante qui creuse les bords. */
+	background:
+		radial-gradient(120% 90% at 30% 20%, rgb(255 255 255 / 10%), transparent 55%),
+		radial-gradient(140% 120% at 70% 90%, rgb(0 0 0 / 45%), transparent 60%),
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.52 0 0 0 0.55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='v'%3E%3CfeTurbulence type='turbulence' baseFrequency='0.012 0.03' numOctaves='4' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0.12 0 0 0 0 0.13 0 0 0 0 0.16 0 0 0 0.6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23v)'/%3E%3C/svg%3E"),
+		linear-gradient(160deg, #5a5d66, #3b3e47 55%, #2a2c33);
+	box-shadow:
+		inset 0 2px 0 rgb(255 255 255 / 10%),
+		inset 0 0 40px rgb(0 0 0 / 70%),
+		0 8px 24px rgb(0 0 0 / 55%);
+
+	/* Le modèle runique : il se dessine trait après trait, brille un instant, puis disparaît vite. */
+	&__model {
+		line {
+			fill: none;
+			stroke-linecap: round;
+		}
+
+		&-glow {
+			stroke: rgb(120 205 255 / 55%);
+			stroke-width: 4;
+			filter: blur(1.2px);
+		}
+
+		&-line {
+			stroke: #e6f7ff;
+			stroke-width: 1.1;
+		}
+
+		opacity: 0;
+		transition: opacity 0.6s ease;
+
+		&.is-drawing {
+			opacity: 1;
+			transition: none;
+
+			line {
+				stroke-dasharray: calc(var(--len) * 1px) 1000px;
+				stroke-dashoffset: calc(var(--len) * 1px);
+				animation: rune-draw var(--draw) ease-in-out var(--delay) forwards;
+			}
 		}
 	}
 }
@@ -5016,7 +5067,8 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 	.rune.is-lit,
 	.tray__item,
 	.puzzle-stage .puzzle.is-enchanted,
-	.dots__dot {
+	.trace__glow,
+	.dots__model line {
 		animation: none;
 		transition: none;
 	}

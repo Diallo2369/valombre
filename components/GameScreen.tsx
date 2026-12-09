@@ -639,11 +639,15 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 		const result = tryItem(campaign, game, itemId);
 		const ok = !result.events.some((e) => e.kind === 'sfx' && e.id === 'sfx-echec');
 		const said = result.events.find((e): e is Extract<GameEvent, { kind: 'toast' | 'narration' }> => e.kind === 'toast' || e.kind === 'narration');
-		apply({ ...result, events: result.events.filter((e) => e.kind !== 'toast') });
+		const done = () => apply({ ...result, events: result.events.filter((e) => e.kind !== 'toast') });
 		const box = document.querySelector<HTMLElement>('[data-drop="puzzle"]')?.getBoundingClientRect();
 		const where = at ?? (box ? { x: box.left + box.width / 2, y: box.top + box.height / 2 } : from);
-		if (ok && box) screenFx.current?.enchant(from, where, () => castSpell(where, { x: box.left, y: box.top, w: box.width, h: box.height }));
-		else if (!ok) screenFx.current?.fizzle(where);
+		// En effets complets, l'aide n'apparaît que sous le voile du sort, qui se désagrège pour la révéler.
+		if (ok && box && screenFx.current) screenFx.current.enchant(from, where, () => castSpell(where, { x: box.left, y: box.top, w: box.width, h: box.height }, done));
+		else {
+			done();
+			if (!ok) screenFx.current?.fizzle(where);
+		}
 		return { ok, text: said?.text.replace(/^🎒\s*/, '') };
 	};
 

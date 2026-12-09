@@ -187,24 +187,28 @@ export interface PathPuzzle extends PuzzleBase {
 	kind: 'chemin';
 	/** Le fond (identifiant du média), sinon un parchemin. */
 	image?: string;
-	cols: number;
-	rows: number;
-	/** Cases numérotées de gauche à droite et de haut en bas, à partir de 0. */
-	start: number;
-	end: number;
-	/** Les repères posés sur la grille ; leur nom ne s'affiche qu'avec l'aide. */
-	marks: { cell: number; icon: string; label: string }[];
-	/** La route attendue, du départ (compris) à l'arrivée (comprise). */
-	solution: number[];
+	/** Largeur / hauteur du plateau (celles de l'image) ; 16/9 par défaut. */
+	ratio?: number;
+	/**
+	 * La route attendue, à suivre d'un seul trait au doigt ou à la souris : une ligne brisée, sinueuse si l'on veut,
+	 * en % du cadre, du départ (premier point) à l'arrivée (dernier point).
+	 */
+	route: [number, number][];
+	/** La marge d'erreur autour de la route, en % de la largeur (6 par défaut) : un tracé tremblé passe. */
+	tolerance?: number;
+	/** Les repères posés sur la carte, en % du cadre ; leur nom ne s'affiche qu'avec l'aide. */
+	marks: { x: number; y: number; icon: string; label: string }[];
 }
 
-/** Relier des points pour redessiner une figure (une rune, une constellation). */
+/** Redessiner une figure (une rune, une constellation) au doigt ou à la souris, en un ou plusieurs traits. */
 export interface DotsPuzzle extends PuzzleBase {
 	kind: 'points';
-	/** Les points, en % du cadre. */
+	/** Les sommets de la figure, en % d'un cadre carré (pas montrés : ils ne servent qu'à décrire les segments). */
 	dots: { id: string; x: number; y: number }[];
-	/** Les traits attendus, « a-b ». */
+	/** Les segments de la figure, « a-b » d'un clou à l'autre. */
 	solution: string[];
+	/** La marge d'erreur autour de chaque segment, en % de la largeur (7 par défaut). */
+	tolerance?: number;
 }
 
 /**
