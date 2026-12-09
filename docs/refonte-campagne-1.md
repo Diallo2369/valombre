@@ -13,6 +13,48 @@ Discutée le 2026-12-09. À valider avant de coder. Les voix seront traitées ap
    Éclairer une pièce, c'est l'allumer (pas promener un faisceau) ; la fouille qui suit est la même que partout.
 6. **Jamais bloqué** : chaque étape obligatoire a un secours (indice après des essais ratés, talent de rattrapage).
 
+## Le ton de la narration
+
+C'est un conte de veillée, lu à voix haute à des enfants. Le ton compte autant que les mécaniques : c'est lui qui fait
+qu'on joue à un jeu de rôle et pas à un jeu vidéo.
+
+- **Le narrateur est un conteur complice**, pas un mode d'emploi. Il ne parle jamais de boutons, de talents, d'objets
+  à utiliser ni d'indices. Il raconte ce qu'on voit, entend, sent ; c'est aux joueurs d'en tirer une idée.
+  Non : « Vous pouvez utiliser une lumière. » Oui : « Vous tendez la main : vous ne voyez même pas vos doigts. »
+- **Les sens d'abord** : l'odeur du lard fumé, le plancher qui craque, la pluie sur les carreaux, la brume froide qui
+  colle aux chevilles. Une sensation par phrase, pas une liste.
+- **Suggérer plutôt que montrer** : deux points d'or dans le noir, un froissement derrière le mur, une berceuse qu'on
+  entend sans savoir d'où. La peur vient de ce qu'on devine, jamais d'une description effrayante.
+- **Des phrases courtes, faciles à dire et à entendre.** Un enfant de 8 ans comprend tout du premier coup. Pas de
+  mots rares sans que le contexte les explique.
+- **Chaque découverte est un petit émerveillement** : l'escalier caché, la crypte, la fresque qui se reforme, le nom
+  qui apparaît. Le récit marque le moment (un silence, un souffle, la lumière qui change) au lieu de passer vite.
+- **L'humour respire entre les moments de tension** : Pff le chapardeur, Berthe et ses « mes poussins », Brac et sa
+  moustache, Gaspard le beau parleur. Jamais de moquerie envers les joueurs.
+- **Chaque personnage a sa voix**, reconnaissable sans voir son nom :
+  - Berthe : chaleureuse, autoritaire, affectueuse (« mes poussins », « c'est un ordre ») ;
+  - Brac : bourru, phrases sèches, cœur tendre caché ; il raconte par souvenirs de patrouille ;
+  - Ossian : lent, imagé, il parle de ce qu'il entend et touche, puisqu'il ne voit plus ;
+  - Gaspard : bonimenteur, trop de mots, puis tout petit quand il avoue ;
+  - Pff : parle de lui à la troisième personne, répète les mots, gourmand ;
+  - Tilo : timide, fier, un peu jaloux ;
+  - la Dame : douce, triste, des phrases qui ressemblent à une berceuse.
+- **Les conséquences se disent avec tendresse** : Berthe gronde puis sourit, la place vide de Gaspard à la fête se
+  remarque sans reproche. On sent qu'un choix a compté, on ne se sent jamais puni.
+- **Le mystère tient jusqu'au bout** : les révélations arrivent par morceaux (la médaille, les combles, la fresque),
+  chaque morceau en appelle un autre.
+
+## L'auberge est un donjon
+
+Avec les combles, la chambre, la salle, la cuisine, la cave et la crypte, l'auberge n'est plus une simple pièce
+pleine de personnages : c'est un vrai donjon sur plusieurs niveaux, avec des salles cachées. Sa carte est justifiée.
+
+- **La carte de l'auberge devient une vue en coupe** (comme une maison de poupée ouverte), étage par étage :
+  combles, chambre, salle commune et cuisine, cave, crypte.
+- **Les salles cachées sont dans l'ombre** tant qu'on ne les a pas trouvées : les combles au-dessus de la chambre,
+  la crypte sous la cave. On les voit apparaître sur la carte au moment de la découverte.
+- Il faut une nouvelle image de carte (prompt à écrire), et recaler les pastilles dessus.
+
 ## L'histoire, recousue
 
 - Le Chaudron Fêlé est bâti sur les ruines du **Relais des Veilleurs**, les anciens gardiens de la Lanterne d'Aube.
@@ -183,7 +225,7 @@ Un seul système d'aides, commun à tous : un objet du sac, un drapeau ou un tal
 ## Ordre de travail
 
 1. Les modules de jeu, le système d'aides, la page de test.
-2. La chaîne de l'auberge : Berthe et le lard, Pff qui reste, la chambre, les combles, la crypte.
+2. La carte de l'auberge en coupe (prompt), puis la chaîne de l'auberge : Berthe et le lard, Pff qui reste, la chambre, les combles, la crypte.
 3. La chambre de Lisette au moulin avec le chat, Corvine et le verre de lune, Tilo et le cheval de bois.
 4. La nuit dans la forêt, le mur de brume, le matin avec Brac, le tracé du chemin.
 5. Le Bois-Noir dans l'ombre : le carrefour, le ravin et sa fresque, les terriers, la clairière et Gaspard, le sanctuaire et la nouvelle fin.

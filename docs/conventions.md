@@ -195,6 +195,8 @@ Autour d’un pivot, le groupe visite les lieux dans l’ordre qu’il veut : ch
 
 Conte de veillée sombre, jamais cruel. Personne ne meurt. Les « monstres » ont une raison d’agir et peuvent être apaisés.
 On peut avoir un peu peur, jamais être dégoûté. Le mystère est le moteur : on suggère, on montre à moitié.
+Le détail (conteur complice, les sens d'abord, voix de chaque personnage, conséquences dites avec tendresse) est dans
+[refonte-campagne-1.md](refonte-campagne-1.md#le-ton-de-la-narration).
 
 ---
 
