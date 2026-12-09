@@ -46,14 +46,21 @@ qu'on joue à un jeu de rôle et pas à un jeu vidéo.
 
 ## L'auberge est un donjon
 
-Avec les combles, la chambre, la salle, la cuisine, la cave et la crypte, l'auberge n'est plus une simple pièce
-pleine de personnages : c'est un vrai donjon sur plusieurs niveaux, avec des salles cachées. Sa carte est justifiée.
+Avec la chambre, les combles, la cave et la crypte, l'auberge est un vrai donjon sur plusieurs niveaux. On garde
+pourtant **une seule carte : le plan du rez-de-chaussée** (salle commune, cuisine, escaliers). Les autres niveaux
+sont des scènes.
 
-- **La carte de l'auberge devient une vue en coupe** (comme une maison de poupée ouverte), étage par étage :
-  combles, chambre, salle commune et cuisine, cave, crypte.
-- **Les salles cachées sont dans l'ombre** tant qu'on ne les a pas trouvées : les combles au-dessus de la chambre,
-  la crypte sous la cave. On les voit apparaître sur la carte au moment de la découverte.
-- Il faut une nouvelle image de carte (prompt à écrire), et recaler les pastilles dessus.
+- **Sur le plan, la cave et l'étage sont des pastilles** (l'escalier qui descend, l'escalier qui monte). Un clic mène
+  à la scène de la cave ou de la chambre.
+- **Dans la scène, les salles cachées se découvrent en fouillant** : le mur de la cave, puis la crypte ; l'escalier
+  caché de la chambre, puis les combles. Une fois découverte, la salle cachée devient **un choix de la scène**
+  (« Entrer dans la crypte », « Monter aux combles ») ; elle n'apparaît jamais sur le plan.
+- **Pour remonter ou redescendre, on rouvre la carte** du rez-de-chaussée, comme partout : « Vous êtes ici » se place
+  sur l'escalier par lequel on est passé.
+- **La transition** : la scène s'ouvre en grandissant depuis la pastille de l'escalier, le plan restant derrière,
+  flou et assombri ; en rouvrant la carte, elle se rétrécit et rentre dans la pastille. On sent qu'on a changé de niveau
+  sans rien ajouter à l'écran.
+- C'est la règle pour toutes les cartes : un plan par zone, les sous-lieux et les salles cachées sont des scènes.
 
 ## L'histoire, recousue
 
@@ -225,7 +232,7 @@ Un seul système d'aides, commun à tous : un objet du sac, un drapeau ou un tal
 ## Ordre de travail
 
 1. Les modules de jeu, le système d'aides, la page de test.
-2. La carte de l'auberge en coupe (prompt), puis la chaîne de l'auberge : Berthe et le lard, Pff qui reste, la chambre, les combles, la crypte.
+2. La chaîne de l'auberge : Berthe et le lard, Pff qui reste, la chambre, les combles, la crypte.
 3. La chambre de Lisette au moulin avec le chat, Corvine et le verre de lune, Tilo et le cheval de bois.
 4. La nuit dans la forêt, le mur de brume, le matin avec Brac, le tracé du chemin.
 5. Le Bois-Noir dans l'ombre : le carrefour, le ravin et sa fresque, les terriers, la clairière et Gaspard, le sanctuaire et la nouvelle fin.
