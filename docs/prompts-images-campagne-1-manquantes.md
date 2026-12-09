@@ -1,6 +1,6 @@
 # Images manquantes — brumes-de-valombre
 
-42 images sur 50, à déposer dans `public/medias/brumes-de-valombre/<identifiant>.webp`.
+43 images sur 51, à déposer dans `public/medias/brumes-de-valombre/<identifiant>.webp`.
 
 ## 1. La cour de l’auberge — `img-cour`
 
@@ -588,6 +588,22 @@ Fichier : portrait-lisette.webp
 Fillette de 10 ans, nattes brunes, écharpe rouge, robe de laine, farine sur le bout du nez, regard vif et curieux. Portrait en buste, fond uni de brume bleutée, format carré 1:1.
 
 Composition : Portrait en buste, format carré : le visage bien au centre, cadrage serré (de la tête aux épaules), regard vers le spectateur, fond sombre et simple. L’image sera découpée en rond : rien d’important dans les coins.
+
+Style : Illustration peinte numérique façon livre de contes sombre pour enfants de 8 à 12 ans, mélange d’aquarelle et de gravure à l’encre, palette bleu nuit, gris brume et lumières ambrées chaudes, contrastes doux, aucun sang ni gore, aucune créature terrifiante (inquiétante au plus), aucun texte ni lettrage dans l’image.
+```
+
+## 43. Le vieux mur de la cave — `img-mur-rune`
+
+Note : le jeu de la rune se joue sur la pierre centrale (zoom dans le décor) : elle doit être au centre, bien éclairée, sans détail qui gêne le tracé.
+
+```
+Fichier : img-mur-rune.webp
+
+Gros plan, de face, sur un très vieux mur de pierre au fond de la cave de l’auberge, plus ancien que le reste : de grosses pierres taillées, usées, couvertes de mousse sèche et de toiles d’araignée argentées sur les bords. Au centre exact de l’image, une grande pierre lisse et plate, gris clair, légèrement bombée, occupe environ un tiers de la largeur : on y devine un creux peu profond, effacé par le temps, en forme de rune impossible à lire (des traits flous, usés, pas une forme nette). Autour, la lumière ambrée d’une lanterne hors champ à gauche, et une très légère lueur bleu froid qui suinte des joints de la pierre centrale.
+
+Composition : La pierre lisse au centre exact de l’image, sur environ un tiers de la largeur ; c’est la zone la plus éclairée, d’une lumière douce et égale, sans ombre forte ni reflet, pour qu’on puisse dessiner dessus. Les bords de l’image s’assombrissent. Pas de personnage, pas d’objet devant la pierre.
+
+Format paysage 16:9. Aucun texte dans l’image.
 
 Style : Illustration peinte numérique façon livre de contes sombre pour enfants de 8 à 12 ans, mélange d’aquarelle et de gravure à l’encre, palette bleu nuit, gris brume et lumières ambrées chaudes, contrastes doux, aucun sang ni gore, aucune créature terrifiante (inquiétante au plus), aucun texte ni lettrage dans l’image.
 ```
