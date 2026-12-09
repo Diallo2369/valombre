@@ -4235,7 +4235,9 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 	z-index: 45;
 	display: grid;
 	place-items: center;
+	overflow-x: hidden;
 	overflow-y: auto;
+	scrollbar-width: none;
 	padding: clamp(24px, 5vw, 70px);
 	/*
 	 * La scène reste là, derrière : elle se floute peu à peu, sans changer d'écran. Un dégradé radial l'assombrit
@@ -4320,6 +4322,8 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
  * s'assombrit autour, seule la zone reste éclairée. On trace sur l'image elle-même, sans cadre ni texte.
  */
 .puzzle-stage--focus {
+	/* Dans le décor, rien ne défile : le parchemin ou les bulles qui dépassent ne font pas surgir de barres. */
+	overflow: hidden;
 	padding: 0;
 	background: none;
 	-webkit-backdrop-filter: none;

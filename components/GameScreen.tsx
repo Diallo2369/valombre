@@ -117,7 +117,8 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 	 * Phrases de résultat. `before` : le trajet, avant la scène où l'on arrive. `after` : ce qu'on fait sur place
 	 * (un talent, un objet, un jet de dé), ajouté à la suite à chaque geste, comme un fil qu'on continue.
 	 */
-	const [narration, setNarration] = useState<{ before: StoryLine[]; after: StoryLine[] }>({ before: [], after: [] });
+	/** `bare` : on n'affiche que ces répliques-là, sans redire celles de la scène (l'intrigue du « ? »). */
+	const [narration, setNarration] = useState<{ before: StoryLine[]; after: StoryLine[]; bare?: boolean }>({ before: [], after: [] });
 	const [toasts, setToasts] = useState<Toast[]>([]);
 	// Les quêtes qui commencent ou finissent : annoncées une à une, sous le titre, puis elles s'effacent.
 	const [questPops, setQuestPops] = useState<Toast[]>([]);
@@ -204,6 +205,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 
 	const lines = useMemo(() => {
 		const result = (list: StoryLine[]) => list.map((n) => ({ ...n, result: true }));
+		if (narration.bare) return [...result(narration.before), ...result(narration.after)];
 		return [...result(narration.before), ...visibleLines(game, scene).map((l) => ({ ...l, result: false })), ...result(narration.after)];
 	}, [narration, game, scene]);
 	/**
@@ -479,7 +481,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 		for (const t of fresh) window.setTimeout(() => setToasts((all) => all.filter((x) => x.id !== t.id)), Math.max(6000, readMs(t.text) + 2000));
 	};
 
-	const apply = (result: StepResult) => {
+	const apply = (result: StepResult, opts: { bare?: boolean } = {}) => {
 		const end = result.events.find((e): e is Extract<GameEvent, { kind: 'combat-end' }> => e.kind === 'combat-end');
 		if (end && combatDef && actor) {
 			player.current?.stop();
@@ -489,7 +491,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 			persist(result);
 			return;
 		}
-		show(result);
+		show(result, opts);
 		for (const e of result.events) if (e.kind === 'sfx') playSfx(e.id);
 		persist(result);
 	};
@@ -501,7 +503,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 		show(finale.result);
 	};
 
-	const show = (result: StepResult) => {
+	const show = (result: StepResult, opts: { bare?: boolean } = {}) => {
 		player.current?.stop();
 		const changedScene = result.state.turn !== game.state.turn;
 		setGame({ state: result.state, party: result.party });
@@ -511,7 +513,9 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 			// Dès maintenant (pas à l'effet suivant) : sinon, le conteur encore « au repos » ferait tout dévoiler d'un coup.
 			setSettling(true);
 			const said = result.events.flatMap((e) => (e.kind === 'narration' ? [{ who: e.who ?? 'narrateur', text: e.text }] : []));
-			setNarration((n) => (result.state.sceneId === game.state.sceneId ? { ...n, after: [...n.after, ...said] } : { before: said, after: [] }));
+			setNarration((n) =>
+				opts.bare ? { before: said, after: [], bare: true } : result.state.sceneId === game.state.sceneId ? { ...n, after: [...n.after, ...said] } : { before: said, after: [] },
+			);
 			setFresh(new Set(result.fresh ?? []));
 		}
 		pushToasts(result.events);
@@ -708,7 +712,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 		const id = scene.id;
 		const before = game;
 		setLeavingPz(true);
-		window.setTimeout(() => apply(askMystery(campaign, before)), 1000);
+		window.setTimeout(() => apply(askMystery(campaign, before), { bare: true }), 1000);
 		window.setTimeout(() => {
 			setLeavingPz(false);
 			setShut(id);
@@ -889,13 +893,6 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 						<>
 							<section className={`story${storyFade ? ' story--fade' : ''}`} onScroll={(e) => setStoryFade(e.currentTarget.scrollTop > 4)} aria-live="polite" aria-label="Le récit (faire défiler pour relire)" tabIndex={0} ref={storyRef}>
 								{lines.map((l, i) => (i < revealed ? renderLine(l, i) : null))}
-								{lines.length && !lines.some((_, i) => isFresh(i)) ? (
-									<div className="story__line story__line--narr story__line--return">
-										<div className="story__body">
-											<p className="story__text">Vous revoilà : {campaign.places?.[placeOf(scene)]?.name ?? scene.title}.</p>
-										</div>
-									</div>
-								) : null}
 							</section>
 							{/* Les commandes de lecture, sous le récit. */}
 							<div className="story__tools" ref={toolsRef} role="group" aria-label="Lecture à voix haute">
