@@ -57,6 +57,8 @@ export function DotsBoard({ puzzle, tries, lastWrong, helped, onSubmit, onGiveUp
 	 * de trouver laquelle dessiner. Ailleurs, l'aide dessine la rune sous nos yeux.
 	 */
 	const [scroll, setScroll] = useState(false);
+	/** L'intrigue du « ? » (sans l'aide), dépliée au-dessus des bulles. */
+	const [riddle, setRiddle] = useState(false);
 	const opened = useRef(0);
 	useEffect(() => {
 		if (!helped) return;
@@ -149,11 +151,31 @@ export function DotsBoard({ puzzle, tries, lastWrong, helped, onSubmit, onGiveUp
 					/>
 				) : null}
 				<div className="dots-bar">
-					{wrong ? <p className="dots-bar__say" aria-live="polite">{wrong}</p> : null}
+					{riddle && !helped && puzzle.mystery ? (
+						<p className="dots-bar__say dots-bar__say--mystery" aria-live="polite">
+							{puzzle.mystery}
+						</p>
+					) : wrong ? (
+						<p className="dots-bar__say" aria-live="polite">
+							{wrong}
+						</p>
+					) : null}
 					<div className="dots-bar__row">
 						{bubble('undo', 'Effacer le dernier trait', () => setStrokes(strokes.slice(0, -1)), !strokes.length)}
 						{onBag ? bubble('bag', 'Utiliser ici', onBag) : null}
 						{helped && tries >= REPLAY_AFTER ? bubble('replay', 'Revoir la rune', () => setDemo((d) => d + 1), demo > 0) : null}
+						{!helped && puzzle.mystery ? (
+							<button
+								type="button"
+								className={`dots-bar__btn dots-bar__btn--mystery${riddle ? ' is-open' : ''}`}
+								onClick={() => setRiddle((r) => !r)}
+								aria-expanded={riddle}
+								aria-label="Un mystère ?"
+								title="Un mystère ?"
+							>
+								<GameIcon name="question" />
+							</button>
+						) : null}
 						{tries >= VERTICES_AFTER ? bubble('flame', 'Obtenir de l’aide', () => setVertices(true), vertices) : null}
 						{bubble('back', puzzle.giveUp.label, onGiveUp)}
 					</div>

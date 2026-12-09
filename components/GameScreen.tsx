@@ -40,6 +40,7 @@ import { mediaVariants, type MediaMap } from '@/lib/media-types';
 import { DEFAULT_PREFS, fxLevel, loadPrefs, savePrefs, type Prefs } from '@/lib/prefs';
 import { VoicePlayer, speechSupported, type PlayerState, type VoiceItem } from '@/lib/voice';
 import { voiceHash, voiceIndex, voiceKey } from '@/engine/voices';
+import { BagDrawer, type TryResult } from './puzzles/BagDrawer';
 import { ActionDock, BagPopin, SearchView, ShopView, TalentPopin, TryActions } from './AdventureTools';
 import { ScreenFx } from './fx/fairy';
 import { CharacterSheet } from './CharacterSheet';
@@ -638,6 +639,27 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 	const [secretUp, setSecretUp] = useState<string>();
 	/** Un objet utile, utilisé pendant le jeu : son aide se rejoue. */
 	const [pzReplay, setPzReplay] = useState(0);
+	/*
+	 * Le sac en volet, pendant un jeu : l'objet touché (« Utiliser ici ») ou lâché sur le jeu. S'il sert, une petite
+	 * victoire là où il est tombé (ou au centre du jeu) et son aide se rejoue ; sinon sa phrase reste sous l'objet.
+	 */
+	const [drawer, setDrawer] = useState(false);
+	const tryInPuzzle = (itemId: string, at?: { x: number; y: number }): TryResult => {
+		const r = tryItem(campaign, game, itemId);
+		const ok = !r.events.some((e) => e.kind === 'sfx' && e.id === 'sfx-echec');
+		if (!ok) {
+			const toast = r.events.find((e): e is Extract<GameEvent, { kind: 'toast' }> => e.kind === 'toast');
+			// L'essai raté compte quand même (pour l'indice de secours), sans la bulle : la phrase est sous l'objet.
+			apply({ ...r, events: r.events.filter((e) => e.kind !== 'toast') });
+			return { ok, text: toast?.text.replace(/^🎒\s*/, '') };
+		}
+		const board = document.querySelector('[data-drop="puzzle"]')?.getBoundingClientRect();
+		const where = at ?? (board ? { x: board.left + board.width / 2, y: board.top + board.height / 2 } : undefined);
+		if (where && fx === 'full') screenFx.current?.celebrate(where);
+		setPzReplay((n) => n + 1);
+		apply(r);
+		return { ok };
+	};
 	const secretReady = Boolean(started && scene.puzzle?.secret && puzzleHelped(game, scene.puzzle));
 	useEffect(() => {
 		if (secretReady) setSecretUp(scene.id);
@@ -1031,10 +1053,20 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 										helped={puzzleHelped(game, scene.puzzle)}
 										media={media}
 										backdrop={stageImage ? media[stageImage] : undefined}
-										onBag={() => setPanel('sac')}
+										onBag={() => setDrawer(true)}
 										replay={pzReplay}
 									/>
 								</div>
+								{drawer ? (
+									<BagDrawer
+										items={Object.entries(state.bag)
+											.filter(([id, n]) => n > 0 && campaign.items[id])
+											.map(([id, n]) => ({ item: campaign.items[id], count: n }))}
+										media={media}
+										onTry={tryInPuzzle}
+										onClose={() => setDrawer(false)}
+									/>
+								) : null}
 							</div>,
 							document.body,
 						)

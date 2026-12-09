@@ -27,9 +27,20 @@ type Draft = PuzzleDef extends infer P ? (P extends PuzzleDef ? Omit<P, 'success
  * Une scène d'essai, toujours en jeu caché (`secret`) : la scène se joue d'abord, et c'est l'objet utilisé ici qui
  * fait apparaître le jeu ; gagné, l'écran se désagrège. `talk` en fait une vraie mise en situation (un personnage qui parle).
  */
-function test(id: string, title: string, image: string, item: keyof typeof ITEMS, flag: string, puzzle: Draft, talk?: { lines: Scene['lines']; use: string }): Scene {
+function test(
+	id: string,
+	title: string,
+	image: string,
+	item: keyof typeof ITEMS,
+	flag: string,
+	puzzle: Draft,
+	talk?: { lines: Scene['lines']; use: string },
+	/** `open` : le jeu s'ouvre à la fin du récit (pas caché) ; l'objet ne fait qu'apporter son aide. */
+	open = false,
+): Scene {
 	const { helpText, ...rest } = puzzle;
-	const aid: Act = { text: talk?.use ?? `Vous sortez ${ITEMS[item].name.toLowerCase()} du sac.`, effects: [{ setFlag: flag }] };
+	// `again` : l'objet resert dans le jeu (il rejoue son aide).
+	const aid: Act = { text: talk?.use ?? `Vous sortez ${ITEMS[item].name.toLowerCase()} du sac.`, effects: [{ setFlag: flag }], again: true };
 	return {
 		id,
 		title,
@@ -41,7 +52,7 @@ function test(id: string, title: string, image: string, item: keyof typeof ITEMS
 		choices: [{ label: 'Revenir à l’atelier', to: 'atelier' }],
 		puzzle: {
 			...rest,
-			secret: true,
+			secret: !open,
 			help: { if: [{ flag }], text: helpText },
 			success: { to: 'atelier', text: 'Réussi !' },
 			giveUp: { label: 'Revenir à l’atelier', outcome: { to: 'atelier' } },
@@ -49,20 +60,67 @@ function test(id: string, title: string, image: string, item: keyof typeof ITEMS
 	};
 }
 
-const SCENES: Scene[] = [
-	// La cave d'abord : on y voit le vieux mur au fond, et on s'en approche (la scène du mur, avec son jeu dans le décor).
-	{
-		id: 'cave-rune',
+/**
+ * Le vieux mur de la cave et sa rune (jeu dans le décor, ouvert dès l'arrivée). Sans le parchemin des veilleurs, c'est
+ * presque impossible : un « ? » brille et donne l'intrigue. Avec, le parchemin s'ouvre à côté de la pierre.
+ */
+function runeWall(id: string): Scene {
+	return test(
+		id, 'Relier les points : la rune du mur', 'img-mur-rune', 'modele-runique', 'aide-points', {
+		kind: 'points',
+		title: 'La rune du mur',
+		prompt: 'Le creux du mur a la forme d’une rune. Redessinez-la du doigt sur la pierre, en autant de traits qu’il faut.',
+		helpText: 'Le modèle runique : regardez bien, la rune se dessine puis s’efface.',
+		dots: [
+			{ id: 'a', x: 50, y: 12 },
+			{ id: 'b', x: 22, y: 38 },
+			{ id: 'c', x: 78, y: 38 },
+			{ id: 'd', x: 50, y: 62 },
+			{ id: 'e', x: 22, y: 88 },
+			{ id: 'f', x: 78, y: 88 },
+		],
+		solution: ['a-b', 'a-c', 'b-f', 'c-e'],
+		// La pierre lisse au centre du vieux mur (img-mur-rune) : de 22 à 77 % en largeur, de 21 à 79 % en hauteur ;
+		// le carré du jeu tient dans sa hauteur.
+		focus: { x: 49, y: 50, size: 32 },
+		rule: 'Dessinez la rune',
+		mystery: 'Connaissez-vous l’alphabet des veilleurs ? Si c’est un mystère pour vous, sachez que quelque part dans cette bâtisse, quelqu’un l’a oublié…',
+		hints: ['Derrière ce mur, il y a une salle : quelle rune ouvre un passage ?', 'Deux traits qui se croisent en bas, un toit pointu en haut.'],
+	}, {
+		lines: [
+			{ who: 'narrateur', text: 'Vous vous approchez du vieux mur. Au centre, une grande pierre lisse, plus claire que les autres. Un filet de lueur bleue suinte de ses joints.' },
+			{ who: 'narrateur', text: 'Dans la pierre, un creux en forme de rune, comme si on avait arraché une clé. Pff renifle le creux en éternuant : « Pff ! Ça sent pareil… là-haut ! »' },
+			{ who: 'narrateur', text: 'Le creux est usé par le temps. On devine seulement, en bas, deux traits qui se croisent.' },
+		],
+		use: 'Vous déroulez le parchemin des veilleurs près du mur. Plusieurs runes, chacune avec son sens… Laquelle ouvre ce mur ?',
+	}, true);
+}
+
+/** La cave, avant le vieux mur : avec ou sans le parchemin dans le sac (les deux essais de l'atelier). */
+function caveRune(id: string, wall: string, withScroll: boolean): Scene {
+	return {
+		id,
 		title: 'La cave',
 		chapter: 1,
 		zone: 'atelier',
 		media: { image: 'img-cave' },
+		// On repart de zéro : l'aide du mur oubliée, le parchemin mis dans le sac ou retiré.
+		onEnter: [
+			{ clearFlag: 'aide-points' },
+			withScroll ? { addItem: 'modele-runique', if: [{ notItem: 'modele-runique' }] } : { removeItem: 'modele-runique', if: [{ item: 'modele-runique' }] },
+		],
 		lines: [{ who: 'narrateur', text: 'La cave sent la terre et le vin aigre. Au fond, derrière les tonneaux, un mur plus vieux que l’auberge.' }],
 		choices: [
-			{ label: 'S’approcher du vieux mur', to: 'points' },
+			{ label: 'S’approcher du vieux mur', to: wall },
 			{ label: 'Revenir à l’atelier', to: 'atelier' },
 		],
-	},
+	};
+}
+
+const SCENES: Scene[] = [
+	// La cave d'abord : on y voit le vieux mur au fond, et on s'en approche (la scène du mur, avec son jeu dans le décor).
+	caveRune('cave-rune', 'points', true),
+	caveRune('cave-rune-sans', 'points-sans', false),
 	{
 		id: 'atelier',
 		title: 'L’atelier des jeux',
@@ -83,7 +141,8 @@ const SCENES: Scene[] = [
 			{ label: 'Lecture : le miroir', to: 'decode-miroir' },
 			{ label: 'Lecture : les runes (alphabet)', to: 'decode-runes' },
 			{ label: 'Chemin : la route de Brac (jeu caché : montrer la carte)', to: 'chemin' },
-			{ label: 'La rune du mur (la cave, puis le vieux mur : le parchemin des veilleurs)', to: 'cave-rune' },
+			{ label: 'La rune du mur, avec le parchemin des veilleurs', to: 'cave-rune' },
+			{ label: 'La rune du mur, sans le parchemin', to: 'cave-rune-sans' },
 		],
 	},
 	test('sons', 'La berceuse des cailloux', 'img-cave', 'oreille', 'aide-sons', {
@@ -198,33 +257,8 @@ const SCENES: Scene[] = [
 		],
 		use: 'Vous dépliez la carte des veilleurs devant Brac. Ses yeux s’allument : « Ça alors… Là ! Depuis le chêne foudroyé, le soleil dans le dos, on descend jusqu’au ruisseau qui coule à l’envers. On le longe sans jamais marcher sur la mousse, et on monte aux deux rochers jumeaux. »',
 	}),
-	test('points', 'Relier les points : la rune du mur', 'img-mur-rune', 'modele-runique', 'aide-points', {
-		kind: 'points',
-		title: 'La rune du mur',
-		prompt: 'Le creux du mur a la forme d’une rune. Redessinez-la du doigt sur la pierre, en autant de traits qu’il faut.',
-		helpText: 'Le modèle runique : regardez bien, la rune se dessine puis s’efface.',
-		dots: [
-			{ id: 'a', x: 50, y: 12 },
-			{ id: 'b', x: 22, y: 38 },
-			{ id: 'c', x: 78, y: 38 },
-			{ id: 'd', x: 50, y: 62 },
-			{ id: 'e', x: 22, y: 88 },
-			{ id: 'f', x: 78, y: 88 },
-		],
-		solution: ['a-b', 'a-c', 'b-f', 'c-e'],
-		// La pierre lisse au centre du vieux mur (img-mur-rune) : de 22 à 77 % en largeur, de 21 à 79 % en hauteur ;
-		// le carré du jeu tient dans sa hauteur.
-		focus: { x: 49, y: 50, size: 32 },
-		rule: 'Dessinez la rune',
-		hints: ['Derrière ce mur, il y a une salle : quelle rune ouvre un passage ?', 'Deux traits qui se croisent en bas, un toit pointu en haut.'],
-	}, {
-		lines: [
-			{ who: 'narrateur', text: 'Vous vous approchez du vieux mur. Au centre, une grande pierre lisse, plus claire que les autres. Un filet de lueur bleue suinte de ses joints.' },
-			{ who: 'narrateur', text: 'Dans la pierre, un creux en forme de rune, comme si on avait arraché une clé. Pff renifle le creux en éternuant : « Pff ! Ça sent pareil… là-haut ! »' },
-			{ who: 'narrateur', text: 'Le creux est usé par le temps. On devine seulement, en bas, deux traits qui se croisent.' },
-		],
-		use: 'Vous déroulez le parchemin des veilleurs près du mur. Plusieurs runes, chacune avec son sens… Laquelle ouvre ce mur ?',
-	}),
+	runeWall('points'),
+	runeWall('points-sans'),
 
 ];
 

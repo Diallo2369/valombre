@@ -105,6 +105,14 @@ const PATHS = {
 			<path d="M5 11h9.5a5 5 0 0 1 0 10H11" strokeWidth="2" />
 		</>
 	),
+	close: <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" strokeWidth="2" />,
+	// Un mystère : le point d'interrogation, tracé à la plume.
+	question: (
+		<>
+			<path d="M8.8 9.2a3.4 3.4 0 1 1 5 3c-1.2.7-1.8 1.4-1.8 2.8" strokeWidth="2" />
+			<path d="M12 18.6v.2" strokeWidth="2.6" />
+		</>
+	),
 	flame: <path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-3.5 2.5-5.5.5 1.5 1.5 2 2.5 2.5C12 8 11.5 5.5 12 3z" />,
 	replay: (
 		<>

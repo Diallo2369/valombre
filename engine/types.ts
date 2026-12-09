@@ -146,6 +146,11 @@ interface PuzzleBase {
 	focus?: { x: number; y: number; size: number };
 	/** La règle en quelques mots, affichée en haut quand le jeu se joue dans le décor (« Dessinez la rune »). */
 	rule?: string;
+	/**
+	 * Sans son aide, le jeu est presque impossible : un « ? » brille alors sous le jeu, et donne cette intrigue, qui dit
+	 * qu'il manque quelque chose et où chercher, sans nommer l'objet (« quelque part dans cette bâtisse… »).
+	 */
+	mystery?: string;
 	/** Indices dévoilés un à un, après chaque essai raté. */
 	hints?: string[];
 	success: Outcome;

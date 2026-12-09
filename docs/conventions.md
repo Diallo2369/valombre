@@ -140,7 +140,13 @@ déclaré dans `PLACES` (`bible.ts`). Quand on change de lieu, le Conteur encha�
   5. **En jeu** : l'objet utilisé, la vue plonge dans l'image jusqu'à la zone (1 s), puis le plateau apparaît, fait de
      ce morceau de l'image ; gagné, l'écran se désagrège et la suite (`success.to`) apparaît dessous.
   Aujourd'hui seul le module « points » (la rune) se joue dans le décor ; les autres modules peuvent suivre (même
-  `focusStyle`, `components/puzzles/focus.ts`).
+  `zoomGeometry`, `components/puzzles/focus.ts`).
+  6. **Le sac, pendant le jeu** : la bulle « Utiliser ici » sort le sac en volet sur la gauche, par-dessus les héros.
+     On touche un objet : il s'affiche en grand à côté, avec sa bulle « Utiliser ici » ; ou on le fait glisser sur le
+     jeu. S'il sert, petite victoire (gerbe dorée) et le volet se referme ; sinon il tremble et sa phrase s'affiche.
+  7. **Le mystère** (`mystery`) : sans son aide, quand le jeu est presque impossible, un « ? » brille sous le jeu et
+     donne une intrigue qui dit où chercher sans nommer l'objet (« quelque part dans cette bâtisse, quelqu'un l'a
+     oublié… »). Il disparaît quand l'aide est là.
 - **L'aide** (`puzzle.help`, une condition et une phrase) rend faisable une énigme presque impossible : un objet utilisé ici
   (`scene.uses` pose un drapeau) ou un talent. Elle montre le modèle en transparence (taquin), dessine la rune sous nos yeux avant qu'elle disparaisse (points), sort l'outil de lecture, nomme les repères (chemin), ralentit les sons (ordre). L'aide ne se propose jamais :
   il faut penser à sortir l'objet du sac.
