@@ -133,7 +133,8 @@ déclaré dans `PLACES` (`bible.ts`). Quand on change de lieu, le Conteur encha�
      (on y dessine) ; les bords plus sombres ; format 16:9. Exemple : `img-mur-rune`.
   3. **Le jeu** de cette scène : `secret: true` (il apparaît quand on utilise l'objet ou le talent qui sert ici,
      `scene.uses` / `scene.talents` posent le drapeau de `help.if`) et `focus: { x, y, size }` : le centre de la zone
-     en % de l'image (x de la largeur, y de la hauteur) et sa largeur en % de celle de l'image.
+     en % de l'image (x de la largeur, y de la hauteur) et sa largeur en % de celle de l'image ; `rule` : la règle en
+     quelques mots, affichée en haut (« Dessinez la rune »).
   4. **Le caler sur l'image générée** : ouvrir l'image, mesurer le centre de la zone et sa largeur en %, les reporter
      dans `focus`, vérifier dans l'Atelier → 🧩 Jeux que la plongée tombe pile sur la zone.
   5. **En jeu** : l'objet utilisé, la vue plonge dans l'image jusqu'à la zone (1 s), puis le plateau apparaît, fait de

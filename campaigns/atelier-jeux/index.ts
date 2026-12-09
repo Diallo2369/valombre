@@ -216,6 +216,7 @@ const SCENES: Scene[] = [
 		// La pierre lisse au centre du vieux mur (img-mur-rune) : de 22 à 77 % en largeur, de 21 à 79 % en hauteur ;
 		// le carré du jeu tient dans sa hauteur.
 		focus: { x: 49, y: 50, size: 32 },
+		rule: 'Dessinez la rune',
 		hints: ['Elle ressemble à une lanterne posée sur deux jambes croisées.'],
 	}, {
 		lines: [

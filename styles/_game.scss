@@ -4504,6 +4504,22 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 	animation: fade-in 0.6s ease 3s backwards;
 }
 
+.puzzle--scenic .puzzle__rule {
+	position: absolute;
+	bottom: calc(100% + 22px);
+	left: 50%;
+	translate: -50% 0;
+	margin: 0;
+	width: max-content;
+	max-width: 90vw;
+	font-family: var(--font-title);
+	font-size: clamp(1.3rem, 2.4vw, 1.9rem);
+	letter-spacing: 0.06em;
+	text-align: center;
+	color: #ffe9b8;
+	text-shadow: 0 2px 10px rgb(0 0 0 / 90%), 0 0 24px rgb(255 210 122 / 35%);
+}
+
 .dots.dots--scene {
 	width: 100%;
 	border-radius: 0;

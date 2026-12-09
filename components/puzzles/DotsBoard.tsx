@@ -118,6 +118,7 @@ export function DotsBoard({ puzzle, tries, lastWrong, helped, onSubmit, onGiveUp
 		);
 		return (
 			<section className="puzzle puzzle--scenic" aria-label={puzzle.title} data-drop="puzzle">
+				<h2 className="puzzle__rule">{puzzle.rule ?? puzzle.title}</h2>
 				{surface}
 				<div className="dots-bar">
 					{wrong ? <p className="dots-bar__say" aria-live="polite">{wrong}</p> : null}

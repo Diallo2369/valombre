@@ -144,6 +144,8 @@ interface PuzzleBase {
 	 * celle de l'image). Ex. le creux du mur de la cave, où l'on trace la rune. À régler sur l'illustration.
 	 */
 	focus?: { x: number; y: number; size: number };
+	/** La règle en quelques mots, affichée en haut quand le jeu se joue dans le décor (« Dessinez la rune »). */
+	rule?: string;
 	/** Indices dévoilés un à un, après chaque essai raté. */
 	hints?: string[];
 	success: Outcome;
