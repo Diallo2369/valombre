@@ -4369,17 +4369,69 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 	display: grid;
 	place-items: center;
 	overflow-y: auto;
-	padding: clamp(12px, 3vw, 32px);
-	background: radial-gradient(120% 90% at 50% 40%, #0d111c, #000 75%);
-	animation: fade-in 0.35s ease;
+	padding: clamp(24px, 5vw, 70px);
+	/* La scène reste là, derrière : elle se floute et s'assombrit peu à peu, sans changer d'écran. */
+	background: radial-gradient(90% 80% at 50% 45%, rgb(0 0 0 / 25%) 30%, rgb(0 0 0 / 70%));
+	-webkit-backdrop-filter: blur(10px) brightness(0.6);
+	backdrop-filter: blur(10px) brightness(0.6);
+	animation: stage-veil 0.8s ease-out;
 
 	&__inner {
+		position: relative;
 		display: grid;
 		gap: 14px;
 		width: min(100%, 1200px);
+		animation: orb-in 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+
+		/* La lueur de l'orbe, derrière lui. */
+		&::before {
+			content: '';
+			position: absolute;
+			inset: -80px -60px;
+			z-index: -1;
+			border-radius: 50%;
+			background: radial-gradient(closest-side, rgb(130 170 230 / 24%), rgb(130 170 230 / 9%) 65%, transparent);
+			filter: blur(30px);
+			animation: orb-breathe 6s ease-in-out infinite;
+			pointer-events: none;
+		}
 	}
 
-	/* Le plateau, à la charte de l'écran de jeu : verre dépoli cerclé de laiton, titre doré, boutons en relief. */
+	/* La fumée qui tourne autour de l'orbe : des volutes floues, deux couches qui tournent en sens contraire. */
+	&__smoke {
+		position: absolute;
+		inset: -70px -50px;
+		z-index: 2;
+		pointer-events: none;
+		mix-blend-mode: screen;
+		-webkit-mask: radial-gradient(closest-side, transparent 72%, #000 88%, transparent 100%);
+		mask: radial-gradient(closest-side, transparent 72%, #000 88%, transparent 100%);
+
+		&::before,
+		&::after {
+			content: '';
+			position: absolute;
+			inset: 0;
+			background:
+				radial-gradient(18% 22% at 8% 50%, rgb(200 212 235 / 55%), transparent 70%),
+				radial-gradient(22% 18% at 50% 6%, rgb(200 212 235 / 45%), transparent 70%),
+				radial-gradient(20% 24% at 94% 42%, rgb(200 212 235 / 55%), transparent 70%),
+				radial-gradient(24% 18% at 46% 95%, rgb(200 212 235 / 45%), transparent 70%),
+				radial-gradient(16% 16% at 18% 12%, rgb(170 200 240 / 40%), transparent 70%),
+				radial-gradient(16% 16% at 84% 88%, rgb(170 200 240 / 40%), transparent 70%),
+				radial-gradient(14% 18% at 86% 10%, rgb(220 200 170 / 30%), transparent 70%),
+				radial-gradient(14% 18% at 12% 90%, rgb(220 200 170 / 30%), transparent 70%);
+			filter: blur(16px);
+			animation: smoke-spin 48s linear infinite;
+		}
+
+		&::after {
+			scale: 1.06 0.94;
+			opacity: 0.8;
+			animation: smoke-spin 70s linear infinite reverse;
+		}
+	}
+
 	.puzzle {
 		position: relative;
 		border: 1px solid rgb(205 184 139 / 40%);
@@ -4388,7 +4440,14 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 		background:
 			radial-gradient(90% 60% at 50% 0%, rgb(255 210 122 / 9%), transparent 65%),
 			rgb(8 11 20 / 55%);
-		box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%), 0 24px 60px rgb(0 0 0 / 60%);
+		/* L'orbe : des bords très arrondis, une lueur de vision à l'intérieur et un liseré de lumière. */
+		border-radius: 40px;
+		box-shadow:
+			inset 0 1px 0 rgb(255 255 255 / 14%),
+			inset 0 0 70px rgb(140 190 255 / 14%),
+			0 0 0 1px rgb(170 210 255 / 10%),
+			0 0 90px rgb(140 190 255 / 16%),
+			0 24px 60px rgb(0 0 0 / 55%);
 		animation: none;
 
 		/* Un filet doré sous le titre. */
@@ -4432,6 +4491,36 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 	/* L'aide arrive : le plateau s'illumine un instant. */
 	.puzzle.is-enchanted {
 		animation: puzzle-enchant 1.1s ease-out;
+	}
+}
+
+@keyframes stage-veil {
+	from {
+		-webkit-backdrop-filter: blur(0) brightness(1);
+		backdrop-filter: blur(0) brightness(1);
+		background-color: transparent;
+		opacity: 0.4;
+	}
+}
+
+@keyframes orb-in {
+	from {
+		opacity: 0;
+		scale: 0.88;
+		filter: blur(8px);
+	}
+}
+
+@keyframes orb-breathe {
+	50% {
+		opacity: 0.65;
+		scale: 1.04;
+	}
+}
+
+@keyframes smoke-spin {
+	to {
+		rotate: 360deg;
 	}
 }
 
@@ -4680,8 +4769,17 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 		line-height: 1.5;
 	}
 
-	&--flou {
+	/* La loupe et les éclats de verre se font glisser : on attrape, on promène. */
+	&--flou.is-tool,
+	&--hachures.is-tool,
+	&--lune.is-tool {
 		touch-action: none;
+		cursor: grab;
+		user-select: none;
+	}
+
+	&.is-holding {
+		cursor: grabbing;
 	}
 
 	&--flou > &__text {
@@ -4689,8 +4787,8 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 		user-select: none;
 	}
 
-	/* La loupe : le texte net, découpé en rond, et son cercle de cuivre. */
-	&__lens {
+	/* Ce qu'on voit à travers l'outil : le même message, découpé à sa forme, posé par-dessus. */
+	&__reveal {
 		position: absolute;
 		inset: 0;
 		display: grid;
@@ -4698,6 +4796,82 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 		padding: 28px 22px;
 		background: inherit;
 		pointer-events: none;
+
+		/* À travers le verre rouge, le papier rougit, et tout ce qui est rouge disparaît dedans. */
+		&--hachures {
+			background: #e7b9a6;
+
+			.decode__letter {
+				color: #e7b9a6;
+				opacity: 0.25;
+				transition: none;
+			}
+
+			.decode__letter.is-real {
+				color: #1d0806;
+				opacity: 1;
+			}
+		}
+
+		/* À travers le verre de lune, les lettres gravées s'allument d'une lueur verte. */
+		&--lune {
+			background:
+				radial-gradient(60% 60% at 50% 50%, rgb(120 255 170 / 16%), transparent 70%),
+				#2d4a3c;
+
+			.decode__carved {
+				color: #c9ffdc;
+				text-shadow: 0 0 6px rgb(110 255 160 / 90%), 0 0 18px rgb(80 230 140 / 60%);
+			}
+		}
+	}
+
+	&__how {
+		margin: -4px 0 0;
+		text-align: center;
+		font-family: var(--font-ui);
+		font-size: 0.9rem;
+		color: var(--mist-400);
+	}
+
+	/* Un éclat de verre dépoli : teinté, grainé, un liseré clair et un reflet sur l'arête du haut. */
+	&__shard {
+		position: absolute;
+		translate: -50% -50%;
+		overflow: visible;
+		pointer-events: none;
+		filter: drop-shadow(0 10px 14px rgb(0 0 0 / 45%));
+
+		polygon,
+		polyline {
+			stroke-linejoin: round;
+		}
+
+		&-tint {
+			mix-blend-mode: multiply;
+		}
+
+		&-edge {
+			fill: none;
+			stroke: rgb(255 255 255 / 60%);
+			stroke-width: 2;
+		}
+
+		&-shine {
+			fill: none;
+			stroke: rgb(255 255 255 / 85%);
+			stroke-width: 3;
+			stroke-linecap: round;
+			opacity: 0.7;
+		}
+
+		&--hachures &-tint {
+			fill: rgb(214 40 40 / 30%);
+		}
+
+		&--lune &-tint {
+			fill: rgb(60 220 120 / 22%);
+		}
 	}
 
 	&__ring {
@@ -4738,23 +4912,38 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 		}
 	}
 
-	&--hachures.is-tool &__letter {
-		opacity: 0.07;
-	}
-
-	&--hachures.is-tool &__letter.is-real {
-		opacity: 1;
-		color: #2a0d0b;
-		text-shadow: 0 0 8px rgb(255 230 200 / 60%);
-	}
-
-	&__glass {
+	/* Les gribouillis rouges, par-dessus tout le message. */
+	&__scribbles {
 		position: absolute;
 		inset: 0;
-		background: rgb(230 40 40 / 55%);
-		mix-blend-mode: multiply;
+		width: 100%;
+		height: 100%;
 		pointer-events: none;
-		animation: fade-in 0.5s ease;
+
+		path {
+			fill: none;
+			stroke: rgb(196 54 47 / 70%);
+			stroke-width: 1.4px;
+			vector-effect: non-scaling-stroke;
+			stroke-linecap: round;
+		}
+	}
+
+	&__soup {
+		z-index: 0;
+	}
+
+	/* Encre de lune : une pierre lisse, des lettres gravées qu'on devine à peine. */
+	&--lune {
+		background:
+			radial-gradient(120% 90% at 30% 20%, rgb(255 255 255 / 9%), transparent 55%),
+			linear-gradient(160deg, #5a5d66, #3b3e47 55%, #2a2c33);
+	}
+
+	&__carved {
+		color: rgb(255 255 255 / 4%);
+		text-shadow: 0 1px 0 rgb(0 0 0 / 22%), 0 -1px 0 rgb(255 255 255 / 4%);
+		user-select: none;
 	}
 
 	/* Miroir : le texte est à l'envers, sauf quand on tient le miroir. */
@@ -4775,20 +4964,77 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 		gap: 10px 8px;
 	}
 
-	&__alphabet {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(42px, 1fr));
-		gap: 6px;
-		margin: 0;
-		padding: 10px;
-		border-radius: var(--radius-m);
-		background: rgb(255 255 255 / 4%);
-		list-style: none;
+	/* Runes : gravées dans la pierre, éteintes (un sillon sombre, une arête claire). */
+	&--runes {
+		background:
+			radial-gradient(120% 90% at 30% 20%, rgb(255 255 255 / 9%), transparent 55%),
+			radial-gradient(140% 120% at 70% 90%, rgb(0 0 0 / 40%), transparent 60%),
+			linear-gradient(160deg, #5a5d66, #3b3e47 55%, #2a2c33);
+		box-shadow: inset 0 0 40px rgb(0 0 0 / 60%);
 
 		.rune {
-			width: 18px;
-			height: 24px;
-			stroke: #ffe9b8;
+			stroke: #17191e;
+			stroke-width: 0.7;
+			filter: drop-shadow(0 0.6px 0 rgb(255 255 255 / 16%));
+		}
+	}
+
+	/*
+	 * L'alphabet sorti : les runes s'éveillent une à une. La lumière court dans chaque sillon (le trait se redessine),
+	 * jaillit en blanc, puis reste d'un bleu de givre qui palpite ; un reflet balaie la pierre.
+	 */
+	&--runes.is-tool {
+		&::after {
+			content: '';
+			position: absolute;
+			inset: 0;
+			background: linear-gradient(100deg, transparent 35%, rgb(170 225 255 / 22%) 50%, transparent 65%) -100% 0 / 200% 100% no-repeat;
+			animation: stone-sheen 1.6s ease-out forwards;
+			pointer-events: none;
+		}
+
+		.decode__runes .rune {
+			stroke: #9fe3ff;
+			filter: drop-shadow(0 0 2px #7fd3ff) drop-shadow(0 0 8px rgb(80 180 255 / 70%));
+			animation:
+				rune-wake 1s ease-out calc(var(--i, 0) * 90ms) backwards,
+				rune-frost 2.8s ease-in-out calc(1s + var(--i, 0) * 90ms) infinite;
+
+			line {
+				stroke-dasharray: 1;
+				animation: rune-groove 0.6s ease-out calc(var(--i, 0) * 90ms) backwards;
+			}
+		}
+
+		.decode__runes .rune.is-lit {
+			stroke: #ffe28a;
+			filter: drop-shadow(0 0 3px #ffd27a) drop-shadow(0 0 12px rgb(255 190 80 / 90%));
+			animation: rune-lit 1.2s ease-in-out infinite;
+		}
+	}
+
+	/* L'alphabet des veilleurs : chaque case, une rune de givre sur la pierre, et notre lettre, dorée, dessous. */
+	&__alphabet {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
+		gap: 8px;
+		margin: 0;
+		padding: 12px;
+		border: 1px solid rgb(150 210 255 / 22%);
+		border-radius: var(--radius-m);
+		background: rgb(8 12 22 / 55%);
+		list-style: none;
+
+		li {
+			animation: glyph-in 0.5s ease-out calc(var(--i, 0) * 28ms) backwards;
+		}
+
+		.rune {
+			width: 20px;
+			height: 27px;
+			stroke: #9fe3ff;
+			stroke-width: 0.6;
+			filter: drop-shadow(0 0 4px rgb(80 180 255 / 80%));
 		}
 	}
 
@@ -4796,23 +5042,44 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 	&__glyph {
 		display: grid;
 		justify-items: center;
-		gap: 2px;
 		width: 100%;
-		padding: 4px 0;
-		border: 0;
-		border-radius: 8px;
-		background: none;
-		font-family: var(--font-ui);
-		font-weight: 700;
-		color: var(--parchment-200);
+		padding: 0;
+		overflow: hidden;
+		border: 1px solid rgb(150 210 255 / 25%);
+		border-radius: 10px;
+		background: linear-gradient(160deg, #474a53, #2a2c33);
+		box-shadow: inset 0 1px 0 rgb(255 255 255 / 10%), 0 3px 8px rgb(0 0 0 / 40%);
 		cursor: pointer;
+		transition: border-color 0.15s, box-shadow 0.15s, translate 0.15s;
+
+		.rune {
+			margin: 6px 0 5px;
+		}
+
+		/* Notre lettre : sur un bandeau clair, en capitale dorée, pour trancher avec la rune. */
+		span {
+			width: 100%;
+			padding: 2px 0 3px;
+			background: rgb(255 226 160 / 92%);
+			color: #2a1a08;
+			font-family: var(--font-title);
+			font-size: 0.95rem;
+			font-weight: 700;
+			line-height: 1.2;
+		}
 
 		&:hover,
 		&:focus-visible,
 		&.is-lit {
 			outline: none;
-			background: rgb(255 226 138 / 16%);
-			color: #ffe9b8;
+			translate: 0 -2px;
+			border-color: #ffd27a;
+			box-shadow: 0 0 0 1px #ffd27a, 0 0 16px rgb(255 210 122 / 55%);
+
+			.rune {
+				stroke: #ffe28a;
+				filter: drop-shadow(0 0 5px rgb(255 190 80 / 90%));
+			}
 		}
 	}
 
@@ -4856,6 +5123,48 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 		stroke: #b86b00;
 		filter: drop-shadow(0 0 4px rgb(255 190 80 / 90%));
 		animation: rune-lit 1.2s ease-in-out infinite;
+	}
+}
+
+@keyframes rune-wake {
+	0% {
+		stroke: #17191e;
+		filter: none;
+	}
+
+	45% {
+		stroke: #ffffff;
+		filter: drop-shadow(0 0 4px #ffffff) drop-shadow(0 0 16px rgb(140 210 255 / 100%));
+	}
+}
+
+@keyframes rune-groove {
+	from {
+		stroke-dashoffset: 1;
+	}
+
+	to {
+		stroke-dashoffset: 0;
+	}
+}
+
+@keyframes rune-frost {
+	50% {
+		filter: drop-shadow(0 0 1px #7fd3ff) drop-shadow(0 0 4px rgb(80 180 255 / 45%));
+	}
+}
+
+@keyframes stone-sheen {
+	to {
+		background-position: 200% 0;
+	}
+}
+
+@keyframes glyph-in {
+	from {
+		opacity: 0;
+		translate: 0 8px;
+		scale: 0.85;
 	}
 }
 
@@ -5108,6 +5417,15 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 	.rune.is-lit,
 	.tray__item,
 	.puzzle-stage .puzzle.is-enchanted,
+	.puzzle-stage,
+	.puzzle-stage__inner,
+	.puzzle-stage__inner::before,
+	.puzzle-stage__smoke::before,
+	.puzzle-stage__smoke::after,
+	.decode--runes.is-tool .rune,
+	.decode--runes.is-tool .rune line,
+	.decode--runes.is-tool::after,
+	.decode__alphabet li,
 	.trace__glow,
 	.trace__aura,
 	.trace__flow,

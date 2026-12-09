@@ -112,7 +112,8 @@ déclaré dans `PLACES` (`bible.ts`). Quand on change de lieu, le Conteur encha�
   à écouter puis à reproduire. Un essai raté sonne faux, une réussite fait un carillon. Les indices écrits restent (son coupé).
 - **Les modules** (`puzzle.kind`, plateaux dans `components/puzzles/`) : `ordre` (par défaut : pièces dans des cases,
   sons compris), `taquin` (une image en 4, 8, 16 ou 32 cases à échanger), `decode` (lecture décodée :
-  `flou` + loupe, `hachures` + verre rouge, `miroir`, `runes` + alphabet des veilleurs, `lib/runes.ts`), `chemin` (suivre une
+  `flou` + loupe, `hachures` + verre rouge, `lune` + verre de lune, `miroir`, `runes` + alphabet des veilleurs, `lib/runes.ts` ;
+  la loupe et les verres sont des objets qu'on fait glisser sur le message : on ne lit que dessous), `chemin` (suivre une
   route d'un seul trait à main levée, sur une carte), `points` (redessiner une rune à main levée sur la pierre). Le tracé
   (`lib/trace.ts`, `TraceSurface`) se fait au doigt, au stylet, à la souris ou au pavé, avec une marge d'erreur
   (`tolerance`) : un trait tremblé passe, un raccourci ou un trait parti ailleurs non. Tous s'essaient dans

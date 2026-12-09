@@ -643,7 +643,9 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 		const box = document.querySelector<HTMLElement>('[data-drop="puzzle"]')?.getBoundingClientRect();
 		const where = at ?? (box ? { x: box.left + box.width / 2, y: box.top + box.height / 2 } : from);
 		// En effets complets, l'aide n'apparaît que sous le voile du sort, qui se désagrège pour la révéler.
-		if (ok && box && screenFx.current) screenFx.current.enchant(from, where, () => castSpell(where, { x: box.left, y: box.top, w: box.width, h: box.height }, done));
+		// Les runes s'éveillent d'elles-mêmes sur la pierre (DecodeBoard) : ni lumière qui vole, ni voile.
+		const runes = scene.puzzle?.kind === 'decode' && scene.puzzle.mode === 'runes';
+		if (ok && box && screenFx.current && !runes) screenFx.current.enchant(from, where, () => castSpell(where, { x: box.left, y: box.top, w: box.width, h: box.height }, done));
 		else {
 			done();
 			if (!ok) screenFx.current?.fizzle(where);
@@ -971,12 +973,14 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 					<MiniMap map={zmap} media={media} here={here} dots={pins} onOpen={canMap ? openMap : undefined} artRef={miniRef} hidden={mapOpen} />
 				) : null}
 				{fighting ? null : dock}
-				{/* Le mini-jeu, en plein écran sur fond noir (comme le combat). Une fois ouvert, il reste là jusqu'à la scène
+				{/* Le mini-jeu, dans un orbe de vision cerclé de fumée, par-dessus la scène qui se floute peu à peu : pas de
+				    changement d'écran, on reste dans le lieu. Une fois ouvert, il reste là jusqu'à la scène
 				    suivante : un objet ou un talent utilisé ici montre son aide tout de suite, sans repasser par le récit. */}
 				{scene.puzzle && started && (allRevealed || puzzleUp === scene.id)
 					? createPortal(
 							<div className="puzzle-stage">
 								<div className="puzzle-stage__inner">
+									<span className="puzzle-stage__smoke" aria-hidden="true" />
 									<PuzzleView
 										key={scene.id}
 										puzzle={scene.puzzle}

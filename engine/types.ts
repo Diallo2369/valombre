@@ -170,10 +170,11 @@ export interface TaquinPuzzle extends PuzzleBase {
 export interface DecodePuzzle extends PuzzleBase {
 	kind: 'decode';
 	/**
-	 * flou : il faut une loupe, qu'on promène sur le texte ; hachures : il faut un verre rouge ;
+	 * flou : il faut une loupe ; hachures : il faut un verre rouge ; lune : une encre invisible, qu'il faut un verre
+	 * de lune (vert) pour voir. La loupe et les verres se font glisser au-dessus du message : on ne lit que dessous.
 	 * miroir : le texte est à l'envers ; runes : chaque lettre est une rune, il faut l'alphabet.
 	 */
-	mode: 'flou' | 'hachures' | 'miroir' | 'runes';
+	mode: 'flou' | 'hachures' | 'lune' | 'miroir' | 'runes';
 	/** Le message (en lettres simples pour les runes). */
 	text: string;
 	/** La question posée sous le message (« Quel est son nom ? »). */

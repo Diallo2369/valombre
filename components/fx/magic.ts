@@ -47,8 +47,8 @@ float front(vec2 px) {
 /* Dans le plateau (bords arrondis). */
 float inBox(vec2 px) {
 	vec2 h = box.zw * 0.5;
-	vec2 d = abs(px - box.xy - h) - h + 22.0 * dpr;
-	return 1.0 - smoothstep(-1.0, 1.0, length(max(d, 0.0)) - 22.0 * dpr);
+	vec2 d = abs(px - box.xy - h) - h + 40.0 * dpr;
+	return 1.0 - smoothstep(-1.0, 1.0, length(max(d, 0.0)) - 40.0 * dpr);
 }
 
 void main() {
