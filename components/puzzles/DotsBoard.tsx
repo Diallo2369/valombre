@@ -5,6 +5,7 @@ import type { DotsPuzzle } from '@/engine/types';
 import type { Stroke } from '@/lib/trace';
 import { PuzzleShell, type BoardProps } from './PuzzleShell';
 import { TraceSurface } from './TraceSurface';
+import { focusStyle } from './focus';
 
 /**
  * Module « points » : on redessine une figure à main levée, en un ou plusieurs traits, sur la pierre nue (les
@@ -15,7 +16,7 @@ import { TraceSurface } from './TraceSurface';
  */
 const DRAW_S = 0.55;
 
-export function DotsBoard({ puzzle, tries, lastWrong, helped, onSubmit, onGiveUp }: BoardProps<DotsPuzzle>) {
+export function DotsBoard({ puzzle, tries, lastWrong, helped, onSubmit, onGiveUp, backdrop }: BoardProps<DotsPuzzle>) {
 	const [strokes, setStrokes] = useState<Stroke[]>([]);
 	// Le modèle qui se dessine : un numéro par démonstration (pour la rejouer), 0 quand elle est finie.
 	const [demo, setDemo] = useState(0);
@@ -28,6 +29,7 @@ export function DotsBoard({ puzzle, tries, lastWrong, helped, onSubmit, onGiveUp
 		return () => window.clearTimeout(id);
 	}, [demo, puzzle.solution.length]);
 	const dot = (id: string) => puzzle.dots.find((d) => d.id === id)!;
+	const zone = puzzle.focus && backdrop ? focusStyle(backdrop, puzzle.focus, 1) : undefined;
 	const wrong = lastWrong
 		? `Pas encore… ${lastWrong.right} trait${lastWrong.right > 1 ? 's' : ''} juste${lastWrong.right > 1 ? 's' : ''} sur ${lastWrong.total}${lastWrong.extra ? `, et ${lastWrong.extra} en trop` : ''}.`
 		: null;
@@ -80,7 +82,8 @@ export function DotsBoard({ puzzle, tries, lastWrong, helped, onSubmit, onGiveUp
 				strokes={strokes}
 				onChange={setStrokes}
 				under={ghost}
-				className="dots"
+				className={`dots${zone ? ' dots--scene' : ''}`}
+				style={zone}
 				label="Le mur : redessinez la rune du doigt ou à la souris."
 			/>
 		</PuzzleShell>

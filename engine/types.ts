@@ -138,6 +138,12 @@ interface PuzzleBase {
 	 * Gagné, l'écran se désagrège et la suite apparaît dessous. Sans `secret`, le jeu s'ouvre à la fin du récit de la scène.
 	 */
 	secret?: boolean;
+	/**
+	 * Le jeu se joue dans le décor lui-même : en s'ouvrant, la vue plonge dans l'image de la scène jusqu'à ce point
+	 * (`x`, `y` en % de l'image), et le plateau est ce morceau de l'image, en gros plan (`size` : sa largeur, en % de
+	 * celle de l'image). Ex. le creux du mur de la cave, où l'on trace la rune. À régler sur l'illustration.
+	 */
+	focus?: { x: number; y: number; size: number };
 	/** Indices dévoilés un à un, après chaque essai raté. */
 	hints?: string[];
 	success: Outcome;

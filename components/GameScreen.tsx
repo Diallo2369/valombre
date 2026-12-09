@@ -985,7 +985,21 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 				    Une fois ouvert, il reste là jusqu'à la scène suivante. */}
 				{scene.puzzle && started && (scene.puzzle.secret ? secretUp === scene.id : allRevealed || puzzleUp === scene.id)
 					? createPortal(
-							<div className="puzzle-stage">
+							<div className={`puzzle-stage${scene.puzzle.focus ? ' puzzle-stage--focus' : ''}`}>
+								{/* Le jeu dans le décor : la vue plonge d'abord dans l'image, jusqu'à la zone du jeu. */}
+								{scene.puzzle.focus && stageImage && media[stageImage] ? (
+									<div
+										className="puzzle-zoom"
+										aria-hidden="true"
+										style={
+											{
+												backgroundImage: `url(${media[stageImage]})`,
+												transformOrigin: `${scene.puzzle.focus.x}% ${scene.puzzle.focus.y}%`,
+												'--zoom': 45 / scene.puzzle.focus.size,
+											} as React.CSSProperties
+										}
+									/>
+								) : null}
 								<div className="puzzle-stage__inner">
 									<PuzzleView
 										key={scene.id}
@@ -997,6 +1011,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 										volume={prefs.audio.muted ? 0 : prefs.audio.sfx}
 										helped={puzzleHelped(game, scene.puzzle)}
 										media={media}
+										backdrop={stageImage ? media[stageImage] : undefined}
 									/>
 								</div>
 							</div>,

@@ -200,6 +200,8 @@ const SCENES: Scene[] = [
 			{ id: 'f', x: 78, y: 88 },
 		],
 		solution: ['a-b', 'a-c', 'b-f', 'c-e'],
+		// Les vieilles pierres à droite de la voûte (à recaler sur l'illustration du mur à la rune).
+		focus: { x: 93, y: 19, size: 14 },
 		hints: ['Elle ressemble à une lanterne posée sur deux jambes croisées.'],
 	}, {
 		lines: [

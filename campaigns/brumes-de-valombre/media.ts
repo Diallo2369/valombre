@@ -97,6 +97,12 @@ export const MEDIA: MediaAsset[] = [
 		'Cave voûtée en pierre, tonneaux et jarres, toiles d’araignée argentées. Une seule bougie. Au fond, un tonneau renversé d’où dépassent deux petites oreilles grises pointues et une queue de brume. Inquiétant mais un peu comique.',
 	),
 	img(
+		'img-mur-rune',
+		'Le vieux mur de la cave',
+		'Gros plan, de face, sur un très vieux mur de pierre au fond de la cave de l’auberge, plus ancien que le reste : de grosses pierres taillées, usées, couvertes de mousse sèche et de toiles d’araignée argentées sur les bords. Au centre exact de l’image, une grande pierre lisse et plate, gris clair, légèrement bombée, occupe environ un tiers de la largeur : on y devine un creux peu profond, effacé par le temps, en forme de rune impossible à lire (des traits flous, usés, pas une forme nette). La pierre centrale est la plus éclairée de l’image, d’une lumière douce et égale, sans ombre forte ni reflet, pour qu’on puisse dessiner dessus. Autour, la lumière ambrée d’une lanterne hors champ à gauche, et une très légère lueur bleu froid qui suinte des joints de la pierre centrale. Les bords de l’image s’assombrissent. Pas de personnage, pas d’objet devant la pierre. Format paysage 16:9.',
+		'Le jeu de la rune se joue sur la pierre centrale (puzzle.focus) : elle doit être au centre, bien éclairée, sans détail qui gêne le tracé.',
+	),
+	img(
 		'img-pff',
 		'Pff, le brumelin',
 		'Petite créature de brume grise de la taille d’un chat, aux grands yeux bleus ronds et humides, aux oreilles pointues qui tombent, au corps vaporeux qui s’effiloche en volutes. Elle tient une miette de pain dans ses petites mains. Adorable et un peu triste, assise sur un tonneau de cave.',

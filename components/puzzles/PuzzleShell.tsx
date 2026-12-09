@@ -19,6 +19,8 @@ export interface BoardProps<P extends PuzzleDef = PuzzleDef> {
 	volume: number;
 	/** Les images du catalogue (identifiant → adresse). */
 	media: Record<string, string>;
+	/** L'image de la scène (pour un jeu qui se joue dans le décor, `puzzle.focus`). */
+	backdrop?: string;
 }
 
 /**
