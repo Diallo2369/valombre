@@ -380,8 +380,9 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 		z-index: 2;
 	}
 
-	/* Pendant un mini-jeu, les héros restent visibles à gauche, par-dessus la scène floutée. */
-	&.is-puzzle .game__party {
+	/* Pendant un mini-jeu, les héros (à gauche) et le journal (en bas à droite) restent visibles, par-dessus la scène floutée. */
+	&.is-puzzle .game__party,
+	&.is-puzzle .dock {
 		z-index: 46;
 	}
 
