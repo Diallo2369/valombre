@@ -1,0 +1,180 @@
+# Refonte de la campagne 1 — Les Brumes de Valombre
+
+Discutée le 2026-12-09. À valider avant de coder. Les voix seront traitées après.
+
+## Les principes
+
+1. **Chaque personnage garde un secret qui ne sert qu'à un moment précis.** Sa conversation ne s'ouvre qu'à ce
+   moment-là, et ne donne jamais la réponse toute prête : il faut l'interpréter, puis revenir en arrière.
+2. **Chaque objet trouvé sert plus tard.** Chaque quête annexe donne une chose utile dans la forêt ou au sanctuaire.
+3. **Aucun objet n'est proposé en choix tout prêt** : il faut penser à l'utiliser (sac, talent).
+4. **Une énigme presque impossible devient faisable avec le bon objet** (voir « Les modules de jeu »).
+5. **Ça reste du jeu de rôle** : les mécaniques doivent faire parler le groupe, pas tester l'adresse d'un seul joueur.
+   Éclairer une pièce, c'est l'allumer (pas promener un faisceau) ; la fouille qui suit est la même que partout.
+6. **Jamais bloqué** : chaque étape obligatoire a un secours (indice après des essais ratés, talent de rattrapage).
+
+## L'histoire, recousue
+
+- Le Chaudron Fêlé est bâti sur les ruines du **Relais des Veilleurs**, les anciens gardiens de la Lanterne d'Aube.
+  Ils tenaient compagnie à la Dame et entretenaient sa lumière. Tout le monde l'a oublié, même Berthe.
+- Ossian était **le dernier veilleur**. Il a perdu la vue, et sa médaille est tombée dans le puits.
+- Il y a sept jours, **Gaspard** a pris le Cœur de l'Aube au sanctuaire. La pierre gardait un reste de lumière, qui
+  **s'est éteint ce soir, la septième nuit** : c'est pour ça que la Grise descend dans les rues ce soir.
+- La Dame, sans veilleurs puis sans lumière, s'est endormie et **a oublié son propre nom**. Ses feux-follets lui
+  amènent des enfants pour qu'elle ne soit plus seule. Quand le groupe arrive avec la médaille et son nom, c'est
+  comme si les veilleurs revenaient.
+- **Le mur de brume** n'existe que depuis le départ du Cœur. Brac connaît les repères du bois d'avant ; la carte des
+  veilleurs montre le vieux chemin qu'ils prenaient à travers la brume. L'un ne suffit pas sans l'autre.
+- Le lendemain, la brume est toujours là, et la roulotte de Gaspard est vide : le groupe fait le lien lui-même.
+
+## La chaîne principale
+
+### La première nuit, à Combeloup
+
+1. **Brac**, dès son premier discours, plante la graine : « Ce bois, je le connais comme ma poche. Vingt ans de
+   patrouilles. Si seulement je pouvais passer cette porte, je vous y mènerais moi-même. » Il ne donne rien d'autre.
+2. **Berthe envoie à la cave**, de trois façons :
+
+   | Comment | Le lard | La cave |
+   |---|---|---|
+   | La mission du tableau | récompense de Berthe, après la cave | en mission |
+   | Chiper le lard près de la cheminée, se faire gronder | rien : il faudra l'acheter plus tard à Berthe | en pénitence, sans récompense |
+   | La charmer (Barde, Mage, ou jet de Charme) | « Bon, ça va pour cette fois, prenez ça » : tout de suite | elle demande quand même qu'on descende, sans rien de plus |
+
+   Le lard remplace le pain du four.
+3. **La cave** : Pff est vaincu ou convaincu, et dans les deux cas **il reste avec le groupe**. En inspectant la cave,
+   Pff renifle un vieux mur gravé d'un creux en forme de rune. Le Rôdeur ou le Cœur-sauvage lui parlent :
+   « Ça sent pareil… là-haut ! »
+4. **Le puits** (facultatif, mais il aide) : la **médaille des veilleurs**, et la vision de Lisette endormie.
+   Rendue à Ossian : « J'étais veilleur. Notre relais était sous cette auberge. On disait qu'il y avait une salle
+   secrète… je ne l'ai jamais trouvée. »
+5. **La chambre** (à l'étage de l'auberge) : en l'inspectant, on trouve un escalier caché qui monte aux
+   **combles des veilleurs**, que même Berthe ne connaissait pas. Secours : le Rôdeur repère les marques au plancher.
+6. **Les combles** : le **modèle runique**, un papier qui montre une rune et un alphabet.
+7. **Retour à la cave** : on reproduit la rune sur le mur (module « relier les points »), la **crypte** s'ouvre.
+   Secours : le Mage sent la rune à travers le mur.
+8. **La crypte** contient :
+   - **la carte des veilleurs** : personne n'en parle, aucun personnage ne dit à quoi elle sert ;
+   - **le nom de la Dame**, gravé en runes, à décoder avec le même modèle runique (module « lecture décodée »).
+9. **La forêt, la nuit** : lisière, puis sous-bois, jusqu'au **mur de brume**. Impossible de passer. La cloche de
+   Berthe rappelle le groupe.
+10. On dort à l'auberge.
+
+### Le matin
+
+11. Nouvelle scène : la salle au réveil. La brume est toujours là, la roulotte de Gaspard est vide, Brac prend son
+    café. **Son nouveau sujet ne s'ouvre que si l'on a vu le mur de brume** : « Vous êtes allés jusque-là ? Alors
+    écoutez bien. » Il donne la route sous forme de souvenirs : « Depuis le chêne foudroyé, le soleil dans le dos,
+    jusqu'au ruisseau qui coule à l'envers ; ne jamais marcher sur la mousse… »
+12. À la fin de la conversation, les boutons habituels (carte, talent, sac). **Si on utilise la carte des veilleurs**,
+    le module « chemin » s'ouvre, la carte servant de plateau : on trace la route de Brac.
+    Si on retourne voir Brac sans avoir utilisé la carte : « Si seulement vous aviez une vieille carte de ce bois… »
+13. Tracé juste : le passage secret à travers le mur de brume est ouvert. Départ à l'aube.
+
+### Le Bois-Noir (le donjon)
+
+La carte de la forêt est **dans l'ombre** : on ne voit que ce qu'on a découvert, et chaque lieu découvert dévoile ses
+voisins.
+
+14. L'orée, puis **le passage des veilleurs**, au-delà du mur de brume.
+15. **Le gué du héron** et son énigme (conservée).
+16. **La clairière des brumelins**, où Gaspard est prisonnier :
+    - **on l'aide** (combat, discrétion, Pff qui parle aux cousins) : il avoue tout, rend le Cœur, rentre s'excuser
+      au village et sera à la fête. Il peut aussi donner sa loupe ;
+    - **on l'abandonne** : en repassant plus tard, on fouille et on trouve le Cœur dans les fourrés. Gaspard reste
+      prisonnier ; à la fête, sa place est vide, et la Dame le remarque : « Il en manque un. »
+17. **Le Loup de cendre** : la saucisse ou le lard, le Cœur (avec le secret des pierres), la parole, ou le combat.
+18. **Le sanctuaire** :
+    - **le nom l'apaise** : appelée par son nom, la Dame arrête sa berceuse, et on peut approcher de l'autel.
+      Sans le nom : résister à la berceuse (mini-jeu de sons plus dur, ou l'Esprit) ;
+    - **le Cœur la réveille** : la lumière revient, la Grise recule ;
+    - avec la médaille : « Tu portes la médaille des veilleurs… Ils sont revenus. »
+19. **Lisette** ne veut pas partir : « Elle est toute seule, je reste avec elle. » **Le cheval de bois de Tilo** la
+    convainc : « Il est jaloux, hein ? Bon… on rentre. » Sans lui : le Barde ou un jet de Charme, plus difficile.
+20. Retour et fête au village.
+
+## Les détours facultatifs
+
+| Détour | Ce qu'il donne | Où ça sert |
+|---|---|---|
+| Le puits | la médaille des veilleurs, la vision | lance la piste des veilleurs (Ossian), phrase de la Dame |
+| Tilo, à l'écurie | l'anecdote de la lumière bleue, **le cheval de bois** | convaincre Lisette |
+| Le chat de Corvine (voir ci-dessous) | **le verre de lune** | lire les pierres dressées |
+| Les pierres dressées | le secret du Loup | apaiser le Loup avec le Cœur |
+| Les amulettes de Gaspard | Gaspard avoue dès la première nuit | la clairière se passe autrement |
+
+**Le chat de Corvine** est dans **la chambre de Lisette, sous le toit du moulin**. Lisette le nourrissait en cachette.
+Le grenier de l'écurie disparaît.
+- En montant : « Ici, il fait noir comme dans un four. Vous ne voyez même pas vos doigts. Le plancher craque.
+  Quelque part, quelque chose bouge… Deux petits points d'or clignent dans l'obscurité, puis disparaissent. »
+- Sans lumière, la fouille ne montre rien. Avec le briquet (s'éteint vite), la lanterne ou le sort du Mage, la pièce
+  apparaît : les indices de Lisette, et le chat perché sur une poutre.
+- Pour l'attraper : le lard, le Rôdeur (approche sans bruit) ou le Cœur-sauvage (parle aux bêtes).
+- Rendu à Corvine, il vaut **le verre de lune**, un éclat de verre vert. Les gravures des pierres dressées sont
+  illisibles sans lui (lecture décodée) ; le Rôdeur ou le Mage peuvent y arriver, plus difficilement.
+
+## L'argent
+
+Il achète des aides, avec un plafond (le tableau ne rapporte pas à l'infini) :
+- chez Gaspard : la lanterne, la loupe ou le verre rouge (lecture décodée) ;
+- chez Berthe : le lard, si on l'a perdu en chipant.
+
+## Les objets
+
+| Objet | Où on le trouve | Où il sert |
+|---|---|---|
+| Briquet | sac de départ | éclairer (brièvement) |
+| Lanterne | achetée à Gaspard | éclairer la chambre de Lisette |
+| Lard | Berthe (mission, charme, ou achat) | attirer le chat ; le Loup |
+| Médaille des veilleurs | le puits | Ossian ; la Dame |
+| Modèle runique | les combles | ouvrir la crypte ; décoder le nom |
+| Carte des veilleurs | la crypte | tracer la route de Brac |
+| Nom de la Dame | la crypte (décodé) | arrêter la berceuse |
+| Verre de lune | Corvine (contre le chat) | lire les pierres dressées |
+| Cheval de bois | Tilo | convaincre Lisette |
+| Loupe | Gaspard (achat, ou s'il est sauvé) | lecture décodée |
+| Cœur de l'Aube | Gaspard (aveu, achat) ou la clairière | le Loup ; réveiller la Dame |
+
+## Ce qui disparaît
+
+- Le morceau de carte du puits, la carte d'Ossian et le sentier caché (doublon avec Brac et la crypte).
+- La pièce ancienne, remplacée par la médaille des veilleurs.
+- Le lien inexpliqué entre la pièce et le secret du Loup.
+- Le pain du four, remplacé par le lard près de la cheminée.
+- La lanterne donnée par Tilo (il ne donne plus que le cheval de bois).
+- Les herbes de veille de Corvine (doublon avec le nom de la Dame).
+- Le grenier de l'écurie (le chat passe au moulin).
+- Les « 2 indices sur 4 » pour partir, remplacés par le passage de Brac.
+
+## Les modules de jeu
+
+Des « fonctions » génériques, posées dans n'importe quelle scène avec leurs réglages, essayables sur une page de test
+(comme celle des combats).
+
+| Module | Principe | Exemple d'aide qui le rend faisable |
+|---|---|---|
+| Sons | écouter une suite, la refaire (existe déjà : le puits) | le Barde ralentit les sons |
+| Taquin | reconstituer un dessin en 4, 8, 16 ou 32 cases | un croquis : le modèle en transparence |
+| Mémory | retrouver des paires | la lanterne éclaire toutes les cartes deux secondes |
+| Lecture décodée | texte flou (loupe), caché dans des hachures (verre rouge), à l'envers (miroir), en runes (alphabet) | la loupe, le verre rouge, le verre de lune, le modèle runique |
+| Chemin | tracer une route sur une grille à partir d'indications | la carte des veilleurs sert de plateau |
+| Relier les points | redessiner une rune ou une constellation | le modèle runique |
+| Cadenas à symboles | trois roues, code trouvé ailleurs | le papier où le code est noté |
+| Différences | deux images à comparer | le Rôdeur, l'œil de lynx |
+
+Un seul système d'aides, commun à tous : un objet du sac, un drapeau ou un talent modifie le jeu en cours.
+
+## À trancher
+
+- Le ravin et les terriers de Pff : gardés comme raccourcis ou détours dans l'ombre, ou supprimés ?
+- Le nom du lieu du mur de brume (proposition : la Combe aux Échos).
+- Ce que contient le nom de la Dame (à écrire).
+
+## Ordre de travail
+
+1. Les modules de jeu, le système d'aides, la page de test.
+2. La chaîne de l'auberge : Berthe et le lard, Pff qui reste, la chambre, les combles, la crypte, le nom.
+3. La chambre de Lisette au moulin avec le chat, Corvine et le verre de lune, Tilo et le cheval de bois.
+4. La nuit dans la forêt, le mur de brume, le matin avec Brac, le tracé du chemin.
+5. Le Bois-Noir dans l'ombre, la clairière et Gaspard, le sanctuaire et la nouvelle fin.
+6. Les voix.
