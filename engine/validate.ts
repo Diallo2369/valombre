@@ -142,6 +142,7 @@ export function validateCampaign(campaign: Campaign, common: MediaAsset[]): stri
 		if (s.puzzle) {
 			const pz = s.puzzle;
 			checkPuzzle(w, pz, need, media);
+			if (pz.kind === 'regard' && pz.asker) need(Boolean(campaign.npcs[pz.asker]), `${w} : mini-jeu (regard), personnage inconnu « ${pz.asker} »`);
 			if (pz.help) checkConds(w, pz.help.if);
 			for (const o of [pz.success, pz.giveUp.outcome]) {
 				checkTo(w, o.to);
@@ -322,6 +323,12 @@ function checkPuzzle(w: string, pz: PuzzleDef, need: (ok: boolean, msg: string) 
 			if (pz.image) need(media.has(pz.image), `${m}, image inconnue « ${pz.image} »`);
 			return;
 		}
+		case 'regard':
+			need(pz.images.length > 0, `${m}, il faut au moins une image`);
+			for (const img of pz.images) need(media.has(img), `${m}, image inconnue « ${img} »`);
+			need(pz.questions.length > 0, `${m}, il faut au moins une question`);
+			for (const q of pz.questions) need(q.options.length >= 2 && q.answer >= 0 && q.answer < q.options.length, `${m}, la question « ${q.text} » n'a pas de bonne réponse parmi ses choix`);
+			return;
 		case 'points': {
 			const ids = new Set(pz.dots.map((d) => d.id));
 			need(ids.size === pz.dots.length, `${m}, deux points ont le même identifiant`);

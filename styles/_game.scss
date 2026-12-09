@@ -4799,6 +4799,125 @@ $scene-shade: linear-gradient(0deg, rgb(8 11 18 / 92%) 0%, rgb(8 11 18 / 70%) 32
 	color: var(--ink-900);
 }
 
+/* Regard (mémoire visuelle) : l'image, un court instant, puis celui qui interroge. */
+.look {
+	display: grid;
+	justify-items: center;
+	gap: 14px;
+	min-height: 200px;
+
+	&__ready {
+		display: grid;
+		justify-items: center;
+		gap: 12px;
+		max-width: 46ch;
+		text-align: center;
+	}
+
+	&__view {
+		position: relative;
+		margin: 0;
+		width: min(100%, calc((100dvh - 300px) * 1.78));
+		animation: look-in 0.35s ease-out;
+	}
+
+	&__img {
+		display: block;
+		width: 100%;
+		aspect-ratio: 16 / 9;
+		object-fit: cover;
+		border-radius: var(--radius-m);
+		box-shadow: 0 8px 28px rgb(0 0 0 / 55%);
+	}
+
+	/* Le temps qui reste : une barre dorée qui se vide. */
+	&__timer {
+		position: absolute;
+		inset: auto 8px 8px;
+		height: 4px;
+		border-radius: 2px;
+		background: var(--ember-300);
+		box-shadow: 0 0 10px rgb(255 190 110 / 70%);
+		transform-origin: left;
+		animation: look-timer linear forwards;
+	}
+
+	&__count {
+		position: absolute;
+		top: 10px;
+		right: 12px;
+		padding: 2px 10px;
+		border-radius: 999px;
+		background: rgb(0 0 0 / 55%);
+		font-family: var(--font-ui);
+		font-weight: 700;
+	}
+
+	&__ask {
+		display: grid;
+		justify-items: center;
+		gap: 14px;
+		width: min(100%, 560px);
+		animation: look-in 0.3s ease-out;
+	}
+
+	&__asker {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+
+		span {
+			display: grid;
+		}
+
+		small {
+			color: var(--mist-400);
+		}
+	}
+
+	&__portrait {
+		width: 56px;
+		height: 56px;
+		border-radius: 50%;
+		object-fit: cover;
+		box-shadow: 0 0 0 2px rgb(255 200 120 / 45%);
+	}
+
+	&__question {
+		font-family: var(--font-title);
+		font-size: 1.35rem;
+		text-align: center;
+		color: var(--parchment-100);
+	}
+
+	&__options {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 10px;
+	}
+}
+
+@keyframes look-in {
+	from {
+		opacity: 0;
+		transform: scale(0.97);
+	}
+}
+
+@keyframes look-timer {
+	to {
+		transform: scaleX(0);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.look__view,
+	.look__ask {
+		animation: none;
+	}
+}
+
 /* Taquin : la grille d'une image, chaque case un bouton ; le modèle, en transparence, avec l'aide. */
 .taquin {
 	position: relative;

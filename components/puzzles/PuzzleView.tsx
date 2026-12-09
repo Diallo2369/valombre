@@ -3,6 +3,7 @@
 import type { PuzzleDef } from '@/engine/types';
 import { DecodeBoard } from './DecodeBoard';
 import { DotsBoard } from './DotsBoard';
+import { LookBoard } from './LookBoard';
 import { OrderBoard } from './OrderBoard';
 import { PathBoard } from './PathBoard';
 import type { BoardProps } from './PuzzleShell';
@@ -20,6 +21,8 @@ export function PuzzleView(props: BoardProps<PuzzleDef>) {
 			return <PathBoard {...props} puzzle={pz} />;
 		case 'points':
 			return <DotsBoard {...props} puzzle={pz} />;
+		case 'regard':
+			return <LookBoard {...props} puzzle={pz} />;
 		default:
 			return <OrderBoard {...props} puzzle={pz} />;
 	}

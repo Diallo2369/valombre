@@ -302,6 +302,7 @@ Des « fonctions » génériques, posées dans n'importe quelle scène avec leur
 | Taquin | reconstituer un dessin en 4, 8, 16 ou 32 cases | un croquis : le modèle en transparence |
 | Lecture décodée | texte flou (loupe), caché dans des hachures (verre rouge), à l'envers (miroir), en runes (alphabet) | la loupe, le verre rouge, le verre de lune, le modèle runique |
 | Chemin | tracer une route sur une grille à partir d'indications | la carte des veilleurs sert de plateau |
+| Regard | une image (ou une suite) vue quelques secondes, puis un personnage nous interroge | à placer dans la campagne |
 | Relier les points | redessiner une rune ou une constellation | le modèle runique |
 | Cadenas à symboles | trois roues, code trouvé ailleurs | le papier où le code est noté |
 | Différences | deux images à comparer | le Rôdeur, l'œil de lynx |

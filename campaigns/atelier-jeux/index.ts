@@ -20,6 +20,7 @@ const ITEMS: Record<string, Item> = {
 	'poeme-veilleurs': BRUMES_DE_VALOMBRE.items['poeme-veilleurs'],
 	'carte-veilleurs': BRUMES_DE_VALOMBRE.items['carte-veilleurs'],
 	oreille: { id: 'oreille', name: 'Le cornet', description: 'Il ralentit les sons, comme l’oreille du barde.', icon: 'horn' },
+	carnet: { id: 'carnet', name: 'Le carnet de croquis', description: 'On y griffonne ce qu’on voit : on peut regarder deux fois plus longtemps.', icon: 'scroll' },
 };
 
 /** Un mini-jeu sans sa suite (toujours le retour à l'atelier) ni son aide (posée par l'objet). */
@@ -135,6 +136,8 @@ const SCENES: Scene[] = [
 			{ label: 'Lecture : le miroir', to: 'decode-miroir' },
 			{ label: 'Lecture : les runes (alphabet)', to: 'decode-runes' },
 			{ label: 'Chemin : la route de Brac (jeu caché : montrer la carte)', to: 'chemin' },
+			{ label: 'Regard : la cuisine de Berthe (une image)', to: 'regard-cuisine' },
+			{ label: 'Regard : l’auberge en deux images', to: 'regard-suite' },
 			{ label: 'La rune du mur, avec le parchemin des veilleurs', to: 'cave-rune' },
 			{ label: 'La rune du mur, sans le parchemin', to: 'cave-rune-sans' },
 		],
@@ -253,6 +256,44 @@ const SCENES: Scene[] = [
 	}),
 	runeWall('points', 'cave-rune'),
 	runeWall('points-sans', 'cave-rune-sans'),
+	// Mémoire visuelle : on regarde un instant, puis Berthe (ou Ossian) interroge.
+	test('regard-cuisine', 'Regard : la cuisine de Berthe', 'img-salle-commune', 'carnet', 'aide-regard', {
+		kind: 'regard',
+		title: 'Qui a fait ça ?',
+		prompt: 'Berthe : « Quelqu’un a mis le bazar dans ma cuisine ! Vous y êtes passés, vous : qu’est-ce que vous avez vu ? »',
+		helpText: 'Le carnet de croquis : vous regardez deux fois plus longtemps.',
+		images: ['img-cuisine'],
+		seconds: 4,
+		asker: 'berthe',
+		questions: [
+			{ text: 'Qui a renversé mon bol de lait ?', options: ['Le chat', 'Les rats', 'Personne'], answer: 0 },
+			{ text: 'Combien de rats sortaient de la trappe ?', options: ['Un', 'Deux', 'Trois'], answer: 1 },
+			{ text: 'Il y avait des saucisses pendues au plafond ?', options: ['Oui', 'Non'], answer: 0 },
+			{ text: 'Et dans le four, qu’est-ce qui cuisait ?', options: ['Du pain', 'Une marmite de soupe', 'Un poulet'], answer: 0 },
+		],
+		hints: ['Le lait était renversé tout près du four.', 'Regardez bien du côté de la trappe, à droite.'],
+	}, {
+		lines: [{ who: 'narrateur', text: 'Module : la mémoire visuelle. Le jeu s’ouvre à la fin du récit. Le carnet de croquis (Utiliser un objet du sac) laisse regarder deux fois plus longtemps.' }],
+		use: 'Vous sortez le carnet de croquis et un bout de fusain.',
+	}, true),
+	test('regard-suite', 'Regard : l’auberge en deux images', 'img-salle-commune', 'carnet', 'aide-regard', {
+		kind: 'regard',
+		title: 'Ce que vous avez vu',
+		prompt: 'Ossian : « Mes yeux ne voient plus, alors prêtez-moi les vôtres. Regardez la cuisine, puis la salle, et racontez-moi. »',
+		helpText: 'Le carnet de croquis : vous regardez deux fois plus longtemps.',
+		images: ['img-cuisine', 'img-salle-commune'],
+		seconds: 3,
+		asker: 'ossian',
+		questions: [
+			{ text: 'Dans la cuisine, la lune se voyait-elle par la fenêtre ?', options: ['Oui', 'Non'], answer: 0 },
+			{ text: 'Dans la salle, que tenait le vieil homme près du feu ?', options: ['Un livre', 'Une carte', 'Une pipe'], answer: 1 },
+			{ text: 'Et le soldat attablé, que faisait-il ?', options: ['Il dormait', 'Il mangeait sa soupe', 'Il chantait'], answer: 1 },
+		],
+		hints: ['La fenêtre de la cuisine est tout en haut, à droite.'],
+	}, {
+		lines: [{ who: 'narrateur', text: 'Module : la mémoire visuelle. Le jeu s’ouvre à la fin du récit. Le carnet de croquis (Utiliser un objet du sac) laisse regarder deux fois plus longtemps.' }],
+		use: 'Vous sortez le carnet de croquis et un bout de fusain.',
+	}, true),
 
 ];
 
@@ -273,7 +314,7 @@ export const ATELIER_JEUX: Campaign = {
 	startItems: Object.fromEntries(Object.keys(ITEMS).map((id) => [id, 1])),
 	chapters: [{ n: 1, title: 'L’atelier' }],
 	zones: { atelier: { id: 'atelier', name: 'L’atelier' } },
-	npcs: { narrateur: BRUMES_DE_VALOMBRE.npcs.narrateur },
+	npcs: { narrateur: BRUMES_DE_VALOMBRE.npcs.narrateur, berthe: BRUMES_DE_VALOMBRE.npcs.berthe, ossian: BRUMES_DE_VALOMBRE.npcs.ossian },
 	items: ITEMS,
 	quests: { 'q-alphabet': BRUMES_DE_VALOMBRE.quests['q-alphabet'] },
 	scenes,

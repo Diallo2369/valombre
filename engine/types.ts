@@ -124,7 +124,7 @@ export interface Outcome {
  * ordre (glisser des pièces dans des cases, sons compris), taquin, lecture décodée, chemin, relier les points.
  * Jamais bloquant : des indices arrivent après chaque essai raté, et on peut toujours laisser tomber.
  */
-export type PuzzleDef = OrderPuzzle | TaquinPuzzle | DecodePuzzle | PathPuzzle | DotsPuzzle;
+export type PuzzleDef = OrderPuzzle | TaquinPuzzle | DecodePuzzle | PathPuzzle | DotsPuzzle | LookPuzzle;
 export type PuzzleKind = NonNullable<PuzzleDef['kind']>;
 
 interface PuzzleBase {
@@ -242,6 +242,22 @@ export interface DotsPuzzle extends PuzzleBase {
 	solution: string[];
 	/** La marge d'erreur autour de chaque segment, en % de la largeur (11 par défaut : la forme compte, pas la taille ni la place). */
 	tolerance?: number;
+}
+
+/**
+ * Mémoire visuelle : une image (ou une suite d'images) qu'on ne regarde qu'un court instant, puis quelqu'un nous
+ * interroge (« Y avait-il un chat ? », « Combien de rats ? »). L'aide laisse regarder deux fois plus longtemps.
+ */
+export interface LookPuzzle extends PuzzleBase {
+	kind: 'regard';
+	/** Les images montrées l'une après l'autre (identifiants de médias). */
+	images: string[];
+	/** Combien de secondes on voit chaque image (4 par défaut ; le double avec l'aide). */
+	seconds?: number;
+	/** Le personnage qui pose les questions (identifiant de PNJ) ; sinon le conteur. */
+	asker?: string;
+	/** Les questions, une à la fois : `answer` est l'indice de la bonne réponse dans `options` (« Oui », « Non »…). */
+	questions: { text: string; options: string[]; answer: number }[];
 }
 
 /**

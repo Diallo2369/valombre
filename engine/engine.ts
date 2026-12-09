@@ -734,6 +734,10 @@ export function scorePuzzle(pz: PuzzleDef, answer: PuzzleAnswer): { right: numbe
 			const strokes = strokesOf(answer);
 			return scoreRoute(pz.route, strokes[strokes.length - 1] ?? [], pz.ratio ?? 16 / 9, pz.tolerance ?? 6);
 		}
+		case 'regard': {
+			const picks = Array.isArray(answer) ? (answer as unknown[]) : [];
+			return { right: pz.questions.filter((q, i) => picks[i] === q.answer).length, total: pz.questions.length };
+		}
 		case 'points': {
 			const at = new Map(pz.dots.map((d) => [d.id, [d.x, d.y] as Pt]));
 			const segments = pz.solution.map((e) => e.split('-').map((id) => at.get(id)!) as [Pt, Pt]);

@@ -114,7 +114,9 @@ déclaré dans `PLACES` (`bible.ts`). Quand on change de lieu, le Conteur encha�
   sons compris), `taquin` (une image en 4, 8, 16 ou 32 cases à échanger), `decode` (lecture décodée :
   `flou` + loupe, `hachures` + verre rouge, `lune` + verre de lune, `miroir`, `runes` + alphabet des veilleurs, `lib/runes.ts` ;
   la loupe et les verres sont des objets qu'on fait glisser sur le message : on ne lit que dessous), `chemin` (suivre une
-  route d'un seul trait à main levée, sur une carte), `points` (redessiner une rune à main levée sur la pierre). Le tracé
+  route d'un seul trait à main levée, sur une carte), `points` (redessiner une rune à main levée sur la pierre),
+  `regard` (mémoire visuelle : une image ou une suite d'images vue quelques secondes, puis un personnage, `asker`,
+  interroge, une question à la fois ; l'aide double le temps de regard). Le tracé
   (`lib/trace.ts`, `TraceSurface`) se fait au doigt, au stylet, à la souris ou au pavé, avec une marge d'erreur
   (`tolerance`) : un trait tremblé passe, un raccourci ou un trait parti ailleurs non. Tous s'essaient dans
   l'Atelier → 🧩 Jeux (`campaigns/atelier-jeux`), sans aide puis avec.

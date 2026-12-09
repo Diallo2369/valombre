@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { PuzzleAnswer } from '@/engine/engine';
-import type { PuzzleDef } from '@/engine/types';
+import type { Npc, PuzzleDef } from '@/engine/types';
 
 /** Ce que chaque plateau de mini-jeu reçoit. */
 export interface BoardProps<P extends PuzzleDef = PuzzleDef> {
@@ -31,6 +31,8 @@ export interface BoardProps<P extends PuzzleDef = PuzzleDef> {
 	onMystery?: () => void;
 	/** Essayer un talent ici, sans quitter le jeu (ex. le barde qui joue avec la boîte à musique). */
 	onTalents?: () => void;
+	/** Les personnages de la campagne (celui qui interroge, au jeu de mémoire). */
+	npcs?: Record<string, Npc>;
 }
 
 /**

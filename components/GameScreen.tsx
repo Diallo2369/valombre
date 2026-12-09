@@ -1105,6 +1105,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 										hasAid={puzzleAidInBag(game, scene)}
 										onMystery={mystery}
 										onTalents={() => setPanel('talents')}
+										npcs={campaign.npcs}
 									/>
 								</div>
 							</div>,
