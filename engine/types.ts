@@ -116,10 +116,10 @@ export interface Outcome {
 
 /**
  * Un mini-jeu (façon escape game), à résoudre en groupe. Plusieurs modules réutilisables, choisis par `kind` :
- * ordre (glisser des pièces dans des cases, sons compris), taquin, mémory, lecture décodée, chemin, relier les points.
+ * ordre (glisser des pièces dans des cases, sons compris), taquin, lecture décodée, chemin, relier les points.
  * Jamais bloquant : des indices arrivent après chaque essai raté, et on peut toujours laisser tomber.
  */
-export type PuzzleDef = OrderPuzzle | TaquinPuzzle | MemoryPuzzle | DecodePuzzle | PathPuzzle | DotsPuzzle;
+export type PuzzleDef = OrderPuzzle | TaquinPuzzle | DecodePuzzle | PathPuzzle | DotsPuzzle;
 export type PuzzleKind = NonNullable<PuzzleDef['kind']>;
 
 interface PuzzleBase {
@@ -128,8 +128,8 @@ interface PuzzleBase {
 	prompt: string;
 	/**
 	 * L'aide qui rend faisable une énigme presque impossible (un objet utilisé ici, un talent : un drapeau posé par
-	 * `scene.uses` ou `scene.talents`). Son effet dépend du module : modèle en transparence (taquin, points), cartes
-	 * dévoilées (mémory), outil de lecture (lecture décodée), repères nommés (chemin), sons ralentis (ordre).
+	 * `scene.uses` ou `scene.talents`). Son effet dépend du module : modèle en transparence (taquin, points),
+	 * outil de lecture (lecture décodée), repères nommés (chemin), sons ralentis (ordre).
 	 */
 	help?: { if: Cond[]; text: string };
 	/** Indices dévoilés un à un, après chaque essai raté. */
@@ -164,13 +164,6 @@ export interface TaquinPuzzle extends PuzzleBase {
 	image: string;
 	/** 4 (2 × 2), 8 (4 × 2), 16 (4 × 4) ou 32 (8 × 4) cases. */
 	tiles: 4 | 8 | 16 | 32;
-}
-
-/** Retrouver des paires de cartes retournées. */
-export interface MemoryPuzzle extends PuzzleBase {
-	kind: 'memory';
-	/** Chaque paire : son nom et son symbole (un caractère, ou une image du catalogue). Chaque carte est en double. */
-	pairs: { id: string; label: string; icon?: string; image?: string }[];
 }
 
 /** Lire un message illisible, puis taper ce qu'il dit. */

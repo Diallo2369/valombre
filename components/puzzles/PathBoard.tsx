@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import type { PathPuzzle } from '@/engine/types';
+import { GameIcon, isIconName } from '../GameIcon';
 import { PuzzleShell, type BoardProps } from './PuzzleShell';
 
 /**
@@ -61,7 +62,7 @@ export function PathBoard({ puzzle, tries, lastWrong, helped, onSubmit, onGiveUp
 							title={label}
 							aria-label={`${label ?? (mark ? 'Un repère' : 'Case')} (colonne ${(cell % cols) + 1}, rangée ${Math.floor(cell / cols) + 1})${at >= 0 ? `, pas ${at}` : ''}`}
 						>
-							{mark ? <span className="path__mark" aria-hidden="true">{mark.icon}</span> : null}
+							{mark ? <span className="path__mark" aria-hidden="true">{isIconName(mark.icon) ? <GameIcon name={mark.icon} /> : mark.icon}</span> : null}
 							{label && (helped || !mark) ? <span className="path__label">{label}</span> : null}
 						</button>
 					);

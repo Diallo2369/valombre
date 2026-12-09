@@ -5,6 +5,7 @@ import { TALENTS } from '@/engine/rules';
 import type { Campaign, Character, GameState, Scene, SearchSpot } from '@/engine/types';
 import type { MediaMap } from '@/lib/media-types';
 import { GameIcon } from './GameIcon';
+import { ItemIcon } from './ItemIcon';
 import { HeroPortrait } from './HeroPortrait';
 import { Popin } from './Popin';
 
@@ -185,7 +186,7 @@ export function BagPopin({
 									<li key={id}>
 										<button type="button" className={`bagpop__item${id === selected ? ' is-selected' : ''}`} aria-pressed={id === selected} onClick={() => pick(id)}>
 											<span className="bagpop__icon" aria-hidden="true">
-												{it.icon ?? '📦'}
+												<ItemIcon item={it} />
 											</span>
 											<span className="bagpop__name">{it.name}</span>
 											{n > 1 ? <span className="bagpop__count">×{n}</span> : null}
@@ -202,7 +203,7 @@ export function BagPopin({
 				{item && selected ? (
 					<div className="bagpop__detail" aria-live="polite">
 						<p className="bagpop__detail-name">
-							<span aria-hidden="true">{item.icon ?? '📦'}</span> {item.name}
+							<ItemIcon item={item} /> {item.name}
 						</p>
 						<p className="bagpop__detail-text">{item.description}</p>
 						<div className="bagpop__actions">
@@ -370,7 +371,7 @@ export function ShopView({
 					return (
 						<li key={id} className="shop__item">
 							<span className="shop__icon" aria-hidden="true">
-								{item.icon ?? '📦'}
+								<ItemIcon item={item} />
 							</span>
 							<span className="shop__name">{item.name}</span>
 							<span className="shop__text">{item.description}</span>

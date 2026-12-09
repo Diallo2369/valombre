@@ -4,7 +4,7 @@
  * et ne dessine que pendant un effet.
  *
  * L'orbe de fée : une quête annoncée se replie en petite lumière, qui volette jusqu'au bouton Journal en semant des
- * étincelles, puis s'y pose dans une gerbe dorée. Le sort d'un objet : posé sur une énigme, il la balaie d'étincelles.
+ * étincelles, puis s'y pose dans une gerbe dorée. Le vol d'un objet du sac jusqu'à l'énigme, avant son sort (fx/magic.ts).
  */
 import { FxEngine, type P } from './fx-engine';
 
@@ -109,48 +109,28 @@ export class ScreenFx {
 	}
 
 	/**
-	 * Un objet du sac agit sur l'énigme : une petite lumière file de l'objet au point où on l'a posé, s'y ouvre en
-	 * anneau, puis une vague d'étincelles balaie le plateau de gauche à droite, comme un sort qui le révèle.
+	 * Un objet du sac part vers l'énigme : une petite lumière file du jeton au point où on l'a posé, en semant des
+	 * poussières ; à l'arrivée, `onArrive` lance le sort (le shader de fx/magic.ts).
 	 */
-	enchant(from: P, at: P, box: { x: number; y: number; w: number; h: number }) {
+	enchant(from: P, at: P, onArrive: () => void) {
 		this.fit();
-		const eng = this.eng;
-		const FLY = 320;
-		const SWEEP = 650;
-		eng.draw({
+		const FLY = 300;
+		this.eng.draw({
 			life: FLY,
 			draw: (_ctx, t, e) => {
 				const k = 1 - (1 - t) ** 2;
 				const p = { x: from.x + (at.x - from.x) * k, y: from.y + (at.y - from.y) * k - Math.sin(t * Math.PI) * 60 };
-				e.add({ x: p.x, y: p.y, life: 90, size: 10, sizeEnd: 6, color: '#fff6d8', neon: true });
-				e.add({ x: p.x, y: p.y, life: 380, vx: (Math.random() - 0.5) * 40, vy: 20, size: 3, sizeEnd: 0.5, color: GOLD[Math.floor(Math.random() * GOLD.length)], neon: true });
+				e.add({ x: p.x, y: p.y, life: 110, size: 22, sizeEnd: 14, color: '#f6c27f', alpha: 0.4, neon: true, core: false });
+				e.add({ x: p.x, y: p.y, life: 90, size: 9, sizeEnd: 6, color: '#fff6d8', neon: true });
+				for (let i = 0; i < 2; i += 1)
+					e.add({ x: p.x, y: p.y, life: 420, vx: (Math.random() - 0.5) * 60, vy: 15, drag: 1.5, size: 3, sizeEnd: 0.5, color: GOLD[Math.floor(Math.random() * GOLD.length)], neon: true });
 			},
 		});
 		this.timers.push(
 			window.setTimeout(() => {
-				eng.add({ x: at.x, y: at.y, life: 520, size: 12, sizeEnd: Math.max(box.w, box.h) * 0.6, color: '#ffe28a', shape: 'ring', alpha: 0.7, neon: true });
-				eng.burst(at, 22, { speed: 240, life: 650, size: 4, sizeEnd: 1, color: GOLD, drag: 1.8, neon: true });
-				eng.burst(at, 6, { speed: 140, life: 600, size: 13, sizeEnd: 3, color: ['#ffe28a', '#ffffff'], shape: 'twinkle', vr: 4, drag: 1.2 });
-				// La vague : une ligne d'étincelles qui traverse le plateau.
-				eng.draw({
-					life: SWEEP,
-					draw: (_ctx, t, e) => {
-						const x = box.x + box.w * t;
-						for (let i = 0; i < 5; i += 1)
-							e.add({
-								x: x + (Math.random() - 0.5) * 14,
-								y: box.y + Math.random() * box.h,
-								vy: -10 - Math.random() * 30,
-								drag: 1.4,
-								life: 380 + Math.random() * 380,
-								size: 2 + Math.random() * 3,
-								sizeEnd: 0.5,
-								color: GOLD[Math.floor(Math.random() * GOLD.length)],
-								neon: true,
-							});
-						if (Math.random() < 0.25) e.add({ x, y: box.y + Math.random() * box.h, life: 380, size: 9, sizeEnd: 2, vr: 3, color: '#ffe28a', shape: 'twinkle' });
-					},
-				});
+				this.eng.burst(at, 24, { speed: 260, life: 700, size: 4, sizeEnd: 1, color: GOLD, drag: 1.8, neon: true });
+				this.eng.burst(at, 6, { speed: 150, life: 650, size: 14, sizeEnd: 3, color: ['#ffe28a', '#ffffff'], shape: 'twinkle', vr: 4, drag: 1.2 });
+				onArrive();
 			}, FLY),
 		);
 	}

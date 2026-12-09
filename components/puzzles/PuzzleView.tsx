@@ -3,7 +3,6 @@
 import type { PuzzleDef } from '@/engine/types';
 import { DecodeBoard } from './DecodeBoard';
 import { DotsBoard } from './DotsBoard';
-import { MemoryBoard } from './MemoryBoard';
 import { OrderBoard } from './OrderBoard';
 import { PathBoard } from './PathBoard';
 import type { BoardProps } from './PuzzleShell';
@@ -15,8 +14,6 @@ export function PuzzleView(props: BoardProps<PuzzleDef>) {
 	switch (pz.kind) {
 		case 'taquin':
 			return <TaquinBoard {...props} puzzle={pz} />;
-		case 'memory':
-			return <MemoryBoard {...props} puzzle={pz} />;
 		case 'decode':
 			return <DecodeBoard {...props} puzzle={pz} />;
 		case 'chemin':

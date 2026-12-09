@@ -111,13 +111,12 @@ déclaré dans `PLACES` (`bible.ts`). Quand on change de lieu, le Conteur encha�
   `space` choisit l'écho du lieu (temple, grotte, dehors) ; `ring` ajoute « Faire sonner » (la suite posée), `listen` une suite
   à écouter puis à reproduire. Un essai raté sonne faux, une réussite fait un carillon. Les indices écrits restent (son coupé).
 - **Les modules** (`puzzle.kind`, plateaux dans `components/puzzles/`) : `ordre` (par défaut : pièces dans des cases,
-  sons compris), `taquin` (une image en 4, 8, 16 ou 32 cases à échanger), `memory` (paires), `decode` (lecture décodée :
+  sons compris), `taquin` (une image en 4, 8, 16 ou 32 cases à échanger), `decode` (lecture décodée :
   `flou` + loupe, `hachures` + verre rouge, `miroir`, `runes` + alphabet des veilleurs, `lib/runes.ts`), `chemin` (tracer une
   route sur une grille, repères nommés), `points` (relier des clous pour redessiner une rune). Tous s'essaient dans
   l'Atelier → 🧩 Jeux (`campaigns/atelier-jeux`), sans aide puis avec.
 - **L'aide** (`puzzle.help`, une condition et une phrase) rend faisable une énigme presque impossible : un objet utilisé ici
-  (`scene.uses` pose un drapeau) ou un talent. Elle montre le modèle en transparence (taquin, points), éclaire les cartes
-  (mémory), sort l'outil de lecture, nomme les repères (chemin), ralentit les sons (ordre). L'aide ne se propose jamais :
+  (`scene.uses` pose un drapeau) ou un talent. Elle montre le modèle en transparence (taquin, points), sort l'outil de lecture, nomme les repères (chemin), ralentit les sons (ordre). L'aide ne se propose jamais :
   il faut penser à sortir l'objet du sac.
 - Un objet qui compte vraiment (`trophy: true`, avec un `icon`) **surgit en grand** à l’écran, comme un trophée gagné ;
   les objets ordinaires (braises, potions) restent en bulle discrète.

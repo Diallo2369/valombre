@@ -700,8 +700,8 @@ export function puzzleHelped(game: Game, pz: PuzzleDef) {
 	return puzzleKind(pz) === 'ordre' && Boolean((pz as OrderPuzzle).slowIf && hasFlag(game.state, (pz as OrderPuzzle).slowIf!));
 }
 
-/** Une réponse : case → pièce (ordre), cases dans l'ordre (taquin, chemin), traits (points), texte (lecture), `true` (mémory). */
-export type PuzzleAnswer = Record<string, string> | number[] | string[] | string | true;
+/** Une réponse : case → pièce (ordre), cases dans l'ordre (taquin, chemin), traits (points), texte (lecture). */
+export type PuzzleAnswer = Record<string, string> | number[] | string[] | string;
 
 /** Sans majuscules, accents, espaces ni ponctuation : « Albe ! » = « albe ». */
 export function plainWord(text: string) {
@@ -724,8 +724,6 @@ export function scorePuzzle(pz: PuzzleDef, answer: PuzzleAnswer): { right: numbe
 			const order = Array.isArray(answer) ? (answer as number[]) : [];
 			return { right: order.filter((tile, at) => tile === at).length, total: pz.tiles };
 		}
-		case 'memory':
-			return { right: 1, total: 1 };
 		case 'decode': {
 			const word = typeof answer === 'string' ? plainWord(answer) : '';
 			return { right: pz.answers.some((a) => plainWord(a) === word) ? 1 : 0, total: 1 };

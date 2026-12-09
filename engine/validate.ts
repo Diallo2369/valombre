@@ -310,13 +310,6 @@ function checkPuzzle(w: string, pz: PuzzleDef, need: (ok: boolean, msg: string) 
 			need(media.has(pz.image), `${m}, image inconnue « ${pz.image} »`);
 			need([4, 8, 16, 32].includes(pz.tiles), `${m}, 4, 8, 16 ou 32 cases`);
 			return;
-		case 'memory': {
-			const ids = pz.pairs.map((p) => p.id);
-			need(ids.length >= 2 && new Set(ids).size === ids.length, `${m}, au moins deux paires, toutes différentes`);
-			for (const p of pz.pairs) need(Boolean(p.icon || p.image), `${m}, la paire « ${p.id} » n'a ni symbole ni image`);
-			for (const p of pz.pairs) if (p.image) need(media.has(p.image), `${m}, image inconnue « ${p.image} »`);
-			return;
-		}
 		case 'decode':
 			need(pz.answers.length > 0 && pz.answers.every((a) => plainWord(a).length > 0), `${m}, il faut au moins une réponse`);
 			if (pz.mode === 'runes') need([...pz.text].every((c) => c === ' ' || RUNES[c.toLowerCase()]), `${m}, lettres sans rune (seulement a-z et espaces)`);

@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import type { Item } from '@/engine/types';
 import type { MediaMap } from '@/lib/media-types';
 import { MediaView } from './MediaView';
+import { GameIcon, isIconName } from './GameIcon';
 import { GlassPanel } from './GlassPanel';
 
 /**
@@ -34,7 +35,7 @@ export function TrophyPopup({ item, media, onClose }: { item: Item; media: Media
 				</span>
 				<p className="trophy__eyebrow">Objet trouvé !</p>
 				<div className="trophy__medal" aria-hidden="true">
-					{item.image && media[item.image] ? <MediaView className="trophy__img" media={media} image={item.image} alt="" /> : <span className="trophy__icon">{item.icon ?? '✨'}</span>}
+					{item.image && media[item.image] ? <MediaView className="trophy__img" media={media} image={item.image} alt="" /> : <span className="trophy__icon">{isIconName(item.icon) ? <GameIcon name={item.icon} /> : (item.icon ?? '✨')}</span>}
 				</div>
 				<h2 id="trophy-title" className="trophy__name">
 					{item.name}

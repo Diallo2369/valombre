@@ -124,9 +124,80 @@ const PATHS = {
 			<path d="M19 6v12M16 15l3 3 3-3" strokeWidth="2" />
 		</>
 	),
+	/* Les objets d'aide des mini-jeux, et les repères des cartes à tracer. */
+	loupe: (
+		<>
+			<circle cx="10" cy="10" r="6" />
+			<path d="M14.5 14.5L20 20" strokeWidth="2.4" />
+			<path d="M7 8.5a3.5 3.5 0 0 1 3-2" />
+		</>
+	),
+	mirror: (
+		<>
+			<ellipse cx="12" cy="9" rx="5.5" ry="6.5" />
+			<path d="M12 15.5V21M9 21h6" />
+			<path d="M9.5 6.5l2 -1.5M9 9.5l4-3" />
+		</>
+	),
+	lantern: (
+		<>
+			<path d="M9 5h6M12 2.5V5" />
+			<path d="M8 7h8l-1 11H9z" />
+			<path d="M7 18h10M12 10.5c1.3 1.2 1.3 3 0 4c-1.3-1-1.3-2.8 0-4z" />
+		</>
+	),
+	scroll: (
+		<>
+			<path d="M7 4h11a2 2 0 0 1 0 4h-1v10a2 2 0 0 1-2 2H6a2 2 0 0 1 0-4h1z" />
+			<path d="M6 16h9M10 9h4M10 12h4" />
+		</>
+	),
+	shard: (
+		<>
+			<path d="M12 3l6 7-4 11-8-6z" />
+			<path d="M12 3l2 7-8 5M14 10l4 0" />
+		</>
+	),
+	horn: (
+		<>
+			<path d="M4 10l9-5v14l-9-5z" />
+			<path d="M13 8.5c3 0 6-1.5 7-3.5v14c-1-2-4-3.5-7-3.5" />
+		</>
+	),
+	oak: (
+		<>
+			<path d="M12 21v-7M12 14l-3-3M12 15l3-2" />
+			<path d="M7 12a4 4 0 0 1 1-7a4.5 4.5 0 0 1 8 0a4 4 0 0 1 1 7z" />
+			<path d="M13 3l-2 4 2 1-2 3" />
+		</>
+	),
+	stream: (
+		<>
+			<path d="M3 8c3-2 6 2 9 0s6-2 9 0" />
+			<path d="M3 13c3-2 6 2 9 0s6-2 9 0" />
+			<path d="M3 18c3-2 6 2 9 0s6-2 9 0" />
+		</>
+	),
+	moss: (
+		<>
+			<path d="M4 19c1-4 3-6 4-6s1 3 0 6M10 19c1-5 3-8 4-8s1 4 0 8M16 19c.5-3 2-5 3-5s1 2 .5 5" />
+			<path d="M3 19.5h18" />
+		</>
+	),
+	rock: (
+		<>
+			<path d="M3 19l3-7 4-3 4 2 3-2 4 10z" />
+			<path d="M10 9l1 5-3 5M14 11l1 8" />
+		</>
+	),
 } as const;
 
 export type IconName = keyof typeof PATHS;
+
+/** Le nom désigne-t-il une icône au trait (et non un caractère) ? */
+export function isIconName(name: string | undefined): name is IconName {
+	return Boolean(name && name in PATHS);
+}
 
 export function GameIcon({ name, className }: { name: IconName; className?: string }) {
 	return (

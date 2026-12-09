@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Item } from '@/engine/types';
 import { GameIcon } from '../GameIcon';
+import { ItemIcon } from '../ItemIcon';
 
 /** Ce que l'objet a donné : il a servi (l'aide arrive), ou non (une phrase drôle). */
 export interface TrayResult {
@@ -17,10 +18,12 @@ export interface TrayResult {
  */
 export function PuzzleTray({
 	items,
+	media,
 	onUse,
 	onTalents,
 }: {
 	items: Item[];
+	media: Record<string, string>;
 	/** `from` : d'où part l'objet (le jeton du sac) ; `at` : où on l'a posé (le centre du jeu, s'il a été touché). */
 	onUse: (itemId: string, from: { x: number; y: number }, at?: { x: number; y: number }) => TrayResult;
 	onTalents: () => void;
@@ -83,7 +86,7 @@ export function PuzzleTray({
 							}}
 						>
 							<span className="tray__icon" aria-hidden="true">
-								{it.icon}
+								<ItemIcon item={it} media={media} />
 							</span>
 							<span className="tray__name">{it.name}</span>
 						</button>
@@ -102,7 +105,7 @@ export function PuzzleTray({
 			{dragged && drag
 				? createPortal(
 						<span className={`tray__float${drag.over ? ' is-over' : ''}`} style={{ left: drag.x, top: drag.y }} aria-hidden="true">
-							{dragged.icon}
+							<ItemIcon item={dragged} media={media} />
 						</span>,
 						document.body,
 					)
