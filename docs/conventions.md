@@ -100,7 +100,15 @@ déclaré dans `PLACES` (`bible.ts`). Quand on change de lieu, le Conteur encha�
 - **Un achat se raconte.** Qui paie (la bourse commune du groupe), ce qu’on obtient, où ça va (le sac du groupe),
   dans une petite scène dédiée.
 
+- **Un geste aux dés** : un talent ou un objet avec `roll` (`Act.roll` : caractéristique, difficulté, `easy` quand
+  un objet aide, `failure`). Un talent, c'est le héros de sa classe qui lance ; un objet, on choisit qui. Le raté
+  (`failure`) raconte ce qui s'est passé et donne un indice ; on peut retenter. L'effet `rune` trace une rune à
+  l'écran (bonne ou ratée, `lib/runes.ts` `CAST_RUNES`).
+
 ### Les mini-jeux (escape game) et les objets-trophées
+
+> **Plus dans les campagnes** (décidé le 2026-12-09) : tout se joue en texte, en choix, avec talents, objets et dés ;
+> on garde les cartes et les combats. Les mini-jeux restent dans l'Atelier, pour essayer.
 
 - Un **mini-jeu** est une scène avec `puzzle` (`PuzzleDef`) : des pièces à glisser-déposer dans des cases (ou toucher une
   pièce puis une case), à résoudre **en groupe**. Après un essai raté, on sait combien sont à la bonne place, et un indice

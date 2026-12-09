@@ -8,10 +8,23 @@ Discutée le 2026-12-09. À valider avant de coder. Les voix seront traitées ap
    moment-là, et ne donne jamais la réponse toute prête : il faut l'interpréter, puis revenir en arrière.
 2. **Chaque objet trouvé sert plus tard.** Chaque quête annexe donne une chose utile dans la forêt ou au sanctuaire.
 3. **Aucun objet n'est proposé en choix tout prêt** : il faut penser à l'utiliser (sac, talent).
-4. **Une énigme presque impossible devient faisable avec le bon objet** (voir « Les modules de jeu »).
+4. **Une épreuve presque impossible devient faisable avec le bon objet** : la boîte à musique rend facile le jet du
+   Barde au puits, le parchemin dit au Mage quelle rune tracer.
 5. **Ça reste du jeu de rôle** : les mécaniques doivent faire parler le groupe, pas tester l'adresse d'un seul joueur.
    Éclairer une pièce, c'est l'allumer (pas promener un faisceau) ; la fouille qui suit est la même que partout.
 6. **Jamais bloqué** : chaque étape obligatoire a un secours (indice après des essais ratés, talent de rattrapage).
+7. **Pas de mini-jeu dans la campagne** (décidé le 2026-12-09). Tout se joue en texte, en choix de parcours, avec les
+   talents des héros, les objets du sac et les dés. On garde **les cartes** (pour se repérer) et **les combats**.
+   Les mini-jeux restent rangés dans l'Atelier. Les règles d'écriture :
+   - chaque obstacle s'attaque d'**au moins deux façons** (talent, objet, conversation) ;
+   - **un raté a une conséquence et donne un indice**, jamais une impasse (« la musique est trop dure… au village,
+     quelqu'un vend des choses venues de loin ») ;
+   - **chaque classe a au moins un moment fort par chapitre** (le Guerrier soulève les rochers du ravin, le Barde
+     calme le puits, le Mage trace la rune…) ;
+   - **beaucoup d'énigmes, mais de réflexion** : penser au bon objet au bon endroit (le codex dans le ravin, le
+     briquet dans la chambre noire), déduire à partir des indices du journal, une devinette posée par un personnage
+     (réponse au choix), le bon mot à dire. Un petit indice dans le texte, jamais la réponse ; le « ? » en secours.
+   - Un geste aux dés : `roll` sur un talent ou un objet (`Act.roll`) ; le talent, c'est son héros qui lance.
 
 ## Le ton de la narration
 
@@ -100,7 +113,7 @@ sont des scènes.
 3. **La cave** : Pff est vaincu ou convaincu, et dans les deux cas **il reste avec le groupe**. En inspectant la cave,
    Pff renifle un vieux mur gravé d'un creux en forme de rune. Le Rôdeur ou le Cœur-sauvage lui parlent :
    « Ça sent pareil… là-haut ! »
-4. **Le vieux mur de la cave**, si on y va d'abord : la rune, qu'on ne sait pas lire (le « ? »). L'intrigue renvoie à
+4. **Le vieux mur de la cave**, si on y va d'abord : la rune, qu'on ne sait pas lire (le Mage hésite : laquelle ?). L'intrigue renvoie à
    la chambre : « Les anciens disaient que les veilleurs écrivaient leurs secrets là où ils dormaient… »
 5. **La chambre** (à l'étage) : pas de passage secret. Derrière la tête du lit, une vieille feuille clouée au mur,
    jaunie : **le poème des veilleurs**. On la prend ; elle s'ouvre comme le parchemin (voir le texte plus bas).
@@ -110,11 +123,12 @@ sont des scènes.
    entre les pierres, au-dessus de l'eau, où dort dans une toile cirée **le codex des veilleurs** (le parchemin :
    cinq runes et leur sens, l'alphabet). Et la **vision** : Lisette vivante, la Dame qui chante, le Loup de cendre
    couché devant le sanctuaire, qui ne bouge pas tant qu'on n'approche pas.
-8. **Retour à la cave** : on trace la rune sur le mur (module « relier les points »), **la crypte** s'ouvre. Elle
+8. **Retour à la cave** : on déroule le parchemin contre le mur (il dit quelle rune), puis le **Mage la trace**
+   (talent, jet d'Esprit moyen) : la rune se dessine à l'écran, d'un bleu de glace. Ratée, elle grésille et se
+   brise, et l'on retente. Réussie, **la crypte** s'ouvre. Elle
    raconte les veilleurs par le décor : des noms effacés par le temps, la table où ils préparaient leurs rondes, et
    dessus **la carte des veilleurs**, gravée en relief. Au fond, le tunnel effondré souffle un air humide, et l'on
    entend tout bas la chanson du puits : on comprend qu'il y menait. Personne ne dit à quoi sert la carte.
-   Secours : le Mage sent la rune à travers le mur.
 8 bis. **Ossian**, avec la carte et la vision : il lit la carte du bout des doigts, et la légende de la Dame se
    débloque (le retournement : la Grise n'est pas un monstre). Avant, il ne parle que de la Grise qui fait peur :
    « Elle descend quand la brume monte. Elle prend les enfants qui traînent dehors. » Après : « Une dame qui chante ?
@@ -159,9 +173,10 @@ du puits) ; la troisième annonce la berceuse folle et la musique perdue de la D
 dernière dit quoi faire en bas.
 
 **La boîte à musique de la Dame.** Gaspard l'a prise au sanctuaire avec le Cœur, et la vend cher (16 pièces) comme
-une « boîte à musique ancienne », une petite lanterne sur le couvercle. Au fond du puits, la berceuse court, folle :
-impossible de la suivre ni d'essayer. Sans la boîte, le « ? » ouvre la quête « La musique perdue ». Avec la boîte
-ouverte **et le barde qui joue avec elle** (talent), la berceuse se calme et les cailloux s'allument. Le barde
+une « boîte à musique ancienne », une petite lanterne sur le couvercle. Au fond du puits, la berceuse court, folle.
+Le **Barde** tente de la rejouer (talent, jet de Charme) : sans la boîte c'est difficile, et un raté dit qu'il faudrait
+un instrument (« au village, quelqu'un vend des choses venues de loin ») et ouvre la quête « La musique perdue ».
+Avec la boîte ouverte, le jet devient facile : la berceuse se calme, la pierre pivote sur la niche. Le barde
 reconnaît la mélodie (« comme sortie d'une boîte à musique ») : c'est l'indice vers Gaspard. Plus de secours
 « desceller la pierre » : il faut les missions pour payer, ce qui fait passer par la cave. Elle resservira à la fin,
 rendue à la Dame.
@@ -194,8 +209,10 @@ parlée du héron, le combat de la clairière, la rencontre du Loup).
       - en négociant (le lard, une saucisse, une chanson du Barde, un objet brillant du sac) ;
       - ou en combattant : on a les pierres, mais les cousins sont fâchés, Pff boude, et à la clairière les
         brumelins ne l'écoutent plus ;
-    - **retour au ravin** : on remet les pierres (module « taquin »), la fresque se reforme, et une inscription en
-      runes apparaît sous la Dame. Le **codex des veilleurs** (trouvé dans le puits) sert d'alphabet : on lit **son nom, Albe**
+    - **retour au ravin** : on remet les pierres, la fresque se reforme. Sous la Dame, un éboulis cache une
+      inscription : le **Guerrier soulève les rochers** (jet de Force ; raté, un rocher roule et blesse un peu). Des
+      runes apparaissent… qu'on ne sait pas lire. Il faut **penser à sortir le codex des veilleurs** (trouvé dans le
+      puits) : utilisé ici, on lit **son nom, Albe**, qui s'inscrit dans le journal
       (« aube » en vieux français : la Dame Grise était autrefois la Dame de l'Aube).
 16. Au fond du ravin, **le gué du héron** et son énigme (conservée).
 17. **La clairière des brumelins**, où Gaspard est prisonnier :
@@ -209,7 +226,7 @@ parlée du héron, le combat de la clairière, la rencontre du Loup).
       Le jeu dit : « Appelez-la, tous ensemble, à voix haute. » Le groupe crie le nom dans la pièce, puis l'un d'eux
       le tape (pas de micro : la reconnaissance vocale comprend mal les enfants et les mots inventés). Le jeu n'a
       **jamais retenu le nom** : il fallait le noter. Après un essai raté, un indice (« Quatre lettres… comme le lever
-      du jour, en vieux français. »). Sans le nom : résister à la berceuse (mini-jeu de sons plus dur, ou l'Esprit) ;
+      du jour, en vieux français. »). Sans le nom : résister à la berceuse (un jet d'Esprit difficile) ;
     - **le Cœur la réveille** : la lumière revient, la Grise recule ;
 20. **Lisette** ne veut pas partir : « Elle est toute seule, je reste avec elle. » **Le cheval de bois de Tilo** la
     convainc : « Il est jaloux, hein ? Bon… on rentre. » Sans lui : le Barde ou un jet de Charme, plus difficile.
@@ -291,10 +308,10 @@ Il achète des aides, avec un plafond (le tableau ne rapporte pas à l'infini) :
   veilleurs à recopier quand on trouve le modèle runique, une petite grille pour la route de Brac. C'est là que les
   enfants notent les réponses qu'ils ont trouvées eux-mêmes.
 
-## Les modules de jeu
+## Les modules de jeu (rangés dans l'Atelier)
 
-Des « fonctions » génériques, posées dans n'importe quelle scène avec leurs réglages, essayables sur une page de test
-(comme celle des combats).
+Plus utilisés dans la campagne (principe 7) : ils restent essayables dans l'Atelier, pour plus tard.
+Des « fonctions » génériques, posées dans n'importe quelle scène avec leurs réglages.
 
 | Module | Principe | Exemple d'aide qui le rend faisable |
 |---|---|---|
@@ -323,9 +340,12 @@ Un seul système d'aides, commun à tous : un objet du sac, un drapeau ou un tal
      le faux chemin du moulin, le puits (le parchemin dans la niche, la vision), la crypte (noms effacés, table des
      rondes, carte en relief, tunnel effondré), Ossian en deux temps (la Grise, puis la Dame avec carte + vision).
      L'escalier caché et les combles sont retirés.
+   - Les mini-jeux de la rune et du puits sont remplacés par des jets (Mage, Barde), avec l'animation de la rune.
    - Reste : le lard, Pff qui reste avec le groupe.
      Image à générer : `img-crypte` (`img-combles` n'est plus utile).
-3. La chambre de Lisette au moulin avec le chat, Corvine et le verre de lune, Tilo et le cheval de bois.
+3. La chambre de Lisette au moulin avec le chat (le grenier noir : le briquet ou le Mage l'allument ; puis attirer
+   le chat : le lard, ou le talent du Rôdeur ou du Cœur-sauvage ; deux ratés et il file se cacher, à retrouver plus
+   tard), Corvine et le verre de lune, Tilo et le cheval de bois.
 4. La nuit dans la forêt, le mur de brume, le matin avec Brac, le tracé du chemin.
 5. Le Bois-Noir dans l'ombre : le carrefour, le ravin et sa fresque, les terriers, la clairière et Gaspard, le sanctuaire et la nouvelle fin.
 6. Les voix.
