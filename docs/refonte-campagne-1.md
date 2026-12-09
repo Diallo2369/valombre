@@ -146,7 +146,10 @@ parlée du héron, le combat de la clairière, la rencontre du Loup).
 18. **Le Loup de cendre** : la saucisse ou le lard, le Cœur (avec le secret des pierres), la parole, ou le combat.
 19. **Le sanctuaire** :
     - **le nom l'apaise** : appelée par son nom, la Dame arrête sa berceuse, et on peut approcher de l'autel.
-      Sans le nom : résister à la berceuse (mini-jeu de sons plus dur, ou l'Esprit) ;
+      Le jeu dit : « Appelez-la, tous ensemble, à voix haute. » Le groupe crie le nom dans la pièce, puis l'un d'eux
+      le tape (pas de micro : la reconnaissance vocale comprend mal les enfants et les mots inventés). Le jeu n'a
+      **jamais retenu le nom** : il fallait le noter. Après un essai raté, un indice (« Quatre lettres… comme le lever
+      du jour, en vieux français. »). Sans le nom : résister à la berceuse (mini-jeu de sons plus dur, ou l'Esprit) ;
     - **le Cœur la réveille** : la lumière revient, la Grise recule ;
     - avec la médaille : « Tu portes la médaille des veilleurs… Ils sont revenus. »
 20. **Lisette** ne veut pas partir : « Elle est toute seule, je reste avec elle. » **Le cheval de bois de Tilo** la
@@ -207,6 +210,24 @@ Il achète des aides, avec un plafond (le tableau ne rapporte pas à l'infini) :
 - Le grenier de l'écurie (le chat passe au moulin).
 - Les « 2 indices sur 4 » pour partir, remplacés par le passage de Brac.
 
+## Ce qu'on retient : le journal et le carnet
+
+**Le journal retient les pistes, le carnet retient les réponses.**
+
+- **Les répliques qui comptent** : quand un personnage (ou le conteur) dit quelque chose d'important, ce passage de sa
+  réplique s'allume en doré quand la voix le prononce, et une bulle « Noté dans le journal » apparaît.
+  Exemple, Brac : « Ce bois, je le connais **comme ma poche**. » → noté : « Connaît le Bois-Noir comme sa poche :
+  vingt ans de patrouilles. »
+- **L'onglet « Ce qu'ils ont dit »** du journal : un portrait par personnage rencontré, qui il est, et dessous ses
+  phrases notées, dans l'ordre où on les a entendues. Les indices actuels (la lumière bleue, la légende…) y sont rangés
+  sous le personnage qui les a donnés. C'est l'aide-mémoire « qui sait quoi » : bloqué au mur de brume, on y relit
+  « Brac connaît le bois ».
+- **Garde-fou** : on ne colore que des **pistes** (qui sait quoi, où chercher), jamais des **solutions**. Le nom de la
+  Dame, la route de Brac, un code : jamais colorés, jamais notés par le jeu.
+- **Le carnet d'enquête**, à imprimer avec les fiches : des lignes pour noter ce qu'on découvre, l'alphabet des
+  veilleurs à recopier quand on trouve le modèle runique, une petite grille pour la route de Brac. C'est là que les
+  enfants notent les réponses qu'ils ont trouvées eux-mêmes.
+
 ## Les modules de jeu
 
 Des « fonctions » génériques, posées dans n'importe quelle scène avec leurs réglages, essayables sur une page de test
@@ -231,7 +252,8 @@ Un seul système d'aides, commun à tous : un objet du sac, un drapeau ou un tal
 
 ## Ordre de travail
 
-1. Les modules de jeu, le système d'aides, la page de test.
+1. Les modules de jeu, le système d'aides, la page de test — **fait** (16fb439).
+1 bis. Les répliques qui comptent (passage doré, onglet « Ce qu'ils ont dit ») et le carnet d'enquête à imprimer.
 2. La chaîne de l'auberge : Berthe et le lard, Pff qui reste, la chambre, les combles, la crypte.
 3. La chambre de Lisette au moulin avec le chat, Corvine et le verre de lune, Tilo et le cheval de bois.
 4. La nuit dans la forêt, le mur de brume, le matin avec Brac, le tracé du chemin.
