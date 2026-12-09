@@ -616,6 +616,7 @@ $scene-shade: linear-gradient(0deg, rgb(8 11 18 / 92%) 0%, rgb(8 11 18 / 70%) 32
 
 	&__text {
 		margin: 0;
+		white-space: pre-line;
 	}
 
 	&__tools {
@@ -7706,6 +7707,9 @@ $dice-colors: (
 	&__nope {
 		margin: 0;
 		max-width: 32ch;
+		max-height: 60vh;
+		overflow-y: auto;
+		white-space: pre-line;
 		color: var(--parchment-100);
 		font-family: var(--font-body);
 		font-size: 1rem;

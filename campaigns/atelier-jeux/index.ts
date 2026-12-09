@@ -17,6 +17,7 @@ const ITEMS: Record<string, Item> = {
 	miroir: { id: 'miroir', name: 'Le miroir', description: 'Il remet à l’endroit un texte écrit à l’envers.', icon: 'mirror' },
 	// Les mêmes que dans la campagne 1.
 	'parchemin-veilleurs': BRUMES_DE_VALOMBRE.items['parchemin-veilleurs'],
+	'poeme-veilleurs': BRUMES_DE_VALOMBRE.items['poeme-veilleurs'],
 	'carte-veilleurs': BRUMES_DE_VALOMBRE.items['carte-veilleurs'],
 	oreille: { id: 'oreille', name: 'Le cornet', description: 'Il ralentit les sons, comme l’oreille du barde.', icon: 'horn' },
 };

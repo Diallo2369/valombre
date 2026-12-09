@@ -1,5 +1,5 @@
 import type { Scene } from '@/engine/types';
-import { LEADS } from './bible';
+import { LEADS, POEME_STROPHES } from './bible';
 import { RUNE_DU_MUR, RUNE_MYSTERE } from '../commun/puzzles';
 
 /**
@@ -298,22 +298,21 @@ export const CH1_AUBERGE: Scene[] = [
 		chapter: 1,
 		zone: 'auberge',
 		media: { image: 'img-salle-commune', music: 'mus-mystere', ambience: 'amb-taverne' },
-		onEnter: [{ clue: 'legende', if: [{ flag: 'reve-dame' }] }],
+		note: 'Ossian n’est pas un veilleur : c’est un vieil aveugle qui sait les vieilles histoires. D’abord la Grise qui fait peur ; avec la carte des veilleurs ET la vision du puits, la légende de la Dame (le retournement).',
 		lines: [
 			{ who: 'ossian', text: 'Des pas jeunes… et un peu mouillés. Asseyez-vous, voyageurs. Mes yeux ne voient plus rien, mais mes oreilles voient tout.', if: [{ notVisited: 'ossian-legende' }] },
 			{ who: 'ossian', text: 'Ah, vous revoilà. Que puis-je pour vous ?', if: [{ visited: 'ossian-legende' }] },
-			{ who: 'ossian', text: 'Vous sentez la brume… Vous avez dormi dedans, n’est-ce pas ? Et rêvé d’une dame qui chante, et d’un temple blanc ? Ce temple existe. C’est le Sanctuaire de l’Aube.', if: [{ flag: 'reve-dame' }, { notVisited: 'ossian-legende' }] },
+			{ who: 'ossian', text: 'Vous sentez la brume… Vous avez dormi dedans, n’est-ce pas ? Et elle vous a chanté quelque chose. Je l’entends encore dans votre voix.', if: [{ flag: 'reve-dame' }, { notVisited: 'ossian-dame' }] },
 			// Des indices pour penser au sac, sans jamais proposer l'objet tout prêt.
-			{ who: 'ossian', text: 'Tiens… ça sent le cuir huilé et l’eau de puits. Qu’avez-vous donc rapporté dans ce sac ?', if: [{ item: 'fragment-carte' }] },
-			{ who: 'ossian', text: 'Et j’entends tinter une pièce bien ancienne dans votre bourse. Le son d’autrefois… Me la laisseriez-vous toucher ?', if: [{ item: 'piece-ancienne' }, { notVisited: 'ossian-piece' }] },
+			{ who: 'ossian', text: 'Tiens… ça sent la pierre froide et le vieux cuir, dans votre sac. Quelque chose de très, très ancien. Mais à quoi bon me le montrer, si l’on ne sait pas qui vit au bout de ces chemins ?', if: [{ item: 'carte-veilleurs' }, { notFlag: 'vision-sanctuaire' }, { notVisited: 'ossian-dame' }] },
+			{ who: 'ossian', text: 'Vous avez la voix de ceux qui ont vu quelque chose… quelque chose qu’on n’oublie pas. Et ce vieux cuir, dans votre sac : montrez-le-moi donc.', if: [{ item: 'carte-veilleurs' }, { flag: 'vision-sanctuaire' }, { notVisited: 'ossian-dame' }] },
 		],
 		choices: [
 			{ label: '« Racontez-nous la légende de la Grise. »', to: 'ossian-legende' },
 			{ label: '« Lisette a dessiné une dame grise qui pleure. Vous lui avez parlé d’elle ? »', to: 'ossian-dessin', if: [{ clue: 'dessin-lisette' }, { notVisited: 'ossian-dessin' }] },
 		],
 		uses: {
-			'fragment-carte': { to: 'ossian-carte' },
-			'piece-ancienne': { to: 'ossian-piece' },
+			'carte-veilleurs': { to: 'ossian-dame', if: [{ flag: 'vision-sanctuaire' }] },
 		},
 	},
 	{
@@ -326,8 +325,8 @@ export const CH1_AUBERGE: Scene[] = [
 		note: 'Indice qui ouvre une conversation : le dessin trouvé en fouillant la chambre de Lisette.',
 		lines: [
 			{ who: 'narrateur', text: 'Vous glissez le dessin entre les vieilles mains d’Ossian. Il ne peut pas le voir, mais il sourit en sentant les traits de craie sous ses doigts.' },
-			{ who: 'ossian', text: 'Elle venait souvent m’écouter, la petite. Il y a trois jours, je lui ai raconté la Dame Grise, qui s’endort quand sa lumière s’éteint.' },
-			{ who: 'ossian', text: 'Elle m’a demandé : « Et si quelqu’un lui apportait de la lumière, elle ne serait plus triste ? » Ah… Si un feu-follet est venu la chercher, elle l’a suivi de bon cœur. Pour consoler la Dame.' },
+			{ who: 'ossian', text: 'Elle venait souvent m’écouter, la petite. Il y a trois jours, je lui ai raconté la Grise, pour lui faire un peu peur. Elle n’a pas eu peur du tout.' },
+			{ who: 'ossian', text: 'Elle m’a demandé : « Et si elle était juste triste, la Grise ? Si quelqu’un lui tenait compagnie ? » Ah… Si un feu-follet est venu la chercher, elle l’a suivi de bon cœur.' },
 		],
 		onEnter: [{ clue: 'legende' }, { xp: 1 }],
 		choices: [{ label: '« Racontez-nous la légende de la Grise. »', to: 'ossian-legende' }],
@@ -335,72 +334,35 @@ export const CH1_AUBERGE: Scene[] = [
 	{
 		id: 'ossian-legende',
 		place: 'salle-commune',
-		title: 'La légende de la Lanterne d’Aube',
+		title: 'La légende de la Grise',
 		chapter: 1,
 		zone: 'auberge',
 		media: { image: 'img-salle-commune', music: 'mus-mystere', ambience: 'amb-taverne' },
 		lines: [
-			{ who: 'ossian', text: 'Il y a très longtemps, au cœur du Bois-Noir, se dressait le Sanctuaire de l’Aube. On y gardait une lanterne merveilleuse, la Lanterne d’Aube. Sa lumière repoussait la Grise tout au fond des ravins.' },
-			{ who: 'ossian', text: 'Un jour, la flamme de la Lanterne a disparu. Personne ne sait comment. Mais au fond de la Lanterne restait son Cœur : une pierre dorée, qui brillait encore un peu. Assez pour tenir la Grise à distance.' },
-			{ who: 'ossian', text: 'Et la gardienne du sanctuaire, la Dame Grise, veillait sur ce Cœur. On dit qu’elle s’endort quand la lumière s’éteint… et que ses feux-follets bleus vont chercher des enfants pour lui tenir compagnie dans son rêve.' },
-			{ who: 'ossian', text: 'Si la Grise monte, c’est que quelqu’un a touché au Cœur. Et si la petite Lisette a disparu… cherchez du côté du sanctuaire. Au-delà du gué du Héron.' },
+			{ who: 'ossian', text: 'La Grise… On la voit quand la brume monte du Bois-Noir. Une grande ombre, plus grise que la nuit, qui glisse entre les maisons sans faire un bruit.' },
+			{ who: 'ossian', text: 'Elle prend les enfants qui traînent dehors. Ma grand-mère disait : ferme tes volets, souffle ta chandelle, et ne réponds jamais quand on chante dans la brume.' },
+			{ who: 'ossian', text: 'La dernière fois qu’elle est descendue, j’étais plus petit que vous. Et cette nuit… elle est revenue. Si Lisette est dehors… Ne sortez jamais seuls, mes enfants.' },
+			{ who: 'ossian', text: 'Une dame qui chante, dites-vous ? Venez donc me raconter ça, et montrez-moi ce que vous avez trouvé…', if: [{ flag: 'vision-sanctuaire' }, { notVisited: 'ossian-dame' }] },
 		],
-		onEnter: [{ clue: 'legende' }, { quest: 'q-coeur', status: 'active' }],
-		choices: [
-			{ label: '« Comment trouver ce sanctuaire ? »', to: 'ossian-chemin' },
-		],
+		onEnter: [{ clue: 'legende' }],
 	},
 	{
-		id: 'ossian-chemin',
+		id: 'ossian-dame',
 		place: 'salle-commune',
-		title: 'Le chemin du sanctuaire',
+		title: 'La Dame de l’Aube',
 		chapter: 1,
 		zone: 'auberge',
 		media: { image: 'img-salle-commune', music: 'mus-mystere', ambience: 'amb-taverne' },
+		note: 'Le retournement : la Grise n’est pas un monstre. Il faut la carte des veilleurs (la crypte) et la vision (le puits). Ossian ne donne jamais son nom : il est gardé pour la fresque du ravin.',
 		lines: [
-			{ who: 'ossian', text: 'Je dessinais les cartes de cette vallée, quand j’avais encore mes yeux. Le chemin passait par le gué du Héron, gardé par un esprit qui aime les énigmes.' },
-			{ who: 'ossian', text: 'Ma vieille carte, je l’ai perdue il y a bien longtemps… Elle est tombée dans le puits de la place, figurez-vous. Si on la retrouvait, je pourrais vous montrer le sentier caché.' },
+			{ who: 'narrateur', text: 'Vous posez la carte des veilleurs entre les mains d’Ossian. Ses doigts suivent les chemins gravés, lentement… et s’arrêtent sur une petite lanterne, tout au cœur du bois.' },
+			{ who: 'ossian', text: 'Une carte des veilleurs… Alors ils ont vraiment existé. Et vous dites qu’au fond du puits, vous avez vu une dame qui chante ? Pas un monstre… une dame ?' },
+			{ who: 'ossian', text: 'Alors c’est vrai, ce que disait ma grand-mère… La Grise n’a pas toujours été grise. On l’appelait la Dame de l’Aube. Elle gardait une lanterne merveilleuse, là, au cœur du Bois-Noir.' },
+			{ who: 'ossian', text: 'Des veilleurs entretenaient sa lumière et lui tenaient compagnie. Puis ils sont partis, un à un. Il ne lui est resté que le Cœur de la lanterne : une pierre dorée, qui brillait encore un peu.' },
+			{ who: 'ossian', text: 'Si la brume descend ce soir, c’est que quelqu’un a pris ce Cœur. Et si elle chante, c’est qu’elle est bien seule… Peut-être que Lisette est allée lui tenir compagnie.' },
+			{ who: 'ossian', text: 'Son sanctuaire est au-delà du gué du Héron. Mais méfiez-vous : à force de dormir, elle a oublié bien des choses. Jusqu’à son propre nom, dit-on.' },
 		],
-		onEnter: [{ quest: 'q-puits', status: 'active', if: [{ notItem: 'fragment-carte' }, { notItem: 'carte-ossian' }] }],
-		choices: [
-			{
-				label: 'Aller tout de suite voir le puits de la place',
-				to: 'puits',
-				if: [{ notFlag: 'puits-fini' }],
-				text: 'Vous saluez le vieil Ossian et quittez l’auberge. Dehors, il pleut toujours, et la nuit est profonde. Sur la place, on devine à peine la forme du vieux puits.',
-			},
-		],
-	},
-	{
-		id: 'ossian-carte',
-		place: 'salle-commune',
-		title: 'Ossian complète la carte',
-		chapter: 1,
-		zone: 'auberge',
-		media: { image: 'img-salle-commune', music: 'mus-mystere', ambience: 'amb-taverne' },
-		lines: [
-			{ who: 'ossian', text: 'Ma carte ! Je reconnais le cuir sous mes doigts… Donnez-moi une plume.' },
-			{ who: 'narrateur', text: 'Les yeux fermés, le vieil homme trace des lignes fines au bord du fragment, sans jamais hésiter. Un sentier apparaît, qui contourne le ravin et mène tout droit au gué.' },
-			{ who: 'ossian', text: 'Voilà. Ce sentier-là, personne ne le connaît. Il vous fera gagner une bonne heure. Et prenez ces trois pièces : c’est ce que j’avais promis sur le tableau de Berthe.' },
-			{ who: 'ossian', text: 'Et cette berceuse, dans le puits… vous l’avez entendue, vous aussi ? C’est la Dame Grise qui chante en dormant. L’eau du puits vient du Bois-Noir, elle ramène sa voix jusqu’ici.', if: [{ visited: 'place' }] },
-			{ who: 'ossian', text: 'Et allez écouter le vieux puits, sur la place : on y entend une berceuse. C’est la Dame Grise qui chante en dormant. L’eau du puits vient du Bois-Noir, elle ramène sa voix jusqu’ici.', if: [{ notVisited: 'place' }] },
-			{ who: 'ossian', text: 'Méfiez-vous : sa chanson endort tous ceux qui l’écoutent. Dame Corvine, l’herboriste de la lisière, connaît des herbes qui tiennent éveillé. Allez la voir avant de partir.' },
-			{ who: 'ossian', text: 'Un temple blanc et un loup de cendre, dites-vous ? Alors c’est bien le Sanctuaire de l’Aube. Et si la petite dort, c’est qu’on peut encore la réveiller.', if: [{ flag: 'vision-sanctuaire' }] },
-		],
-		// La mission du tableau : Ossian paie qui lui rapporte sa carte.
-		onEnter: [{ removeItem: 'fragment-carte' }, { addItem: 'carte-ossian' }, { gold: 3 }, { quest: 'q-puits', status: 'done' }],
-	},
-	{
-		id: 'ossian-piece',
-		place: 'salle-commune',
-		title: 'La pièce à la lanterne',
-		chapter: 1,
-		zone: 'auberge',
-		media: { image: 'img-salle-commune', music: 'mus-mystere', ambience: 'amb-taverne' },
-		lines: [
-			{ who: 'ossian', text: 'Une lanterne et des rayons… C’est une pièce du temps du sanctuaire ! On la donnait aux pèlerins. Gardez-la précieusement : la gardienne reconnaîtra que vous venez en amis.' },
-		],
-		onEnter: [{ setFlag: 'piece-reconnue' }, { xp: 1 }],
+		onEnter: [{ clue: 'legende' }, { quest: 'q-coeur', status: 'active' }, { xp: 1 }],
 	},
 
 	/* ---------------------------------------------------------------- */
@@ -973,7 +935,7 @@ export const CH1_AUBERGE: Scene[] = [
 		media: { image: 'img-cave', music: 'mus-mystere', ambience: 'amb-cave' },
 		lines: [
 			{ who: 'narrateur', text: 'La cave est calme, maintenant. Les rats grignotent dans leur coin. Au fond, derrière les tonneaux, un mur plus vieux que l’auberge.', if: [{ notFlag: 'crypte-ouverte' }] },
-			{ who: 'pff', text: 'Pff ! Le mur, là… Il sent pareil que là-haut ! Tout là-haut, sous les toits !', if: [{ flag: 'pff-ami' }, { notFlag: 'crypte-ouverte' }, { notItem: 'parchemin-veilleurs' }] },
+			{ who: 'pff', text: 'Pff ! Le mur, là… Il sent l’eau ! L’eau froide qui dort, tout au fond, tout au fond !', if: [{ flag: 'pff-ami' }, { notFlag: 'crypte-ouverte' }, { notItem: 'parchemin-veilleurs' }] },
 			{ who: 'narrateur', text: 'Au fond de la cave, le vieux mur est ouvert. L’escalier de la crypte descend dans une lueur bleue.', if: [{ flag: 'crypte-ouverte' }] },
 		],
 		choices: [
@@ -993,7 +955,7 @@ export const CH1_AUBERGE: Scene[] = [
 		lines: [
 			{ who: 'narrateur', text: 'Vous vous approchez du vieux mur. Au centre, une grande pierre lisse, plus claire que les autres. Un filet de lueur bleue suinte de ses joints.' },
 			{ who: 'narrateur', text: 'Dans la pierre, un creux en forme de rune, comme si on avait arraché une clé. Le creux est usé par le temps : on devine seulement, en bas, deux traits qui se croisent.' },
-			{ who: 'pff', text: 'Pff ! Ça sent pareil… là-haut !', if: [{ flag: 'pff-ami' }, { notItem: 'parchemin-veilleurs' }] },
+			{ who: 'pff', text: 'Pff ! Ça sent l’eau froide… et la vieille chanson !', if: [{ flag: 'pff-ami' }, { notItem: 'parchemin-veilleurs' }] },
 		],
 		uses: {
 			'parchemin-veilleurs': {
@@ -1024,8 +986,11 @@ export const CH1_AUBERGE: Scene[] = [
 		media: { image: 'img-crypte', music: 'mus-mystere', ambience: 'amb-cave' },
 		lines: [
 			{ who: 'narrateur', text: 'Derrière le mur, quelques marches descendent dans une petite crypte voûtée. Il y fait froid, et une lueur bleue flotte au ras du sol.', if: [{ firstVisit: true }] },
-			{ who: 'narrateur', text: 'Sur les murs, des lanternes gravées, des noms effacés. Des veilleurs ont vécu et monté la garde ici, bien avant l’auberge.', if: [{ firstVisit: true }] },
-			{ who: 'narrateur', text: 'Sur une pierre plate, roulée dans un étui de cuir, une carte : le Bois-Noir tel que les veilleurs le parcouraient, avec ses repères.', if: [{ notItem: 'carte-veilleurs' }] },
+			{ who: 'narrateur', text: 'Sur les murs, des lanternes gravées, et des noms, tant de noms… si vieux que le temps les a presque tous effacés. Des veilleurs ont monté la garde ici, bien avant l’auberge.', if: [{ firstVisit: true }] },
+			{ who: 'narrateur', text: 'Au milieu, une longue table de pierre et des bancs tout autour, comme si les veilleurs venaient de partir pour leur ronde. Au bout, leurs lanternes éteintes sont encore alignées.', if: [{ firstVisit: true }] },
+			{ who: 'narrateur', text: 'Sur la table, une grande carte, gravée en relief dans une plaque de cuir durci : le Bois-Noir, ses chemins, ses repères. Au milieu du bois, une toute petite lanterne.', if: [{ notItem: 'carte-veilleurs' }] },
+			{ who: 'narrateur', text: 'Au fond de la crypte, un couloir s’enfonce dans le noir… et s’arrête net, sous un tas de pierres effondrées. Il en sort un air humide et, tout bas, si bas qu’on croit l’imaginer, une berceuse.', if: [{ firstVisit: true }] },
+			{ who: 'narrateur', text: 'Cette berceuse… c’est celle du puits ! Autrefois, ce couloir menait jusqu’au puits de la place.', if: [{ firstVisit: true }, { flag: 'puits-fini' }] },
 			{ who: 'narrateur', text: 'Personne là-haut ne sait que ce passage existe. Mieux vaut peut-être garder ça pour vous, pour l’instant…', if: [{ firstVisit: true }] },
 			{ who: 'narrateur', text: 'La crypte des veilleurs est silencieuse. La lueur bleue flotte toujours au ras du sol.', if: [{ firstVisit: false }] },
 		],
@@ -1066,14 +1031,6 @@ export const CH1_AUBERGE: Scene[] = [
 				effects: [{ quest: 'q-minuit', status: 'active' }],
 				if: [{ notFlag: 'minuit-rendu' }, { notItem: 'minuit' }],
 				text: 'Vous décrochez le papier, qui sent l’ortie et la menthe, et partez vers la lisière.',
-			},
-			{
-				label: '🗺️ « Récompense à qui me rapportera ma vieille carte, tombée au fond du puits. » — Ossian',
-				reward: 3,
-				to: 'puits',
-				effects: [{ quest: 'q-puits', status: 'active' }],
-				if: [{ notFlag: 'puits-fini' }],
-				text: 'Vous décrochez le papier, écrit d’une main tremblante, et descendez jusqu’au vieux puits de la place.',
 			},
 			{
 				label: '🐔 « Des brumelins volent mes œufs toutes les nuits ! Chassez-les ! » — Berthe',
@@ -1119,87 +1076,37 @@ export const CH1_AUBERGE: Scene[] = [
 		],
 		onEnter: [{ rest: true }],
 		choices: [
-			{ label: 'Fouiller la chambre', to: 'chambre-lit', if: [{ notFlag: 'escalier-trouve' }] },
-			{ label: 'Monter l’escalier caché', to: 'combles', if: [{ flag: 'escalier-trouve' }] },
+			{ label: 'Fouiller la chambre', to: 'chambre-fouille', if: [{ notItem: 'poeme-veilleurs' }] },
 		],
 	},
-	/*
-	 * Derrière le mur du fond, l'escalier des veilleurs, qui monte sous les toits. Même Berthe n'en sait rien.
-	 * Seul un talent le découvre, et un seul à la fois, selon le groupe : le rôdeur (les traces) s'il est là ; sinon
-	 * la guerrière (elle pousse, le mur bouge) ; sinon le barde (l'écho derrière) ; sinon le mage (la magie runique) ;
-	 * sinon le cœur-sauvage (une souris qui passe dessous). Il y a donc toujours quelqu'un, et jamais deux réponses.
-	 */
 	{
-		id: 'chambre-lit',
+		id: 'chambre-fouille',
 		place: 'chambre',
-		title: 'Le mur du fond',
+		title: 'La feuille clouée au mur',
 		chapter: 1,
 		zone: 'auberge',
 		media: { image: 'img-repos', music: 'mus-mystere', ambience: 'amb-pluie-route' },
 		lines: [
-			{ who: 'narrateur', text: 'Vous regardez sous les lits, derrière le rideau, dans le coffre vide. Rien… Pourtant, quelque chose cloche.' },
-			{ who: 'narrateur', text: 'Près du mur du fond, la flamme de la bougie se couche toute seule, comme sous un souffle froid. Le mur est en planches, comme les autres. En apparence.' },
-			{ who: 'narrateur', text: 'Regarder ne suffira pas. Peut-être que l’un de vous a un don qui pourrait aider ici ?', if: [{ tries: 2 }] },
+			{ who: 'narrateur', text: 'Vous regardez sous les lits, derrière le rideau, dans le vieux coffre vide. Rien… Rien ?' },
+			{ who: 'narrateur', text: 'Derrière la tête du grand lit, quelque chose dépasse : une feuille jaunie, clouée au mur depuis si longtemps que le clou a rouillé. L’encre a pâli, mais on lit encore le titre : « Aux veilleurs qui viendront ».' },
 		],
-		talents: {
-			rodeur: {
-				to: 'escalier-cache',
-				text: 'Vous vous accroupissez. Dans la poussière du plancher, un arc de cercle très fin, comme si ce morceau de mur avait déjà tourné… Vous poussez au bon endroit : il pivote.',
-			},
-			guerrier: {
-				to: 'escalier-cache',
-				if: [{ notClass: 'rodeur' }],
-				text: 'Vous appuyez l’épaule contre le mur et vous poussez, fort. Il craque… et bouge ! Tout un pan de planches pivote sur lui-même.',
-			},
-			barde: {
-				to: 'escalier-cache',
-				if: [{ notClass: 'rodeur' }, { notClass: 'guerrier' }],
-				text: 'Vous jouez trois notes, tout doux. Elles reviennent en écho… de derrière le mur. Il y a du vide, là ! Vous tâtez les planches : un pan pivote.',
-			},
-			mage: {
-				to: 'escalier-cache',
-				if: [{ notClass: 'rodeur' }, { notClass: 'guerrier' }, { notClass: 'barde' }],
-				text: 'Vous posez la main sur les planches. Ça picote : une vieille magie, faite de runes, dort derrière. Vous murmurez, et un pan du mur pivote.',
-			},
-			danseur: {
-				to: 'escalier-cache',
-				if: [{ notClass: 'rodeur' }, { notClass: 'guerrier' }, { notClass: 'barde' }, { notClass: 'mage' }],
-				text: 'Une souris file le long du mur et disparaît sous une planche. Vous lui parlez tout bas : elle revient, et vous montre l’endroit. Vous poussez : un pan du mur pivote.',
-			},
-		},
-		choices: [{ label: 'Laisser ça', to: 'repos' }],
-	},
-	{
-		id: 'escalier-cache',
-		place: 'chambre',
-		title: 'L’escalier caché',
-		chapter: 1,
-		zone: 'auberge',
-		media: { image: 'img-repos', music: 'mus-mystere', ambience: 'amb-pluie-route' },
-		lines: [
-			{ who: 'narrateur', text: 'Derrière le mur, un escalier étroit monte entre deux cloisons, dans le noir. Il sent la poussière et le vieux bois.' },
-			{ who: 'narrateur', text: 'Sur la première marche, gravée dans le bois : une petite lanterne entourée de rayons.' },
-		],
-		onEnter: [{ setFlag: 'escalier-trouve' }],
 		choices: [
-			{ label: 'Monter', to: 'combles' },
-			{ label: 'Refermer le mur pour l’instant', to: 'repos' },
+			{ label: 'Décrocher la feuille et la lire', to: 'poeme' },
 		],
 	},
 	{
-		id: 'combles',
+		id: 'poeme',
 		place: 'chambre',
-		title: 'La salle des veilleurs',
+		title: 'Aux veilleurs qui viendront',
 		chapter: 1,
 		zone: 'auberge',
-		media: { image: 'img-combles', music: 'mus-mystere', ambience: 'amb-pluie-route' },
+		media: { image: 'img-repos', music: 'mus-mystere', ambience: 'amb-pluie-route' },
+		note: 'Le poème mène au puits. La deuxième strophe égare aussi vers le moulin, la troisième départage (l’eau qui dort, où la lune se mire). Il reste dans le sac pour le relire.',
 		lines: [
-			{ who: 'narrateur', text: 'L’escalier débouche sous les toits, dans une petite salle que personne n’a ouverte depuis très longtemps. La poussière y est épaisse comme de la neige.', if: [{ firstVisit: true }] },
-			{ who: 'narrateur', text: 'Une table, deux tabourets, une lanterne éteinte accrochée à une poutre. Sur le mur, la même lanterne gravée que sur la marche.', if: [{ firstVisit: true }] },
-			{ who: 'narrateur', text: 'Sous un caillou, sur la table, un parchemin roulé. Des runes, chacune avec son sens, et tout un alphabet. Quelqu’un l’a oublié là… il y a bien longtemps.', if: [{ notItem: 'parchemin-veilleurs' }] },
-			{ who: 'narrateur', text: 'La salle des veilleurs est silencieuse. La poussière retombe doucement dans la lumière.', if: [{ firstVisit: false }] },
+			{ who: 'narrateur', text: 'Le clou cède. Quelqu’un a écrit ces mots il y a très, très longtemps, d’une écriture penchée.' },
+			...POEME_STROPHES.map((text) => ({ who: 'narrateur', text })),
+			{ who: 'narrateur', text: 'Au bas de la feuille, une petite lanterne dessinée à l’encre. Vous la pliez avec soin et la rangez dans le sac.' },
 		],
-		onEnter: [{ addItem: 'parchemin-veilleurs', if: [{ notItem: 'parchemin-veilleurs' }] }],
-		choices: [{ label: 'Redescendre dans la chambre', to: 'repos' }],
+		onEnter: [{ addItem: 'poeme-veilleurs', if: [{ notItem: 'poeme-veilleurs' }] }],
 	},
 ];

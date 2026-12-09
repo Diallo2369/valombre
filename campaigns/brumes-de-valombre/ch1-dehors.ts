@@ -412,6 +412,8 @@ export const CH1_DEHORS: Scene[] = [
 		lines: [
 			{ who: 'narrateur', text: 'La chambre de Lisette est sous le toit du moulin. Il y fait noir comme dans un four : la bougie s’est éteinte, et la Grise colle aux carreaux. On devine à peine un lit défait, et une fenêtre grande ouverte.' },
 			{ who: 'narrateur', text: 'Sur le plancher, quelque chose scintille faiblement, en bleu.', if: [{ notFlag: 'moulin-eclaire' }] },
+			// Le faux chemin du poème : la roue grince bien, mais l'eau du moulin court.
+			{ who: 'narrateur', text: 'Par la fenêtre, la grande roue grince dans le vent, comme dans le poème… Mais en bas, l’eau court sous la roue et file sans s’arrêter. Pas une lune ne s’y regarde.', if: [{ item: 'poeme-veilleurs' }, { notItem: 'parchemin-veilleurs' }] },
 			// Indice de secours, adapté au groupe : sans mage, on pense au sac.
 			{ who: 'narrateur', text: 'Impossible de fouiller dans ce noir. Il faudrait une flamme… Il y a peut-être de quoi faire du feu, au fond du sac ?', if: [{ tries: 2 }, { notFlag: 'moulin-eclaire' }, { notClass: 'mage' }] },
 			{ who: 'narrateur', text: 'Impossible de fouiller dans ce noir. Il faudrait de la lumière… et si le mage essayait un peu de magie ?', if: [{ tries: 2 }, { notFlag: 'moulin-eclaire' }, { hasClass: 'mage' }] },
@@ -523,11 +525,12 @@ export const CH1_DEHORS: Scene[] = [
 		noRecall: true,
 		media: { image: 'img-fond-puits', music: 'mus-mystere', ambience: 'amb-puits', sfx: ['sfx-plouf'] },
 		redirects: [{ if: [{ flag: 'puits-fini' }], to: 'puits-niche' }],
-		note: 'Mini-jeu : reproduire la berceuse avec les pierres qui sonnent. Le barde (Oreille fine) l’entend au ralenti ; sans lui, les indices écrits suffisent, ou l’on descelle la pierre de force. On peut aussi remonter sans rien ouvrir (la carte d’Ossian est alors ratée).',
+		note: 'Mini-jeu : reproduire la berceuse avec les pierres qui sonnent. Le barde (Oreille fine) l’entend au ralenti ; sans lui, les indices écrits suffisent, ou l’on descelle la pierre de force. On peut aussi remonter sans rien ouvrir : il faudra revenir, le parchemin des veilleurs est dans la niche.',
 		lines: [
 			{ who: 'narrateur', text: 'L’eau vous arrive aux chevilles. Sur la paroi, une pierre est gravée d’une lanterne entourée de rayons. C’est elle qui brille faiblement.' },
 			{ who: 'narrateur', text: 'Et la berceuse… elle sort de la pierre. Comme si quelqu’un chantait très loin, de l’autre côté de la vallée, et que l’eau ramenait sa voix jusqu’ici.' },
 			{ who: 'narrateur', text: 'Autour de la pierre gravée, quatre cailloux dépassent du mur. Quand on les touche, ils chantent, chacun sa note. On dirait que la pierre attend qu’on lui rechante sa berceuse.' },
+			{ who: 'narrateur', text: '« Compte les pierres, une à une, en bas »… Vous repensez au poème des veilleurs, et vous regardez les quatre cailloux.', if: [{ item: 'poeme-veilleurs' }] },
 			{ who: 'narrateur', text: 'Vous bâillez sans le vouloir. Cette chanson donne terriblement sommeil… Mieux vaut ne pas rester là trop longtemps.' },
 		],
 		talents: {
@@ -586,12 +589,12 @@ export const CH1_DEHORS: Scene[] = [
 		noRecall: true,
 		media: { image: 'img-fond-puits', music: 'mus-mystere', ambience: 'amb-puits', sfx: ['sfx-objet'] },
 		lines: [
-			{ who: 'narrateur', text: 'Dans la niche, derrière la pierre, vous trouvez une vieille pièce, trois pièces d’argent toutes vertes, et un rouleau de cuir huilé : un morceau de carte !' },
+			{ who: 'narrateur', text: 'Dans la niche, bien au-dessus de l’eau, une boîte de fer enveloppée dans une toile cirée, et trois pièces d’argent toutes vertes.', if: [{ firstVisit: true }] },
+			{ who: 'narrateur', text: 'Dans la boîte, tout sec, un vieux parchemin couvert de runes, chacune avec quelques mots à côté. Une main de veilleur l’a mis là… Le parchemin des veilleurs !', if: [{ firstVisit: true }] },
 			{ who: 'narrateur', text: 'La berceuse continue, plus douce, juste derrière la pierre. On dirait qu’elle voudrait vous dire quelque chose.', if: [{ notFlag: 'vision-sanctuaire' }] },
 		],
 		onEnter: [
-			{ addItem: 'piece-ancienne', if: [{ notFlag: 'puits-fini' }] },
-			{ addItem: 'fragment-carte', if: [{ notFlag: 'puits-fini' }] },
+			{ addItem: 'parchemin-veilleurs', if: [{ notFlag: 'puits-fini' }, { notItem: 'parchemin-veilleurs' }] },
 			{ gold: 3, if: [{ notFlag: 'puits-fini' }] },
 			{ setFlag: 'puits-fini' },
 		],

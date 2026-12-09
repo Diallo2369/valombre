@@ -301,10 +301,11 @@ Un seul système d'aides, commun à tous : un objet du sac, un drapeau ou un tal
 1 bis. Les répliques qui comptent (passage doré, onglet « Ce qu'ils ont dit ») et le carnet d'enquête à imprimer.
 2. La chaîne de l'auberge : Berthe et le lard, Pff qui reste, le poème de la chambre, le puits (codex et vision),
    la crypte (carte, tunnel effondré), Ossian débloqué.
-   - **Fait** : la cave calme et le vieux mur (la rune à dessiner dans le décor, le « ? » et la quête « L'alphabet
-     oublié » sans le parchemin), la crypte (la carte des veilleurs).
-   - **À défaire** : l'escalier caché et les combles (commits 20f9803 et précédents) ; le parchemin passe au puits.
-   - Reste : le poème, le puits refait, le décor de la crypte, Ossian en deux temps, le lard, Pff qui reste.
+   - **Fait** : la cave calme et le vieux mur (la rune, le « ? » qui renvoie à la chambre), le poème de la chambre,
+     le faux chemin du moulin, le puits (le parchemin dans la niche, la vision), la crypte (noms effacés, table des
+     rondes, carte en relief, tunnel effondré), Ossian en deux temps (la Grise, puis la Dame avec carte + vision).
+     L'escalier caché et les combles sont retirés.
+   - Reste : le lard, Pff qui reste avec le groupe.
      Image à générer : `img-crypte` (`img-combles` n'est plus utile).
 3. La chambre de Lisette au moulin avec le chat, Corvine et le verre de lune, Tilo et le cheval de bois.
 4. La nuit dans la forêt, le mur de brume, le matin avec Brac, le tracé du chemin.

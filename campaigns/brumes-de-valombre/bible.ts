@@ -158,6 +158,15 @@ export const NPCS: Record<string, Npc> = {
 	},
 };
 
+/** Le poème des veilleurs, cloué derrière la tête du lit de la chambre : il mène au puits (et égare vers le moulin). */
+export const POEME_STROPHES = [
+	'Quand la Grise descend sur la vallée\nEt que meurent les lanternes du soir,\nCe que les veilleurs ont su garder,\nL’eau le cache, tout au fond du noir.',
+	'Cherche la pierre taillée en rond,\nCherche la roue qui grince dans le vent,\nCherche l’eau qui chante sa chanson\nPour qui sait l’écouter, patiemment.',
+	'Mais l’eau qui court ne garde rien :\nElle passe, et file sans un regard.\nSeule l’eau qui dort se souvient,\nLà où la lune se mire, le soir.',
+	'Descends sans peur où le jour se retire,\nCompte les pierres, une à une, en bas :\nCe que la brume ne sait pas lire,\nUne main de veilleur l’a mis là.',
+];
+const POEME_VEILLEURS = `Aux veilleurs qui viendront\n\n${POEME_STROPHES.join('\n\n')}`;
+
 export const ITEMS: Record<string, Item> = {
 	potion: {
 		id: 'potion',
@@ -234,15 +243,21 @@ export const ITEMS: Record<string, Item> = {
 	'parchemin-veilleurs': {
 		id: 'parchemin-veilleurs',
 		name: 'Le parchemin des veilleurs',
-		description: 'Trouvé dans la salle cachée sous les toits. Les grandes runes des veilleurs, chacune avec son sens, et leur alphabet.',
+		description: 'Le codex des veilleurs, trouvé dans la niche du puits. Les grandes runes, chacune avec son sens, et leur alphabet.',
 		trophy: true,
 		icon: 'scroll',
 		image: 'parchemin-veilleurs',
 	},
+	'poeme-veilleurs': {
+		id: 'poeme-veilleurs',
+		name: 'Le poème des veilleurs',
+		description: POEME_VEILLEURS,
+		icon: 'scroll',
+	},
 	'carte-veilleurs': {
 		id: 'carte-veilleurs',
 		name: 'La carte des veilleurs',
-		description: 'Roulée dans la crypte, sous la cave. Le Bois-Noir tel que les veilleurs le parcouraient, avec ses repères. Personne d’autre ne sait que vous l’avez.',
+		description: 'Trouvée sur la table de la crypte, sous la cave. Le Bois-Noir gravé en relief, tel que les veilleurs le parcouraient, avec ses repères. Au milieu du bois, une petite lanterne. Personne d’autre ne sait que vous l’avez.',
 		trophy: true,
 		icon: 'map',
 	},
@@ -279,10 +294,11 @@ export const QUESTS: Record<string, Quest> = {
 		id: 'q-alphabet',
 		title: 'L’alphabet oublié',
 		kind: 'secondaire',
-		description: 'Les runes du vieux mur de la cave parlent une langue oubliée. Quelqu’un, quelque part dans cette bâtisse, l’a laissée derrière lui.',
+		description: 'Les runes du vieux mur de la cave parlent une langue oubliée. Les anciens disaient que les veilleurs écrivaient leurs secrets là où ils dormaient.',
 		xp: 2,
 		steps: [
-			{ text: 'Trouver dans l’auberge ce que quelqu’un a oublié', done: [{ item: 'parchemin-veilleurs' }] },
+			{ text: 'Chercher là où dormaient les veilleurs : une chambre, à l’étage ?', done: [{ any: [{ item: 'poeme-veilleurs' }, { item: 'parchemin-veilleurs' }] }] },
+			{ text: 'Trouver ce que cache le poème des veilleurs', if: [{ item: 'poeme-veilleurs' }], done: [{ item: 'parchemin-veilleurs' }] },
 			{ text: 'Ouvrir le vieux mur de la cave', if: [{ item: 'parchemin-veilleurs' }], done: [{ flag: 'crypte-ouverte' }] },
 		],
 	},
@@ -327,14 +343,11 @@ export const QUESTS: Record<string, Quest> = {
 		id: 'q-puits',
 		title: 'Le puits qui chante',
 		kind: 'secondaire',
-		description: 'Une berceuse monte du vieux puits de la place. Ossian y a perdu sa carte, il y a bien longtemps.',
+		description: 'Une berceuse monte du vieux puits de la place. Une voix de femme, triste et douce.',
 		xp: 3,
-		giver: 'ossian',
-		reward: 3,
 		steps: [
 			{ text: 'Trouver un moyen de descendre au fond du vieux puits', done: [{ visited: 'fond-puits' }] },
 			{ text: 'Découvrir d’où vient la berceuse', if: [{ visited: 'fond-puits' }], done: [{ flag: 'puits-fini' }] },
-			{ text: 'Rapporter la carte à Ossian, près du feu de l’auberge', if: [{ flag: 'puits-fini' }], done: [{ visited: 'ossian-carte' }] },
 		],
 	},
 	'q-gaspard': {
