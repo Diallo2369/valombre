@@ -617,6 +617,11 @@ body:has(.home) .site-header {
 		}
 	}
 
+	&__companion-name {
+		padding: 4px 8px;
+		font-weight: 700;
+	}
+
 	&__companion-gender {
 		display: flex;
 		gap: 4px;

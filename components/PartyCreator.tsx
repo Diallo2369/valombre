@@ -109,10 +109,13 @@ export function PartyCreator({ campaignId, campaignTitle, existing, media, mapUr
 	const [fresh] = useState(() => Object.fromEntries(CLASS_LIST.map((c) => [c.id, makeCompanion(c.id)])) as Record<ClassId, Character>);
 	/** Le sexe choisi pour chaque compagnon (sinon celui qu'il a déjà). */
 	const [genders, setGenders] = useState<Partial<Record<ClassId, Gender>>>({});
+	/** Le nom qu'on lui donne, si on veut (sinon celui qui va avec son sexe). */
+	const [customNames, setCustomNames] = useState<Partial<Record<ClassId, string>>>({});
 	const companions = CLASS_LIST.filter((c) => !takenBy.has(c.id)).map((c) => {
 		const known = existing.find((e) => e.companion && e.classId === c.id) ?? fresh[c.id];
 		const gender = genders[c.id] ?? known.gender ?? COMPANIONS[c.id].gender;
-		return { ...known, gender, name: COMPANIONS[c.id].names[gender] };
+		const fallback = known.companion && known.gender === gender && existing.includes(known) ? known.name : COMPANIONS[c.id].names[gender];
+		return { ...known, gender, name: customNames[c.id]?.trim() || fallback };
 	});
 
 	const startDraft = () => {
@@ -464,14 +467,21 @@ export function PartyCreator({ campaignId, campaignTitle, existing, media, mapUr
 				<section className="card creator__block">
 					<h2>Vos compagnons</h2>
 					<p>
-						Le groupe compte toujours un héros de chaque classe. Ceux que personne n’a pris vous accompagnent : choisissez seulement si c’est une héroïne ou un héros.
+						Le groupe compte toujours un héros de chaque classe. Ceux que personne n’a pris vous accompagnent : choisissez si c’est une héroïne ou un héros, et donnez-leur un nom si vous voulez.
 					</p>
 					<ul className="creator__companions">
 						{companions.map((c) => (
 							<li key={c.classId} className="creator__companion">
 								<HeroPortrait className="creator__mini" character={c} media={media} />
 								<span className="creator__companion-who">
-									<strong>{c.name}</strong>
+									<input
+										className="field__input creator__companion-name"
+										value={customNames[c.classId] ?? ''}
+										placeholder={c.name}
+										aria-label={`Nom du compagnon ${className(c)} (facultatif)`}
+										maxLength={40}
+										onChange={(e) => setCustomNames((all) => ({ ...all, [c.classId]: e.target.value }))}
+									/>
 									<small>
 										{className(c)}
 										{c.xp ? ` · ${c.xp} XP` : ''}

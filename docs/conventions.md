@@ -180,7 +180,7 @@ Détail et tableau des mécaniques : `docs/mecaniques-aventure.md`.
   sentent trahis par le jeu (« pourquoi mon talent ne marche pas ici ? »). Relire chaque scène avec la liste des talents.
 - **Le groupe est toujours complet : un héros par classe**, comme dans Hero Quest. Chaque joueur choisit sa classe (une
   classe ne se prend qu'une fois) ; les classes sans joueur deviennent des **compagnons** (`companion`) : on ne leur choisit
-  que le sexe (le nom suit), la table les fait jouer. Une énigme peut donc compter sur une classe précise (le barde et la boîte au puits) : **pas de solution de
+  que le sexe (le nom suit) et, si on veut, le nom ; la table les fait jouer. Une énigme peut donc compter sur une classe précise (le barde et la boîte au puits) : **pas de solution de
   secours « sans barde, alors… »**. Les `{ hasClass }` / `{ notClass }` ne servent plus qu'aux vieilles parties.
 - **Toujours un indice de secours** : une réplique `if: [{ tries: 2 }]` (essais ratés ou retours dans la scène) qui met
   sur la piste, sans donner la réponse (« Ce puits est profond… il faudrait de quoi descendre. »).
