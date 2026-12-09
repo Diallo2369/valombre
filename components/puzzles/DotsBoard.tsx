@@ -57,8 +57,6 @@ export function DotsBoard({ puzzle, tries, lastWrong, helped, onSubmit, onGiveUp
 	 * de trouver laquelle dessiner. Ailleurs, l'aide dessine la rune sous nos yeux.
 	 */
 	const [scroll, setScroll] = useState(false);
-	/** L'intrigue du « ? » (sans l'aide), dépliée au-dessus des bulles. */
-	const [riddle, setRiddle] = useState(false);
 	const opened = useRef(0);
 	useEffect(() => {
 		if (!helped) return;
@@ -146,11 +144,7 @@ export function DotsBoard({ puzzle, tries, lastWrong, helped, onSubmit, onGiveUp
 					/>
 				) : null}
 				<div className="dots-bar">
-					{riddle && !hasAid && puzzle.mystery ? (
-						<p className="dots-bar__say dots-bar__say--mystery" aria-live="polite">
-							{puzzle.mystery}
-						</p>
-					) : wrong ? (
+					{wrong ? (
 						<p className="dots-bar__say" aria-live="polite">
 							{wrong}
 						</p>
@@ -163,12 +157,8 @@ export function DotsBoard({ puzzle, tries, lastWrong, helped, onSubmit, onGiveUp
 						{!hasAid && puzzle.mystery ? (
 							<button
 								type="button"
-								className={`dots-bar__btn dots-bar__btn--mystery${riddle ? ' is-open' : ''}`}
-								onClick={() => {
-									if (!riddle) onMystery?.();
-									setRiddle((r) => !r);
-								}}
-								aria-expanded={riddle}
+								className="dots-bar__btn dots-bar__btn--mystery"
+								onClick={() => onMystery?.()}
 								aria-label="Un mystère ?"
 								title="Un mystère ?"
 							>

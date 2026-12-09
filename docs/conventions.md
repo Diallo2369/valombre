@@ -144,9 +144,11 @@ déclaré dans `PLACES` (`bible.ts`). Quand on change de lieu, le Conteur encha�
   6. **Le sac, pendant le jeu** : la bulle « Utiliser ici » sort le sac en volet sur la gauche, par-dessus les héros.
      On touche un objet : il s'affiche en grand à côté, avec sa bulle « Utiliser ici » ; ou on le fait glisser sur le
      jeu. S'il sert, petite victoire (gerbe dorée) et le volet se referme ; sinon il tremble et sa phrase s'affiche.
-  7. **Le mystère** (`mystery`) : sans son aide, quand le jeu est presque impossible, un « ? » brille sous le jeu et
-     donne une intrigue qui dit où chercher sans nommer l'objet (« quelque part dans cette bâtisse, quelqu'un l'a
-     oublié… »). Il disparaît quand l'aide est là.
+  7. **Le mystère** (`mystery`, `mysteryQuest`) : quand le sac n'a pas l'objet qui aide, un « ? » brille sous le jeu
+     (sinon c'est « Regarder dans l'inventaire »). Touché, le jeu se referme et le conteur dit l'intrigue comme
+     n'importe quelle réplique, qui dit où chercher sans nommer l'objet (« quelque part dans cette bâtisse, quelqu'un
+     l'a oublié… ») ; sa quête s'ouvre, puis vient « Que faites-vous ? » (la carte pour repartir). Le jeu se rouvre
+     quand on revient, ou dès que l'aide arrive.
 - **L'aide** (`puzzle.help`, une condition et une phrase) rend faisable une énigme presque impossible : un objet utilisé ici
   (`scene.uses` pose un drapeau) ou un talent. Elle montre le modèle en transparence (taquin), dessine la rune sous nos yeux avant qu'elle disparaisse (points), sort l'outil de lecture, nomme les repères (chemin), ralentit les sons (ordre). L'aide ne se propose jamais :
   il faut penser à sortir l'objet du sac.

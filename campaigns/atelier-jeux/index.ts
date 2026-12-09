@@ -64,8 +64,8 @@ function test(
  * Le vieux mur de la cave et sa rune (jeu dans le décor, ouvert dès l'arrivée). Sans le parchemin des veilleurs, c'est
  * presque impossible : un « ? » brille et donne l'intrigue. Avec, le parchemin s'ouvre à côté de la pierre.
  */
-function runeWall(id: string): Scene {
-	return test(
+function runeWall(id: string, cave: string): Scene {
+	const scene = test(
 		id, 'Relier les points : la rune du mur', 'img-mur-rune', 'modele-runique', 'aide-points', {
 		kind: 'points',
 		title: 'La rune du mur',
@@ -95,6 +95,9 @@ function runeWall(id: string): Scene {
 		],
 		use: 'Vous déroulez le parchemin des veilleurs près du mur. Plusieurs runes, chacune avec son sens… Laquelle ouvre ce mur ?',
 	}, true);
+	// On repart par où l'on est venu (dans la campagne, c'est la carte de l'auberge).
+	scene.choices = [{ label: 'Retourner dans la cave', to: cave }, ...(scene.choices ?? [])];
+	return scene;
 }
 
 /** La cave, avant le vieux mur : avec ou sans le parchemin dans le sac (les deux essais de l'atelier). */
@@ -258,8 +261,8 @@ const SCENES: Scene[] = [
 		],
 		use: 'Vous dépliez la carte des veilleurs devant Brac. Ses yeux s’allument : « Ça alors… Là ! Depuis le chêne foudroyé, le soleil dans le dos, on descend jusqu’au ruisseau qui coule à l’envers. On le longe sans jamais marcher sur la mousse, et on monte aux deux rochers jumeaux. »',
 	}),
-	runeWall('points'),
-	runeWall('points-sans'),
+	runeWall('points', 'cave-rune'),
+	runeWall('points-sans', 'cave-rune-sans'),
 
 ];
 

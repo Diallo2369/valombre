@@ -771,13 +771,22 @@ export function solvePuzzle(campaign: Campaign, game: Game, answer: PuzzleAnswer
 }
 
 /** Mini-jeu : on laisse tomber (jamais bloquant). */
-/** Le « ? » d'un jeu sans son aide : son intrigue, et la quête qu'elle ouvre (une seule fois). */
+/**
+ * Le « ? » d'un jeu sans son aide : le conteur dit son intrigue, comme une réplique (puis « Que faites-vous ? »),
+ * et la quête qu'elle ouvre (une seule fois).
+ */
 export function askMystery(campaign: Campaign, game: Game): StepResult {
-	const pz = getScene(campaign, game.state.sceneId).puzzle;
+	const scene = getScene(campaign, game.state.sceneId);
+	const pz = scene.puzzle;
 	const work: Game = { state: clone(game.state), party: clone(game.party) };
 	const events: GameEvent[] = [];
+	if (pz?.mystery) {
+		events.push({ kind: 'narration', text: pz.mystery });
+		log(work.state, 'effect', pz.mystery);
+	}
 	if (pz?.mysteryQuest) applyEffects(campaign, work, [{ quest: pz.mysteryQuest, status: 'active' }], events);
-	return { ...work, events };
+	nextSpokes(work);
+	return enterScene(campaign, work, scene.id, events);
 }
 
 /**
