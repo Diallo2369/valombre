@@ -53,10 +53,8 @@ Discutée le 2026-12-09. À valider avant de coder. Les voix seront traitées ap
 6. **Les combles** : le **modèle runique**, un papier qui montre une rune et un alphabet.
 7. **Retour à la cave** : on reproduit la rune sur le mur (module « relier les points »), la **crypte** s'ouvre.
    Secours : le Mage sent la rune à travers le mur.
-8. **La crypte** contient :
-   - **la carte des veilleurs** : personne n'en parle, aucun personnage ne dit à quoi elle sert ;
-   - **le nom de la Dame**, gravé en runes, à décoder avec le même modèle runique (module « lecture décodée »).
-9. **La forêt, la nuit** : lisière, puis sous-bois, jusqu'au **mur de brume**. Impossible de passer. La cloche de
+8. **La crypte** contient **la carte des veilleurs** : personne n'en parle, aucun personnage ne dit à quoi elle sert.
+9. **La forêt, la nuit** : lisière, puis sous-bois, jusqu'au **mur de brume** de la **Combe aux Échos**. Impossible de passer. La cloche de
    Berthe rappelle le groupe.
 10. On dort à l'auberge.
 
@@ -74,24 +72,37 @@ Discutée le 2026-12-09. À valider avant de coder. Les voix seront traitées ap
 ### Le Bois-Noir (le donjon)
 
 La carte de la forêt est **dans l'ombre** : on ne voit que ce qu'on a découvert, et chaque lieu découvert dévoile ses
-voisins.
+voisins. **Rythme** : beaucoup d'énigmes à la suite, il faut alterner avec des moments d'une autre nature (l'énigme
+parlée du héron, le combat de la clairière, la rencontre du Loup).
 
-14. L'orée, puis **le passage des veilleurs**, au-delà du mur de brume.
-15. **Le gué du héron** et son énigme (conservée).
-16. **La clairière des brumelins**, où Gaspard est prisonnier :
-    - **on l'aide** (combat, discrétion, Pff qui parle aux cousins) : il avoue tout, rend le Cœur, rentre s'excuser
+14. L'orée, puis **le passage des veilleurs**, à travers la Combe aux Échos.
+15. **Un carrefour dans l'ombre**, d'où partent le ravin et les terriers (tous deux obligatoires). On va et vient :
+    - **le ravin** : on descend (corde ou Cœur-sauvage). Sur la paroi, une grande fresque de la Dame, criblée de
+      trous : on ne peut rien lire. Pff, gêné : « Pff a peut-être un peu pris des cailloux brillants. Pour les
+      cousins. Un tout petit peu. » ;
+    - **les terriers** : Pff guide jusqu'au trésor de ses cousins, qui ont arraché les pierres de couleur de la
+      fresque. On les récupère :
+      - en négociant (le lard, une saucisse, une chanson du Barde, un objet brillant du sac) ;
+      - ou en combattant : on a les pierres, mais les cousins sont fâchés, Pff boude, et à la clairière les
+        brumelins ne l'écoutent plus ;
+    - **retour au ravin** : on remet les pierres (module « taquin »), la fresque se reforme, et une inscription en
+      runes apparaît sous la Dame. Le **modèle runique** des combles sert d'alphabet : on lit **son nom, Albe**
+      (« aube » en vieux français : la Dame Grise était autrefois la Dame de l'Aube).
+16. Au fond du ravin, **le gué du héron** et son énigme (conservée).
+17. **La clairière des brumelins**, où Gaspard est prisonnier :
+    - **on l'aide** (combat, discrétion, ou Pff qui parle aux cousins, si on ne les a pas combattus aux terriers) : il avoue tout, rend le Cœur, rentre s'excuser
       au village et sera à la fête. Il peut aussi donner sa loupe ;
     - **on l'abandonne** : en repassant plus tard, on fouille et on trouve le Cœur dans les fourrés. Gaspard reste
       prisonnier ; à la fête, sa place est vide, et la Dame le remarque : « Il en manque un. »
-17. **Le Loup de cendre** : la saucisse ou le lard, le Cœur (avec le secret des pierres), la parole, ou le combat.
-18. **Le sanctuaire** :
+18. **Le Loup de cendre** : la saucisse ou le lard, le Cœur (avec le secret des pierres), la parole, ou le combat.
+19. **Le sanctuaire** :
     - **le nom l'apaise** : appelée par son nom, la Dame arrête sa berceuse, et on peut approcher de l'autel.
       Sans le nom : résister à la berceuse (mini-jeu de sons plus dur, ou l'Esprit) ;
     - **le Cœur la réveille** : la lumière revient, la Grise recule ;
     - avec la médaille : « Tu portes la médaille des veilleurs… Ils sont revenus. »
-19. **Lisette** ne veut pas partir : « Elle est toute seule, je reste avec elle. » **Le cheval de bois de Tilo** la
+20. **Lisette** ne veut pas partir : « Elle est toute seule, je reste avec elle. » **Le cheval de bois de Tilo** la
     convainc : « Il est jaloux, hein ? Bon… on rentre. » Sans lui : le Barde ou un jet de Charme, plus difficile.
-20. Retour et fête au village.
+21. Retour et fête au village.
 
 ## Les détours facultatifs
 
@@ -127,9 +138,10 @@ Il achète des aides, avec un plafond (le tableau ne rapporte pas à l'infini) :
 | Lanterne | achetée à Gaspard | éclairer la chambre de Lisette |
 | Lard | Berthe (mission, charme, ou achat) | attirer le chat ; le Loup |
 | Médaille des veilleurs | le puits | Ossian ; la Dame |
-| Modèle runique | les combles | ouvrir la crypte ; décoder le nom |
+| Modèle runique | les combles | ouvrir la crypte ; lire le nom dans le ravin |
 | Carte des veilleurs | la crypte | tracer la route de Brac |
-| Nom de la Dame | la crypte (décodé) | arrêter la berceuse |
+| Pierres de la fresque | les terriers (cousins de Pff) | reformer la fresque du ravin |
+| Nom de la Dame (Albe) | la fresque du ravin (décodée) | arrêter la berceuse |
 | Verre de lune | Corvine (contre le chat) | lire les pierres dressées |
 | Cheval de bois | Tilo | convaincre Lisette |
 | Loupe | Gaspard (achat, ou s'il est sauvé) | lecture décodée |
@@ -166,15 +178,13 @@ Un seul système d'aides, commun à tous : un objet du sac, un drapeau ou un tal
 
 ## À trancher
 
-- Le ravin et les terriers de Pff : gardés comme raccourcis ou détours dans l'ombre, ou supprimés ?
-- Le nom du lieu du mur de brume (proposition : la Combe aux Échos).
-- Ce que contient le nom de la Dame (à écrire).
+- Rien pour l'instant.
 
 ## Ordre de travail
 
 1. Les modules de jeu, le système d'aides, la page de test.
-2. La chaîne de l'auberge : Berthe et le lard, Pff qui reste, la chambre, les combles, la crypte, le nom.
+2. La chaîne de l'auberge : Berthe et le lard, Pff qui reste, la chambre, les combles, la crypte.
 3. La chambre de Lisette au moulin avec le chat, Corvine et le verre de lune, Tilo et le cheval de bois.
 4. La nuit dans la forêt, le mur de brume, le matin avec Brac, le tracé du chemin.
-5. Le Bois-Noir dans l'ombre, la clairière et Gaspard, le sanctuaire et la nouvelle fin.
+5. Le Bois-Noir dans l'ombre : le carrefour, le ravin et sa fresque, les terriers, la clairière et Gaspard, le sanctuaire et la nouvelle fin.
 6. Les voix.
