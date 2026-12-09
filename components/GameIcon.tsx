@@ -105,7 +105,6 @@ const PATHS = {
 			<path d="M5 11h9.5a5 5 0 0 1 0 10H11" strokeWidth="2" />
 		</>
 	),
-	check: <path d="M5 12.5l4.5 4.5L19 7.5" strokeWidth="2.2" />,
 	flame: <path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-3.5 2.5-5.5.5 1.5 1.5 2 2.5 2.5C12 8 11.5 5.5 12 3z" />,
 	replay: (
 		<>

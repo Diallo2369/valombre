@@ -45,7 +45,7 @@ function handDrawn(a: { x: number; y: number }, b: { x: number; y: number }, see
 	return d;
 }
 
-export function DotsBoard({ puzzle, tries, lastWrong, helped, onSubmit, onGiveUp, backdrop }: BoardProps<DotsPuzzle>) {
+export function DotsBoard({ puzzle, tries, lastWrong, helped, onSubmit, onGiveUp, backdrop, onBag, replay = 0 }: BoardProps<DotsPuzzle>) {
 	const [strokes, setStrokes] = useState<Stroke[]>([]);
 	// Le jeu dans le décor : on trace sur l'image de la scène, en gros plan, sans rien autour.
 	const scenic = Boolean(puzzle.focus && backdrop);
@@ -55,7 +55,7 @@ export function DotsBoard({ puzzle, tries, lastWrong, helped, onSubmit, onGiveUp
 	const [vertices, setVertices] = useState(false);
 	useEffect(() => {
 		if (helped) setDemo((d) => d + 1);
-	}, [helped]);
+	}, [helped, replay]);
 	useEffect(() => {
 		if (!demo) return;
 		const lead = scenic && demo === 1 ? ZOOM_S : 0;
@@ -66,11 +66,25 @@ export function DotsBoard({ puzzle, tries, lastWrong, helped, onSubmit, onGiveUp
 	const lead = scenic && demo === 1 ? ZOOM_S : 0;
 	const tol = puzzle.tolerance ?? 7;
 	const segments = puzzle.solution.map((e) => e.split('-').map((id) => [dot(id).x, dot(id).y]) as [Pt, Pt]);
-	// Une rune juste se reconnaît dès qu'on lève le doigt : pas besoin de valider.
+	/*
+	 * Pas de bouton « Essayer » : une rune juste se reconnaît dès qu'on lève le doigt ; et quand on a tracé à peu près
+	 * autant d'encre que la rune en demande sans qu'elle soit juste, c'est un essai raté (il compte pour les aides),
+	 * et la pierre s'efface peu après pour recommencer.
+	 */
+	const runeLength = segments.reduce((n, [a, b]) => n + Math.hypot(b[0] - a[0], b[1] - a[1]), 0);
 	const change = (next: Stroke[]) => {
 		setStrokes(next);
 		const r = scoreFigure(segments, next, 1, tol);
-		if (r.right === r.total && !r.extra) onSubmit(next);
+		if (r.right === r.total && !r.extra) return onSubmit(next);
+		const ink = next.reduce((n, s) => {
+			let len = 0;
+			for (let i = 2; i + 1 < s.length; i += 2) len += Math.hypot(s[i] - s[i - 2], s[i + 1] - s[i - 1]);
+			return n + len;
+		}, 0);
+		if (ink >= runeLength * 0.9) {
+			onSubmit(next);
+			window.setTimeout(() => setStrokes([]), 900);
+		}
 	};
 	const wrong = lastWrong
 		? `Pas encore… ${lastWrong.right} trait${lastWrong.right > 1 ? 's' : ''} juste${lastWrong.right > 1 ? 's' : ''} sur ${lastWrong.total}${lastWrong.extra ? `, et ${lastWrong.extra} en trop` : ''}.`
@@ -124,7 +138,7 @@ export function DotsBoard({ puzzle, tries, lastWrong, helped, onSubmit, onGiveUp
 					{wrong ? <p className="dots-bar__say" aria-live="polite">{wrong}</p> : null}
 					<div className="dots-bar__row">
 						{bubble('undo', 'Effacer le dernier trait', () => setStrokes(strokes.slice(0, -1)), !strokes.length)}
-						{bubble('check', 'Essayer', () => onSubmit(strokes), !strokes.length)}
+						{onBag ? bubble('bag', 'Utiliser ici', onBag) : null}
 						{helped && tries >= REPLAY_AFTER ? bubble('replay', 'Revoir la rune', () => setDemo((d) => d + 1), demo > 0) : null}
 						{tries >= VERTICES_AFTER ? bubble('flame', 'Obtenir de l’aide', () => setVertices(true), vertices) : null}
 						{bubble('back', puzzle.giveUp.label, onGiveUp)}

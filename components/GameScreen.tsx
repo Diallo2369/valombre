@@ -636,6 +636,8 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 	 * pendant que le récit continue.
 	 */
 	const [secretUp, setSecretUp] = useState<string>();
+	/** Un objet utile, utilisé pendant le jeu : son aide se rejoue. */
+	const [pzReplay, setPzReplay] = useState(0);
 	const secretReady = Boolean(started && scene.puzzle?.secret && puzzleHelped(game, scene.puzzle));
 	useEffect(() => {
 		if (secretReady) setSecretUp(scene.id);
@@ -1029,6 +1031,8 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 										helped={puzzleHelped(game, scene.puzzle)}
 										media={media}
 										backdrop={stageImage ? media[stageImage] : undefined}
+										onBag={() => setPanel('sac')}
+										replay={pzReplay}
 									/>
 								</div>
 							</div>,
@@ -1072,7 +1076,16 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 					state={state}
 					party={party}
 					onClose={closePanel}
-					onTry={panel === 'sac' ? (id) => apply(tryItem(campaign, game, id)) : undefined}
+					onTry={
+						panel === 'sac'
+							? (id) => {
+									const r = tryItem(campaign, game, id);
+									// Dans un jeu ouvert, l'objet qui sert ici rejoue son aide (le modèle redessine la rune).
+									if (puzzleOpen && !r.events.some((e) => e.kind === 'sfx' && e.id === 'sfx-echec')) setPzReplay((n) => n + 1);
+									apply(r);
+								}
+							: undefined
+					}
 					onUse={(itemId, target) => apply(consumeItem(campaign, game, itemId, target))}
 				/>
 			) : null}

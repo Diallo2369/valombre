@@ -21,6 +21,10 @@ export interface BoardProps<P extends PuzzleDef = PuzzleDef> {
 	media: Record<string, string>;
 	/** L'image de la scène (pour un jeu qui se joue dans le décor, `puzzle.focus`). */
 	backdrop?: string;
+	/** Ouvrir le sac pour utiliser un objet ici (jeu dans le décor). */
+	onBag?: () => void;
+	/** Augmente quand un objet utile est utilisé pendant le jeu : son aide se rejoue. */
+	replay?: number;
 }
 
 /**
