@@ -119,8 +119,9 @@ déclaré dans `PLACES` (`bible.ts`). Quand on change de lieu, le Conteur encha�
   (`tolerance`) : un trait tremblé passe, un raccourci ou un trait parti ailleurs non. Tous s'essaient dans
   l'Atelier → 🧩 Jeux (`campaigns/atelier-jeux`), sans aide puis avec.
 - **Le jeu caché** (`puzzle.secret`) : la scène se joue normalement (on parle, on choisit, on peut repartir) ; c'est
-  l'objet ou le talent qui sert ici (la carte montrée à Brac, le modèle runique contre le mur) qui fait **se désagréger la
-  scène** en braises et en cendres et apparaître le jeu, pendant que le récit continue. Sans `secret`, le jeu s'ouvre à la
+  l'objet ou le talent qui sert ici (la carte montrée à Brac, le modèle runique contre le mur) qui fait apparaître le
+  jeu, pendant que le récit continue. **Quand on gagne**, le plateau brille un instant puis tout l'écran se désagrège en
+  braises et en cendres, et la suite apparaît dessous. Sans `secret`, le jeu s'ouvre à la
   fin du récit. Dans les deux cas il se pose sur la scène floutée (dégradé radial), sans panneau autour : pas de saut d'écran. On ne
   pose plus d'objet sur un jeu ouvert : l'aide s'apporte dans la scène.
 - **L'aide** (`puzzle.help`, une condition et une phrase) rend faisable une énigme presque impossible : un objet utilisé ici

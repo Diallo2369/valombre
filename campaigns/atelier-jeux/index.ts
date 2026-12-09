@@ -25,7 +25,7 @@ type Draft = PuzzleDef extends infer P ? (P extends PuzzleDef ? Omit<P, 'success
 /** Une scène de test : le module, l'objet qui l'aide, retour à l'atelier dans tous les cas. */
 /**
  * Une scène d'essai, toujours en jeu caché (`secret`) : la scène se joue d'abord, et c'est l'objet utilisé ici qui
- * désagrège l'écran et fait apparaître le jeu. `talk` en fait une vraie mise en situation (un personnage qui parle).
+ * fait apparaître le jeu ; gagné, l'écran se désagrège. `talk` en fait une vraie mise en situation (un personnage qui parle).
  */
 function test(id: string, title: string, image: string, item: keyof typeof ITEMS, flag: string, puzzle: Draft, talk?: { lines: Scene['lines']; use: string; talent?: Partial<Record<ClassId, string>> }): Scene {
 	const { helpText, ...rest } = puzzle;
@@ -36,7 +36,7 @@ function test(id: string, title: string, image: string, item: keyof typeof ITEMS
 		chapter: 1,
 		zone: 'atelier',
 		media: { image },
-		lines: talk?.lines ?? [{ who: 'narrateur', text: `Module : ${title}. Utilisez ${ITEMS[item].name.toLowerCase()} (Utiliser un objet du sac) : la scène se désagrège et le jeu apparaît.` }],
+		lines: talk?.lines ?? [{ who: 'narrateur', text: `Module : ${title}. Utilisez ${ITEMS[item].name.toLowerCase()} (Utiliser un objet du sac) : le jeu apparaît. Gagnez-le : l’écran se désagrège.` }],
 		uses: { [item]: aid },
 		...(talk?.talent ? { talents: Object.fromEntries(Object.entries(talk.talent).map(([k, text]) => [k, { text, effects: [{ setFlag: flag }] }])) } : {}),
 		choices: [{ label: 'Revenir à l’atelier', to: 'atelier' }],
@@ -181,7 +181,7 @@ const SCENES: Scene[] = [
 		hints: ['Commencez par le chêne, juste à côté du départ.', 'Le ruisseau traverse la carte au milieu : longez-le.'],
 	}, {
 		lines: [
-			{ who: 'narrateur', text: 'Module : un jeu caché. Brac attend, les bras croisés. Utilisez la carte des veilleurs (Utiliser un objet du sac) : la scène se désagrège et la carte apparaît.' },
+			{ who: 'narrateur', text: 'Module : un jeu caché. Brac attend, les bras croisés. Utilisez la carte des veilleurs (Utiliser un objet du sac) : la carte apparaît.' },
 			{ who: 'narrateur', text: 'Brac : « Le passage ? Je le connais comme ma poche… mais dans cette brume, sans repères, autant chercher une aiguille. »' },
 		],
 		use: 'Vous dépliez la carte des veilleurs devant Brac. Ses yeux s’allument : « Ça alors… Là ! Depuis le chêne foudroyé, le soleil dans le dos, on descend jusqu’au ruisseau qui coule à l’envers. On le longe sans jamais marcher sur la mousse, et on monte aux deux rochers jumeaux. »',

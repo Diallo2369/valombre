@@ -134,8 +134,8 @@ interface PuzzleBase {
 	help?: { if: Cond[]; text: string };
 	/**
 	 * Caché tant que son aide n'est pas là : la scène se joue normalement (on parle, on choisit) et c'est l'objet
-	 * utilisé ici (la carte montrée à Brac) qui désagrège l'écran et fait apparaître le jeu, pendant que la scène
-	 * continue de parler. Sans `secret`, le jeu s'ouvre à la fin du récit de la scène.
+	 * utilisé ici (la carte montrée à Brac) qui fait apparaître le jeu, pendant que la scène continue de parler.
+	 * Gagné, l'écran se désagrège et la suite apparaît dessous. Sans `secret`, le jeu s'ouvre à la fin du récit de la scène.
 	 */
 	secret?: boolean;
 	/** Indices dévoilés un à un, après chaque essai raté. */

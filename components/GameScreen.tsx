@@ -30,6 +30,7 @@ import {
 	visiblePins,
 	zoneMapOf,
 	type ChoiceRef,
+	type PuzzleAnswer,
 } from '@/engine/engine';
 import { DIFFICULTY, STAT_LABEL, evaluateRoll, rollD6, type AbilityId, type RollResult } from '@/engine/rules';
 import type { Hex } from '@/engine/board';
@@ -630,20 +631,35 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 
 	/** Les objets du sac, posés sous un mini-jeu. */
 	/*
-	 * Un jeu caché (`puzzle.secret`) : quand son aide arrive (l'objet utilisé dans la scène), la scène se désagrège
-	 * en cendres et le jeu apparaît dessous, pendant que le récit continue (en effets complets ; sinon il apparaît).
+	 * Un jeu caché (`puzzle.secret`) apparaît quand son aide arrive (l'objet ou le talent utilisé dans la scène),
+	 * pendant que le récit continue.
 	 */
 	const [secretUp, setSecretUp] = useState<string>();
 	const secretReady = Boolean(started && scene.puzzle?.secret && puzzleHelped(game, scene.puzzle));
-	const casting = useRef<string>();
 	useEffect(() => {
-		if (!secretReady || secretUp === scene.id || casting.current === scene.id) return;
+		if (secretReady) setSecretUp(scene.id);
+	}, [secretReady, scene.id]);
+
+	/*
+	 * Le jeu gagné : le plateau a un instant pour briller, puis tout l'écran se désagrège en braises et en cendres
+	 * (shader, effets complets) et la suite apparaît dessous. Sinon, la suite arrive tout de suite.
+	 */
+	const solving = useRef(false);
+	const submitPuzzle = (answer: PuzzleAnswer) => {
+		if (solving.current) return;
+		const result = solvePuzzle(campaign, game, answer);
+		const won = result.events.some((e) => e.kind === 'sfx' && e.id === 'sfx-succes');
 		const image = stageImage ? media[stageImage] : undefined;
-		if (!screenFx.current || !image) return setSecretUp(scene.id);
-		casting.current = scene.id;
+		if (!won || !screenFx.current || !image) return apply(result);
+		solving.current = true;
 		const [w, h] = [window.innerWidth, window.innerHeight];
-		castSpell({ x: w / 2, y: h / 2 }, { x: -60, y: -60, w: w + 120, h: h + 120 }, () => setSecretUp(scene.id), { image });
-	}, [secretReady, secretUp, scene.id, stageImage, media]);
+		window.setTimeout(() => {
+			castSpell({ x: w / 2, y: h / 2 }, { x: -60, y: -60, w: w + 120, h: h + 120 }, () => {
+				solving.current = false;
+				apply(result);
+			}, { image, dim: true });
+		}, 500);
+	};
 
 	/* ---------------- Rendu ---------------- */
 	return (
@@ -976,7 +992,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 										puzzle={scene.puzzle}
 										tries={state.puzzleTries?.[scene.id] ?? 0}
 										lastWrong={step.events.find((e): e is Extract<GameEvent, { kind: 'puzzle-wrong' }> => e.kind === 'puzzle-wrong') ?? null}
-										onSubmit={(answer) => apply(solvePuzzle(campaign, game, answer))}
+										onSubmit={submitPuzzle}
 										onGiveUp={() => apply(giveUpPuzzle(campaign, game))}
 										volume={prefs.audio.muted ? 0 : prefs.audio.sfx}
 										helped={puzzleHelped(game, scene.puzzle)}

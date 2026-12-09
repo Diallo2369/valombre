@@ -27,6 +27,7 @@ uniform sampler2D img;
 uniform float hasImg;
 uniform float imgAR;
 uniform float instant;
+uniform float dim;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
@@ -74,7 +75,14 @@ void main() {
 	if (hasImg > 0.5) {
 		float sa = res.x / res.y;
 		vec2 iu = sa > imgAR ? vec2(uv.x, (uv.y - 0.5) * imgAR / sa + 0.5) : vec2((uv.x - 0.5) * sa / imgAR + 0.5, uv.y);
-		veil = texture2D(img, iu).rgb * 0.92;
+		if (dim > 0.5) {
+			/* La scène telle qu'on la voit derrière le jeu : floutée, assombrie en dégradé radial. */
+			vec3 acc = vec3(0.0);
+			for (int i = -2; i <= 2; i++)
+				for (int j = -2; j <= 2; j++) acc += texture2D(img, iu + vec2(float(i), float(j)) * 0.006).rgb;
+			float vig = length((uv - 0.5) * vec2(1.4, 1.5));
+			veil = acc / 25.0 * 0.6 * mix(0.85, 0.18, smoothstep(0.15, 0.75, vig));
+		} else veil = texture2D(img, iu).rgb * 0.92;
 	}
 	veil += gold * 0.12 * smoothstep(0.25, 0.0, k);
 	float va = step(0.0, k) * inBox(px) * cover;
@@ -131,12 +139,15 @@ export function castSpell(
 	at: { x: number; y: number },
 	box: { x: number; y: number; w: number; h: number },
 	onCovered: () => void,
-	/** `image` : l'image de la scène, qui se désagrège elle-même (déjà là : pas de voile qui monte). */
-	opts: { ms?: number; image?: string } = {},
+	/**
+	 * `image` : l'image de la scène, qui se désagrège elle-même (déjà là : pas de voile qui monte) ; `dim` : telle
+	 * qu'on la voit derrière un jeu (floutée, assombrie).
+	 */
+	opts: { ms?: number; image?: string; dim?: boolean } = {},
 ) {
 	if (opts.image) {
 		const pic = new Image();
-		pic.onload = () => run(at, box, onCovered, opts.ms ?? 3400, pic);
+		pic.onload = () => run(at, box, onCovered, opts.ms ?? 3400, pic, opts.dim);
 		pic.onerror = () => run(at, box, onCovered, opts.ms ?? 3400);
 		pic.src = opts.image;
 		return;
@@ -144,7 +155,7 @@ export function castSpell(
 	run(at, box, onCovered, opts.ms ?? 3000);
 }
 
-function run(at: { x: number; y: number }, box: { x: number; y: number; w: number; h: number }, onCovered: () => void, ms: number, pic?: HTMLImageElement) {
+function run(at: { x: number; y: number }, box: { x: number; y: number; w: number; h: number }, onCovered: () => void, ms: number, pic?: HTMLImageElement, dim = false) {
 	let covered = false;
 	const cover = () => {
 		if (covered) return;
@@ -191,6 +202,7 @@ function run(at: { x: number; y: number }, box: { x: number; y: number; w: numbe
 	gl.uniform1f(gl.getUniformLocation(prog, 'dpr'), dpr);
 	gl.uniform1f(gl.getUniformLocation(prog, 'hasImg'), pic ? 1 : 0);
 	gl.uniform1f(gl.getUniformLocation(prog, 'instant'), pic ? 1 : 0);
+	gl.uniform1f(gl.getUniformLocation(prog, 'dim'), dim ? 1 : 0);
 	if (pic) {
 		gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
 		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
