@@ -56,6 +56,7 @@ import { PartyPanel } from './PartyPanel';
 import { MapView, MiniMap } from './ZoneMapView';
 import { Popin } from './Popin';
 import { castSpell } from './fx/magic';
+import { zoomGeometry } from './puzzles/focus';
 import { PuzzleView } from './puzzles/PuzzleView';
 import { TrophyPopup } from './TrophyPopup';
 import { RollDialog, type RollRequest } from './RollDialog';
@@ -663,6 +664,12 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 
 	const puzzleOpen = Boolean(scene.puzzle && started && (scene.puzzle.secret ? secretUp === scene.id : allRevealed || puzzleUp === scene.id));
 
+	// La plongée dans le décor (puzzle.focus), calculée à l'ouverture du jeu sur la taille de l'écran.
+	const dive = useMemo(
+		() => (puzzleOpen && scene.puzzle?.focus && stageImage && media[stageImage] && typeof window !== 'undefined' ? zoomGeometry(scene.puzzle.focus, window.innerWidth, window.innerHeight) : null),
+		[puzzleOpen, scene.puzzle, stageImage, media],
+	);
+
 	/* ---------------- Rendu ---------------- */
 	return (
 		<div className={`game${fighting ? ' game--fight' : ' game--cinema'}${puzzleOpen ? ' is-puzzle' : ''}`}>
@@ -987,20 +994,28 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 				    Une fois ouvert, il reste là jusqu'à la scène suivante. */}
 				{puzzleOpen && scene.puzzle
 					? createPortal(
-							<div className={`puzzle-stage${scene.puzzle.focus ? ' puzzle-stage--focus' : ''}`}>
-								{/* Le jeu dans le décor : la vue plonge d'abord dans l'image, jusqu'à la zone du jeu. */}
-								{scene.puzzle.focus && stageImage && media[stageImage] ? (
-									<div
-										className="puzzle-zoom"
-										aria-hidden="true"
-										style={
-											{
-												backgroundImage: `url(${media[stageImage]})`,
-												transformOrigin: `${scene.puzzle.focus.x}% ${scene.puzzle.focus.y}%`,
-												'--zoom': 45 / scene.puzzle.focus.size,
-											} as React.CSSProperties
-										}
-									/>
+							<div className={`puzzle-stage${dive ? ' puzzle-stage--focus' : ''}`} style={dive ? ({ '--zone': `${dive.side}px` } as React.CSSProperties) : undefined}>
+								{/*
+								 * Le jeu dans le décor : la vue plonge lentement dans l'image jusqu'à la zone du jeu et y reste ;
+								 * tout s'assombrit autour, seule la zone reste éclairée. On joue sur l'image elle-même.
+								 */}
+								{dive && stageImage ? (
+									<>
+										<div
+											className="puzzle-zoom"
+											aria-hidden="true"
+											style={
+												{
+													backgroundImage: `url(${media[stageImage]})`,
+													transformOrigin: `${dive.fx}px ${dive.fy}px`,
+													'--tx': `${dive.tx}px`,
+													'--ty': `${dive.ty}px`,
+													'--z': dive.zoom,
+												} as React.CSSProperties
+											}
+										/>
+										<div className="puzzle-spot" aria-hidden="true" />
+									</>
 								) : null}
 								<div className="puzzle-stage__inner">
 									<PuzzleView

@@ -1,15 +1,12 @@
 /**
- * Un morceau de l'image de la scène, en gros plan, comme fond d'un plateau (`puzzle.focus`) : l'image entière est
- * agrandie et décalée pour que le cadre montre la zone visée, centrée sur (`x`, `y`) et large de `size` % de l'image.
- * `ratio` : largeur / hauteur du plateau ; `art` : celui de l'image (16/9 pour les illustrations du jeu).
+ * La plongée dans le décor, en pixels d'écran : l'image de la scène est en `cover` ; on la déplace pour amener la
+ * zone au centre de l'écran, puis on la grossit pour que la zone y fasse un carré de `side` pixels.
  */
-export function focusStyle(url: string, focus: { x: number; y: number; size: number }, ratio: number, art = 16 / 9): React.CSSProperties {
-	const cw = focus.size / 100;
-	const ch = Math.min(1, (cw * art) / ratio);
-	const pos = (c: number, span: number) => (span >= 1 ? 50 : Math.max(0, Math.min(100, ((c / 100 - span / 2) / (1 - span)) * 100)));
-	return {
-		backgroundImage: `url(${url})`,
-		backgroundSize: `${100 / cw}% auto`,
-		backgroundPosition: `${pos(focus.x, cw)}% ${pos(focus.y, ch)}%`,
-	};
+export function zoomGeometry(focus: { x: number; y: number; size: number }, w: number, h: number, art = 16 / 9) {
+	const [dw, dh] = w / h > art ? [w, w / art] : [h * art, h];
+	const [ox, oy] = [(w - dw) / 2, (h - dh) / 2];
+	const [fx, fy] = [ox + (focus.x / 100) * dw, oy + (focus.y / 100) * dh];
+	const side = Math.min(h * 0.74, w * 0.58);
+	const zoom = side / ((focus.size / 100) * dw);
+	return { fx, fy, tx: w / 2 - fx, ty: h / 2 - fy, zoom, side };
 }

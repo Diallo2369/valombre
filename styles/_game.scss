@@ -4453,45 +4453,123 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 	}
 }
 
-/* La plongée dans le décor : l'image de la scène, nette, grossit vers la zone du jeu, puis s'efface sur le gros plan. */
+/*
+ * Le jeu dans le décor : la vue plonge lentement dans l'image de la scène jusqu'à la zone du jeu, et y reste ; tout
+ * s'assombrit autour, seule la zone reste éclairée. On trace sur l'image elle-même, sans cadre ni texte.
+ */
+.puzzle-stage--focus {
+	padding: 0;
+	background: none;
+	-webkit-backdrop-filter: none;
+	backdrop-filter: none;
+	animation: none;
+
+	.puzzle-stage__inner {
+		z-index: 2;
+		width: auto;
+		animation: none;
+	}
+}
+
 .puzzle-zoom {
 	position: fixed;
 	inset: 0;
-	z-index: 3;
+	z-index: 0;
 	background: center / cover no-repeat;
 	pointer-events: none;
-	animation:
-		zoom-dive 1s cubic-bezier(0.55, 0, 0.3, 1) forwards,
-		zoom-out-fade 0.5s ease 0.95s forwards;
+	animation: zoom-dive 3.2s cubic-bezier(0.45, 0, 0.25, 1) forwards;
 }
 
-.puzzle-stage--focus .puzzle-stage__inner {
-	animation: orb-in 0.6s ease-out 0.8s backwards;
+.puzzle-spot {
+	position: fixed;
+	inset: 0;
+	z-index: 1;
+	pointer-events: none;
+	background: radial-gradient(
+		circle at 50% 50%,
+		transparent calc(var(--zone, 400px) * 0.5),
+		rgb(0 0 0 / 55%) calc(var(--zone, 400px) * 0.72),
+		rgb(0 0 0 / 92%) calc(var(--zone, 400px) * 1.25)
+	);
+	opacity: 0;
+	animation: fade-to 3.2s ease-in-out forwards;
 }
 
-/* Le plateau est un morceau du décor : pas de pierre dessinée, l'image elle-même, assombrie vers les bords. */
-.dots--scene {
-	width: min(100%, 520px, calc(100dvh - 300px));
-	background-repeat: no-repeat;
-	box-shadow: inset 0 0 50px rgb(0 0 0 / 65%), 0 0 0 1px rgb(255 255 255 / 6%), 0 16px 50px rgb(0 0 0 / 55%);
+/* Le plateau dans le décor : la pierre elle-même, transparente ; la rangée de bulles arrive après la plongée. */
+.puzzle--scenic {
+	position: relative;
+	display: block;
+	width: var(--zone, 400px);
+	padding: 0;
+	animation: fade-in 0.6s ease 3s backwards;
 }
 
-@media (prefers-reduced-motion: reduce) {
-	.puzzle-zoom {
-		display: none;
+.dots.dots--scene {
+	width: 100%;
+	border-radius: 0;
+	background: none;
+	box-shadow: none;
+}
+
+.dots-bar {
+	position: absolute;
+	top: calc(100% + 18px);
+	left: 50%;
+	translate: -50% 0;
+	display: grid;
+	justify-items: center;
+	gap: 8px;
+	width: max-content;
+
+	&__say {
+		margin: 0;
+		padding: 4px 12px;
+		border-radius: 999px;
+		background: rgb(0 0 0 / 50%);
+		color: var(--parchment-100);
+		font-family: var(--font-ui);
+		font-size: 0.95rem;
+	}
+
+	&__row {
+		display: flex;
+		gap: 12px;
+	}
+
+	/* Une bulle de verre ronde, une icône au trait. */
+	&__btn {
+		@include round-btn(48px, 22px);
+
+		&:disabled {
+			opacity: 0.4;
+			box-shadow: none;
+			cursor: default;
+		}
 	}
 }
 
 @keyframes zoom-dive {
 	to {
-		scale: var(--zoom, 3);
-		filter: brightness(0.8);
+		transform: translate(var(--tx, 0), var(--ty, 0)) scale(var(--z, 2));
 	}
 }
 
-@keyframes zoom-out-fade {
+@keyframes fade-to {
 	to {
-		opacity: 0;
+		opacity: 1;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.puzzle-zoom {
+		animation: none;
+		transform: translate(var(--tx, 0), var(--ty, 0)) scale(var(--z, 2));
+	}
+
+	.puzzle-spot,
+	.puzzle--scenic {
+		animation: none;
+		opacity: 1;
 	}
 }
 

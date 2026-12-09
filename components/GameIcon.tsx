@@ -99,6 +99,14 @@ const PATHS = {
 	),
 	chevron: <path d="M6 9.5l6 6 6-6" strokeWidth="2" />,
 	// Relire depuis le début : une flèche qui tourne et revient.
+	undo: (
+		<>
+			<path d="M9 6.5L4.5 11 9 15.5" strokeWidth="2" />
+			<path d="M5 11h9.5a5 5 0 0 1 0 10H11" strokeWidth="2" />
+		</>
+	),
+	check: <path d="M5 12.5l4.5 4.5L19 7.5" strokeWidth="2.2" />,
+	flame: <path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-3.5 2.5-5.5.5 1.5 1.5 2 2.5 2.5C12 8 11.5 5.5 12 3z" />,
 	replay: (
 		<>
 			<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3" strokeWidth="2" />

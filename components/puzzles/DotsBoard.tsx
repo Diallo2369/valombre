@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from 'react';
 import type { DotsPuzzle } from '@/engine/types';
-import type { Stroke } from '@/lib/trace';
+import { scoreFigure, type Pt, type Stroke } from '@/lib/trace';
+import { GameIcon } from '../GameIcon';
 import { PuzzleShell, type BoardProps } from './PuzzleShell';
 import { TraceSurface } from './TraceSurface';
-import { focusStyle } from './focus';
 
 /**
  * Module « points » : on redessine une figure à main levée, en un ou plusieurs traits, sur la pierre nue (les
@@ -15,7 +15,13 @@ import { focusStyle } from './focus';
  * c'est à nous de la reproduire de mémoire. « Revoir le modèle » la redessine ; « Obtenir de l'aide » allume ses
  * sommets, comme de petites flammes.
  */
-const DRAW_S = 0.55;
+/** Le temps de dessiner un segment du modèle (lentement, qu'on ait le temps de suivre). */
+const DRAW_S = 1.2;
+/** La plongée dans le décor (styles : .puzzle-zoom) : le modèle attend qu'elle soit finie. */
+const ZOOM_S = 3.2;
+/** Les aides se gagnent : revoir la rune après 4 essais ratés, ses sommets après 5. */
+const REPLAY_AFTER = 4;
+const VERTICES_AFTER = 5;
 
 /**
  * Un segment du modèle, tracé à main levée comme par quelqu'un : il ondule un peu de part et d'autre de la ligne
@@ -41,6 +47,8 @@ function handDrawn(a: { x: number; y: number }, b: { x: number; y: number }, see
 
 export function DotsBoard({ puzzle, tries, lastWrong, helped, onSubmit, onGiveUp, backdrop }: BoardProps<DotsPuzzle>) {
 	const [strokes, setStrokes] = useState<Stroke[]>([]);
+	// Le jeu dans le décor : on trace sur l'image de la scène, en gros plan, sans rien autour.
+	const scenic = Boolean(puzzle.focus && backdrop);
 	// Le modèle qui se dessine : un numéro par démonstration (pour la rejouer), 0 quand elle est finie.
 	const [demo, setDemo] = useState(0);
 	// « Obtenir de l'aide » : les sommets de la rune s'allument, comme de petites flammes.
@@ -50,11 +58,20 @@ export function DotsBoard({ puzzle, tries, lastWrong, helped, onSubmit, onGiveUp
 	}, [helped]);
 	useEffect(() => {
 		if (!demo) return;
-		const id = window.setTimeout(() => setDemo(0), (puzzle.solution.length * DRAW_S + 0.8) * 1000);
+		const lead = scenic && demo === 1 ? ZOOM_S : 0;
+		const id = window.setTimeout(() => setDemo(0), (lead + puzzle.solution.length * DRAW_S + 0.8) * 1000);
 		return () => window.clearTimeout(id);
-	}, [demo, puzzle.solution.length]);
+	}, [demo, puzzle.solution.length, scenic]);
 	const dot = (id: string) => puzzle.dots.find((d) => d.id === id)!;
-	const zone = puzzle.focus && backdrop ? focusStyle(backdrop, puzzle.focus, 1) : undefined;
+	const lead = scenic && demo === 1 ? ZOOM_S : 0;
+	const tol = puzzle.tolerance ?? 7;
+	const segments = puzzle.solution.map((e) => e.split('-').map((id) => [dot(id).x, dot(id).y]) as [Pt, Pt]);
+	// Une rune juste se reconnaît dès qu'on lève le doigt : pas besoin de valider.
+	const change = (next: Stroke[]) => {
+		setStrokes(next);
+		const r = scoreFigure(segments, next, 1, tol);
+		if (r.right === r.total && !r.extra) onSubmit(next);
+	};
 	const wrong = lastWrong
 		? `Pas encore… ${lastWrong.right} trait${lastWrong.right > 1 ? 's' : ''} juste${lastWrong.right > 1 ? 's' : ''} sur ${lastWrong.total}${lastWrong.extra ? `, et ${lastWrong.extra} en trop` : ''}.`
 		: null;
@@ -63,7 +80,7 @@ export function DotsBoard({ puzzle, tries, lastWrong, helped, onSubmit, onGiveUp
 			{puzzle.solution.map((e, i) => {
 				const [a, b] = e.split('-').map(dot);
 				const d = handDrawn(a, b, i + 1);
-				const style = { '--delay': `${i * DRAW_S}s`, '--draw': `${DRAW_S}s` } as React.CSSProperties;
+				const style = { '--delay': `${lead + i * DRAW_S}s`, '--draw': `${DRAW_S}s` } as React.CSSProperties;
 				return (
 					<g key={e} style={style}>
 						<path d={d} pathLength={1} className="dots__model-glow" />
@@ -73,6 +90,48 @@ export function DotsBoard({ puzzle, tries, lastWrong, helped, onSubmit, onGiveUp
 			})}
 		</g>
 	) : null;
+
+	const surface = (
+		<TraceSurface
+			ratio={1}
+			tone="frost"
+			strokes={strokes}
+			onChange={change}
+			under={ghost}
+			className={`dots${scenic ? ' dots--scene' : ''}`}
+			label="Le mur : redessinez la rune du doigt ou à la souris."
+		>
+			{vertices
+				? puzzle.dots.map((d, i) => (
+						<span key={d.id} className="dots__vertex" style={{ left: `${d.x}%`, top: `${d.y}%`, '--i': i } as React.CSSProperties} aria-hidden="true" />
+					))
+				: null}
+		</TraceSurface>
+	);
+
+	// Dans le décor : seulement la pierre, et une rangée de petites bulles en bas (les aides n'y viennent qu'avec les essais).
+	if (scenic) {
+		const bubble = (icon: Parameters<typeof GameIcon>[0]['name'], label: string, onClick: () => void, disabled = false) => (
+			<button type="button" className="dots-bar__btn" onClick={onClick} disabled={disabled} aria-label={label} title={label}>
+				<GameIcon name={icon} />
+			</button>
+		);
+		return (
+			<section className="puzzle puzzle--scenic" aria-label={puzzle.title} data-drop="puzzle">
+				{surface}
+				<div className="dots-bar">
+					{wrong ? <p className="dots-bar__say" aria-live="polite">{wrong}</p> : null}
+					<div className="dots-bar__row">
+						{bubble('undo', 'Effacer le dernier trait', () => setStrokes(strokes.slice(0, -1)), !strokes.length)}
+						{bubble('check', 'Essayer', () => onSubmit(strokes), !strokes.length)}
+						{helped && tries >= REPLAY_AFTER ? bubble('replay', 'Revoir la rune', () => setDemo((d) => d + 1), demo > 0) : null}
+						{tries >= VERTICES_AFTER ? bubble('flame', 'Obtenir de l’aide', () => setVertices(true), vertices) : null}
+						{bubble('back', puzzle.giveUp.label, onGiveUp)}
+					</div>
+				</div>
+			</section>
+		);
+	}
 
 	return (
 		<PuzzleShell
@@ -101,22 +160,7 @@ export function DotsBoard({ puzzle, tries, lastWrong, helped, onSubmit, onGiveUp
 				</>
 			}
 		>
-			<TraceSurface
-				ratio={1}
-				tone="frost"
-				strokes={strokes}
-				onChange={setStrokes}
-				under={ghost}
-				className={`dots${zone ? ' dots--scene' : ''}`}
-				style={zone}
-				label="Le mur : redessinez la rune du doigt ou à la souris."
-			>
-				{vertices
-					? puzzle.dots.map((d, i) => (
-							<span key={d.id} className="dots__vertex" style={{ left: `${d.x}%`, top: `${d.y}%`, '--i': i } as React.CSSProperties} aria-hidden="true" />
-						))
-					: null}
-			</TraceSurface>
+			{surface}
 		</PuzzleShell>
 	);
 }
