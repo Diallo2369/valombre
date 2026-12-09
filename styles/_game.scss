@@ -327,6 +327,9 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 }
 
 /* ---- Hors combat : tout par-dessus l'image, plein écran ---- */
+/* Le bas de l'image de la scène s'assombrit sous le récit (le même dégradé partout, gros plan d'un jeu compris). */
+$scene-shade: linear-gradient(0deg, rgb(8 11 18 / 92%) 0%, rgb(8 11 18 / 70%) 32%, rgb(8 11 18 / 0%) 62%);
+
 .game--cinema {
 	position: relative;
 	height: 100dvh;
@@ -367,7 +370,7 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 			position: absolute;
 			inset: 0;
 			pointer-events: none;
-			background: linear-gradient(0deg, rgb(8 11 18 / 92%) 0%, rgb(8 11 18 / 70%) 32%, rgb(8 11 18 / 0%) 62%);
+			background: $scene-shade;
 		}
 	}
 
@@ -4604,14 +4607,14 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 	pointer-events: none;
 }
 
-/* Un fondu noir dégradé, du milieu vers le bas : l'intrigue se lit bien sur la pierre. */
+/* Le dégradé habituel de la scène, sous l'intrigue : elle se lit bien sur la pierre. */
 .puzzle-stage.is-telling::after {
 	content: '';
 	position: fixed;
 	inset: 0;
 	z-index: 3;
 	pointer-events: none;
-	background: linear-gradient(180deg, transparent 25%, rgb(0 0 0 / 45%) 50%, rgb(0 0 0 / 82%) 72%, rgb(0 0 0 / 92%) 100%);
+	background: $scene-shade;
 	animation: scrim-in 0.6s ease-out both;
 }
 
