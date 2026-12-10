@@ -124,7 +124,8 @@ sont des scènes.
    cinq runes et leur sens, l'alphabet). Et la **vision** : Lisette vivante, la Dame qui chante, le Loup de cendre
    couché devant le sanctuaire, qui ne bouge pas tant qu'on n'approche pas.
 8. **Retour à la cave** : on déroule le parchemin contre le mur (il dit quelle rune), puis le **Mage la trace**
-   (talent, jet d'Esprit moyen) : la rune se dessine à l'écran, d'un bleu de glace. Ratée, elle grésille et se
+   (talent, jet d'Esprit moyen ; sans le parchemin, il peut tenter une rune au hasard, jet difficile) : la rune se
+   dessine à l'écran, d'un bleu de glace. Ratée, elle grésille et se
    brise, et l'on retente. Réussie, **la crypte** s'ouvre. Elle
    raconte les veilleurs par le décor : des noms effacés par le temps, la table où ils préparaient leurs rondes, et
    dessus **la carte des veilleurs**, gravée en relief. Au fond, le tunnel effondré souffle un air humide, et l'on

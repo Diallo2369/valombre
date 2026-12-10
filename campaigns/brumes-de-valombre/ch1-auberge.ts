@@ -972,7 +972,7 @@ export const CH1_AUBERGE: Scene[] = [
 			{ who: 'narrateur', text: 'Vous vous approchez du vieux mur. Au centre, une grande pierre lisse, plus claire que les autres. Un filet de lueur bleue suinte de ses joints.' },
 			{ who: 'narrateur', text: 'Dans la pierre, un creux en forme de rune, comme si on avait arraché une clé. Le creux est usé par le temps : on devine seulement, en bas, deux traits qui se croisent.' },
 			{ who: 'pff', text: 'Pff ! Ça sent l’eau froide… et la vieille chanson !', if: [{ flag: 'pff-ami' }, { notItem: 'parchemin-veilleurs' }] },
-			{ who: 'narrateur', text: 'Le mage sent une vieille magie dormir dans la pierre. Mais quelle rune tracer ? Sans l’alphabet des veilleurs, il pourrait dessiner n’importe quoi… Les anciens disaient que les veilleurs écrivaient leurs secrets là où ils dormaient.', if: [{ tries: 1 }, { notFlag: 'aide-rune' }] },
+			{ who: 'narrateur', text: 'Une vieille magie dort dans la pierre. Mais quelle rune tracer ? Au hasard, il faudrait beaucoup de chance… Les anciens disaient que les veilleurs écrivaient leurs secrets là où ils dormaient.', if: [{ tries: 1 }, { notFlag: 'aide-rune' }] },
 		],
 		onEnter: [{ quest: 'q-alphabet', status: 'active', if: [{ notItem: 'parchemin-veilleurs' }, { quest: 'q-alphabet', status: 'none' }] }],
 		uses: {
@@ -982,19 +982,19 @@ export const CH1_AUBERGE: Scene[] = [
 				again: true,
 			},
 		},
-		// Le mage trace la rune aux dés, mais seulement s'il sait laquelle (le parchemin déroulé) : sinon il hésite.
+		// Le mage trace la rune aux dés : au hasard, c'est difficile ; avec le parchemin déroulé (il sait laquelle), c'est moyen.
 		talents: {
 			mage: {
-				if: [{ flag: 'aide-rune' }],
 				roll: {
 					stat: 'esprit',
-					difficulty: 'moyen',
+					difficulty: 'difficile',
+					easy: { if: [{ flag: 'aide-rune' }], difficulty: 'moyen' },
 					failure: {
 						text: 'Le trait dérape. La rune grésille, se tord… et se brise en étincelles grises. Le mur ne bouge pas. Le mage souffle sur ses doigts engourdis : il faudra recommencer, plus calmement.',
 						effects: [{ rune: 'mur', ok: false }],
 					},
 				},
-				text: 'Le mage pose deux doigts sur la pierre et trace la rune, lentement. Un trait, puis un autre… La rune s’allume d’un bleu de glace. Un grondement sourd, et la grande pierre recule, puis glisse sur le côté.',
+				text: 'Le mage pose deux doigts sur la pierre et trace une rune, lentement. Un trait, puis un autre… La rune s’allume d’un bleu de glace. Un grondement sourd, et la grande pierre recule, puis glisse sur le côté.',
 				effects: [{ rune: 'mur', ok: true }, { setFlag: 'crypte-ouverte' }, { xp: 1 }],
 				to: 'crypte',
 			},
