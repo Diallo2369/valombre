@@ -163,6 +163,28 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 	 * l'on choisit un lieu : la scène suivante apparaît ensuite).
 	 */
 	const [mapLeaving, setMapLeaving] = useState(false);
+	// La petite carte (mesurée à l'ouverture) : la grande en part en grandissant, et s'y réduit quand on la ferme.
+	const miniRef = useRef<HTMLSpanElement>(null);
+	const [mapFrom, setMapFrom] = useState<DOMRect>();
+	const [mapShrink, setMapShrink] = useState<DOMRect>();
+	const miniRect = () => {
+		const r = miniRef.current?.getBoundingClientRect();
+		return r?.width ? r : undefined;
+	};
+	const showMap = () => {
+		setMapFrom(miniRect());
+		setMapShrink(undefined);
+		setMapOpen(true);
+	};
+	const closeMap = () => {
+		const to = miniRect();
+		if (to) setMapShrink(to);
+		else leaveMap();
+	};
+	const mapShrunk = () => {
+		setMapShrink(undefined);
+		setMapOpen(false);
+	};
 	const leaveMap = (then?: () => void) => {
 		if (mapLeaving) return;
 		setMapLeaving(true);
@@ -465,6 +487,8 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 	useEffect(() => {
 		const open = canMap && fresh !== 'all' && fresh.size === 0 && visible.length === 0;
 		setMapLeaving(false);
+		setMapShrink(undefined);
+		setMapFrom(open ? miniRect() : undefined);
 		setMapOpen(open);
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [state.turn]);
@@ -474,14 +498,14 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 		if (!canMap || mapOpen || !allRevealed || !scene.hub || visible.length > 0 || autoMapTurn.current === state.turn) return;
 		const t = window.setTimeout(() => {
 			autoMapTurn.current = state.turn;
-			setMapOpen(true);
+			showMap();
 		}, 900);
 		return () => window.clearTimeout(t);
 	}, [canMap, mapOpen, allRevealed, scene.hub, visible.length, state.turn]);
 	/** Ouvrir la carte : le récit s'arrête et s'efface, la carte prend sa place. */
 	const openMap = () => {
 		showAll();
-		setMapOpen(true);
+		showMap();
 	};
 	const showAll = () => {
 		player.current?.stop();
@@ -936,8 +960,8 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 					)}
 				</div>
 
-				{fighting || (mapOpen && canMap) ? null : (
-					<div className="game__party">
+				{fighting ? null : (
+					<div className={`game__party${mapOpen && canMap && !mapShrink ? ' is-away' : ''}`}>
 						<PartyPanel party={party} media={media} onOpenSheet={(id) => setPanel({ sheet: id })} />
 					</div>
 				)}
@@ -1079,19 +1103,19 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 
 				{/* À droite : la petite carte de la zone, quand vient « Que faites-vous ? ». */}
 				{zmap && allRevealed && !combat && !scene.ending ? (
-					<MiniMap map={zmap} media={media} here={here} dots={pins} onOpen={canMap ? openMap : undefined} hidden={mapOpen} />
+					<MiniMap map={zmap} media={media} here={here} dots={pins} onOpen={canMap ? openMap : undefined} artRef={miniRef} hidden={mapOpen} />
 				) : null}
 				{fighting || (mapOpen && canMap) ? null : dock}
 				{/* La carte en plein écran : la seule image, sans les héros ; une croix pour la fermer, le journal reste là. */}
 				{mapOpen && canMap && zmap && allRevealed && !fighting
 					? createPortal(
-							<div className={`map-screen${mapLeaving ? ' is-leaving' : ''}`} role="dialog" aria-modal="true" aria-label={zmap.title}>
+							<div className={`map-screen${mapFrom ? ' map-screen--grow' : ''}${mapLeaving ? ' is-leaving' : ''}${mapShrink ? ' is-shrinking' : ''}`} role="dialog" aria-modal="true" aria-label={zmap.title}>
 								<h2 className="map-screen__title">{zmap.title}</h2>
-								<button type="button" className="panel-close map-screen__close" onClick={() => leaveMap()} disabled={mapLeaving} aria-label="Fermer la carte" title="Fermer la carte">
+								<button type="button" className="panel-close map-screen__close" onClick={closeMap} disabled={mapLeaving || Boolean(mapShrink)} aria-label="Fermer la carte" title="Fermer la carte">
 									<GameIcon name="close" />
 								</button>
 								<div className="map-screen__map">
-									<MapView campaign={campaign} map={zmap} media={media} pins={pins} hints={pinHints} here={here} onPin={(id) => leaveMap(() => choose(id))} />
+									<MapView campaign={campaign} map={zmap} media={media} pins={pins} hints={pinHints} here={here} onPin={(id) => leaveMap(() => choose(id))} from={mapFrom} shrinkTo={mapShrink} onShrunk={mapShrunk} />
 								</div>
 								{dock}
 							</div>,

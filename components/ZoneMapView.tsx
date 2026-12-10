@@ -3,6 +3,7 @@
 import type { ChoiceHint } from "@/engine/engine";
 import type { Campaign, MapPin, ZoneMap } from "@/engine/types";
 import type { MediaMap } from "@/lib/media-types";
+import { useEffect, useLayoutEffect, useRef, type Ref } from "react";
 import { GameIcon, type IconName } from "./GameIcon";
 import { MediaView } from "./MediaView";
 
@@ -42,16 +43,19 @@ export function MiniMap({
   here,
   dots,
   onOpen,
+  artRef,
   hidden,
 }: {
   map: ZoneMap;
   media: MediaMap;
   here?: MapPin;
   dots: MapPin[];
-  /** Cachée pendant que la grande carte est ouverte. */
+  /** Cachée pendant que la grande carte est ouverte (mais toujours là : la grande en part et s'y réduit). */
   hidden?: boolean;
   /** Absent : un choix imposé, la carte s'ouvrira après. */
   onOpen?: () => void;
+  /** Pour mesurer l'image de la petite carte : la grande part de là en s'ouvrant. */
+  artRef?: Ref<HTMLSpanElement>;
 }) {
   return (
     <button
@@ -72,7 +76,7 @@ export function MiniMap({
         <span className="minimap__name">{mapName(map.title)}</span>
         {onOpen ? <GameIcon name="expand" className="minimap__expand" /> : null}
       </span>
-      <span className="minimap__art">
+      <span className="minimap__art" ref={artRef}>
         <MapBackdrop map={map} media={media} />
         {dots.map((p) =>
           p.id === here?.id ? null : (
@@ -108,6 +112,9 @@ export function MapView({
   hints,
   here,
   onPin,
+  from,
+  shrinkTo,
+  onShrunk,
 }: {
   campaign: Campaign;
   map: ZoneMap;
@@ -117,10 +124,54 @@ export function MapView({
   /** La pastille du lieu où se trouve le groupe (« Vous êtes ici »). */
   here?: MapPin;
   onPin: (id: string) => void;
+  /** La place de la petite carte à l'écran : la grande en part et grandit jusqu'à sa place. */
+  from?: DOMRect;
+  /** On la referme : elle se réduit jusqu'à la petite carte (`shrinkTo`), puis `onShrunk`. */
+  shrinkTo?: DOMRect;
+  onShrunk?: () => void;
 }) {
+  const ref = useRef<HTMLDivElement>(null);
+  // La petite carte grandit jusqu'à la grande (même image, même cadrage) ; les pastilles arrivent ensuite.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || !from || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const to = el.getBoundingClientRect();
+    if (!to.width) return;
+    const k = from.width / to.width;
+    el.animate(
+      [
+        { transformOrigin: "0 0", transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${k})`, borderRadius: `${14 / k}px` },
+        { transformOrigin: "0 0", transform: "none" },
+      ],
+      { duration: 650, easing: "cubic-bezier(0.65, 0, 0.25, 1)" },
+    );
+    // Seulement à l'ouverture.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // Le chemin inverse : les pastilles s'éteignent, la carte rétrécit et file se ranger dans la petite.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !shrinkTo) return;
+    const at = el.getBoundingClientRect();
+    if (!at.width || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      onShrunk?.();
+      return;
+    }
+    const k = shrinkTo.width / at.width;
+    const anim = el.animate(
+      [
+        { transformOrigin: "0 0", transform: "none" },
+        { transformOrigin: "0 0", transform: `translate(${shrinkTo.left - at.left}px, ${shrinkTo.top - at.top}px) scale(${k})`, borderRadius: `${14 / k}px` },
+      ],
+      { duration: 520, delay: 120, easing: "cubic-bezier(0.55, 0, 0.35, 1)", fill: "forwards" },
+    );
+    anim.onfinish = () => onShrunk?.();
+    return () => anim.cancel();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shrinkTo]);
   return (
     // Une feuille de parchemin : la peinture s'y estompe vers les bords, les pastilles sont posées sur le dessin.
-    <div className="zmap" role="group" aria-label={map.title}>
+    <div ref={ref} className={`zmap${from ? " zmap--grow" : ""}${shrinkTo ? " is-shrinking" : ""}`} role="group" aria-label={map.title}>
       <div className="zmap__art">
         <MapBackdrop map={map} media={media} />
         {pins.map((pin) => {

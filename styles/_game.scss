@@ -381,6 +381,16 @@ $scene-shade: linear-gradient(0deg, rgb(8 11 18 / 92%) 0%, rgb(8 11 18 / 70%) 32
 		top: 50%;
 		translate: 0 -50%;
 		z-index: 2;
+		transition:
+			opacity 0.45s ease,
+			translate 0.45s ease;
+
+		/* La carte s'ouvre : les héros s'effacent vers la gauche (et reviennent quand elle se referme). */
+		&.is-away {
+			opacity: 0;
+			translate: -32px -50%;
+			pointer-events: none;
+		}
 	}
 
 	/* Pendant un mini-jeu, les héros (à gauche) et le journal (en bas à droite) restent visibles, par-dessus la scène floutée. */
@@ -2109,12 +2119,40 @@ $scene-shade: linear-gradient(0deg, rgb(8 11 18 / 92%) 0%, rgb(8 11 18 / 70%) 32
 	z-index: 44;
 	display: grid;
 	place-items: center;
-	background: radial-gradient(ellipse at 50% 45%, #1d1913 0%, #0a0907 70%, #050404 100%);
-	animation: map-screen-in 0.7s ease both;
+
+	/* Le fond sombre, à part : il s'efface seul quand la carte se réduit jusqu'à la petite. */
+	&::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: radial-gradient(ellipse at 50% 45%, #1d1913 0%, #0a0907 70%, #050404 100%);
+		animation: map-screen-in 0.6s ease both;
+	}
+
+	&__title,
+	&__close {
+		animation: map-screen-in 0.6s ease 0.2s both;
+	}
 
 	&.is-leaving {
 		pointer-events: none;
 		animation: map-screen-out 0.45s ease forwards;
+	}
+
+	/* Ouverte depuis la petite carte : c'est elle qui grandit (en JS), le fond sombre arrive autour. */
+	&--grow &__map {
+		animation: none;
+	}
+
+	/* Refermée : le fond, le titre et la croix s'effacent pendant que la carte se réduit jusqu'à la petite. */
+	&.is-shrinking {
+		pointer-events: none;
+
+		&::before,
+		.map-screen__title,
+		.map-screen__close {
+			animation: map-screen-out 0.5s ease 0.1s both;
+		}
 	}
 
 	&__title {
@@ -2140,6 +2178,7 @@ $scene-shade: linear-gradient(0deg, rgb(8 11 18 / 92%) 0%, rgb(8 11 18 / 70%) 32
 
 	/* Le plus grand possible, aux proportions de l'image (16/9), sous le titre. */
 	&__map {
+		position: relative;
 		width: min(96vw, calc((100vh - 120px) * 16 / 9));
 		animation: map-screen-map 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 
@@ -2151,6 +2190,7 @@ $scene-shade: linear-gradient(0deg, rgb(8 11 18 / 92%) 0%, rgb(8 11 18 / 70%) 32
 
 	@media (prefers-reduced-motion: reduce) {
 		&,
+		&::before,
 		&__map {
 			animation-duration: 0.01s;
 		}
@@ -2160,6 +2200,13 @@ $scene-shade: linear-gradient(0deg, rgb(8 11 18 / 92%) 0%, rgb(8 11 18 / 70%) 32
 @keyframes map-screen-in {
 	from {
 		opacity: 0;
+	}
+}
+
+@keyframes zmap-pins-in {
+	from {
+		opacity: 0;
+		scale: 0.6;
 	}
 }
 
@@ -2180,6 +2227,17 @@ $scene-shade: linear-gradient(0deg, rgb(8 11 18 / 92%) 0%, rgb(8 11 18 / 70%) 32
 	position: relative;
 	border-radius: var(--radius-l, 18px);
 	box-shadow: 0 14px 40px rgb(0 0 0 / 60%);
+
+	/* On la referme : les pastilles s'éteignent d'abord, puis elle rétrécit jusqu'à la petite carte (en JS). */
+	&.is-shrinking .zmap__pin {
+		opacity: 0;
+		transition: opacity 0.15s ease;
+	}
+
+	/* Ouverte depuis la petite carte : elle grandit (en JS), puis les pastilles se posent. */
+	&--grow .zmap__pin {
+		animation: zmap-pins-in 0.35s 0.55s ease-out both;
+	}
 
 	/* Le dessin, aux proportions de l'image : les pastilles s'y placent en %. */
 	&__art {
