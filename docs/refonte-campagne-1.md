@@ -189,11 +189,12 @@ rendue à la Dame.
     café. **Son nouveau sujet ne s'ouvre que si l'on a vu le mur de brume** : « Vous êtes allés jusque-là ? Alors
     écoutez bien. » Il donne la route sous forme de souvenirs : « Depuis le chêne foudroyé, le soleil dans le dos,
     jusqu'au ruisseau qui coule à l'envers ; ne jamais marcher sur la mousse… »
-12. À la fin de la conversation, les boutons habituels (carte, talent, sac). **Si on utilise la carte des veilleurs**
-    (celle de la crypte : c'est sur elle qu'on trace le dessin avec le sergent),
-    le module « chemin » s'ouvre, la carte servant de plateau : on trace la route de Brac.
-    Si on retourne voir Brac sans avoir utilisé la carte : « Si seulement vous aviez une vieille carte de ce bois… »
-13. Tracé juste : le passage secret à travers le mur de brume est ouvert. Départ à l'aube.
+12. À la fin de la conversation, les boutons habituels (carte, talent, sac). **Si on montre la carte des veilleurs
+    à Brac** (celle de la crypte), il la reconnaît, y retrouve sa route et la marque : une nouvelle mission s'ouvre
+    (« Le passage de Brac »). Pas de tracé, pas de mini-jeu : montrer la carte suffit.
+    Si on retourne voir Brac sans l'avoir montrée : « Si seulement vous aviez une vieille carte de ce bois… »
+13. La mission ouverte, on peut s'aventurer dans le bois : le passage à travers le mur de brume est praticable.
+    Départ à l'aube.
 
 ### Le Bois-Noir (le donjon)
 
@@ -271,7 +272,7 @@ Il achète des aides, avec un plafond (le tableau ne rapporte pas à l'infini) :
 | Poème des veilleurs | la chambre | mener au puits |
 | Boîte à musique | Gaspard (16 pièces) | calmer la berceuse du puits, avec le barde ; la rendre à la Dame |
 | Codex des veilleurs (le parchemin) | le puits | ouvrir la crypte ; lire le nom dans le ravin |
-| Carte des veilleurs | la crypte | Ossian (avec la vision) ; tracer la route de Brac |
+| Carte des veilleurs | la crypte | Ossian (avec la vision) ; la montrer à Brac ouvre le passage |
 | Pierres de la fresque | les terriers (cousins de Pff) | reformer la fresque du ravin |
 | Nom de la Dame (Albe) | la fresque du ravin (décodée) | arrêter la berceuse |
 | Verre de lune | Corvine (contre le chat) | lire les pierres dressées |
@@ -348,6 +349,6 @@ Un seul système d'aides, commun à tous : un objet du sac, un drapeau ou un tal
 3. La chambre de Lisette au moulin avec le chat (le grenier noir : le briquet ou le Mage l'allument ; puis attirer
    le chat : le lard, ou le talent du Rôdeur ou du Cœur-sauvage ; deux ratés et il file se cacher, à retrouver plus
    tard), Corvine et le verre de lune, Tilo et le cheval de bois.
-4. La nuit dans la forêt, le mur de brume, le matin avec Brac, le tracé du chemin.
+4. La nuit dans la forêt, le mur de brume, le matin avec Brac (montrer la carte ouvre le passage).
 5. Le Bois-Noir dans l'ombre : le carrefour, le ravin et sa fresque, les terriers, la clairière et Gaspard, le sanctuaire et la nouvelle fin.
 6. Les voix.
