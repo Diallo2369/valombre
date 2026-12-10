@@ -483,25 +483,12 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 		// Un lieu d'abord (la grande salle) ; sinon le personnage qui l'incarne (Tilo, à l'écurie).
 		return zmap?.pins.find((p) => p.kind === 'lieu' && at(p)) ?? zmap?.pins.find(at);
 	}, [zmap, campaign, scene]);
-	// En revenant dans un lieu déjà raconté (rien de neuf à entendre, rien à décider ici) : directement la carte.
+	// La carte ne s'ouvre jamais d'elle-même : à chaque nouvelle étape, elle est fermée (on l'ouvre par la petite carte).
 	useEffect(() => {
-		const open = canMap && fresh !== 'all' && fresh.size === 0 && visible.length === 0;
 		setMapLeaving(false);
 		setMapShrink(undefined);
-		setMapFrom(open ? miniRect() : undefined);
-		setMapOpen(open);
-		// eslint-disable-next-line react-hooks/exhaustive-deps
+		setMapOpen(false);
 	}, [state.turn]);
-	// Une scène pivot sans choix (la salle commune) : une fois le récit fini, la carte s'ouvre d'elle-même, une fois par visite.
-	const autoMapTurn = useRef(-1);
-	useEffect(() => {
-		if (!canMap || mapOpen || !allRevealed || !scene.hub || visible.length > 0 || autoMapTurn.current === state.turn) return;
-		const t = window.setTimeout(() => {
-			autoMapTurn.current = state.turn;
-			showMap();
-		}, 900);
-		return () => window.clearTimeout(t);
-	}, [canMap, mapOpen, allRevealed, scene.hub, visible.length, state.turn]);
 	/** Ouvrir la carte : le récit s'arrête et s'efface, la carte prend sa place. */
 	const openMap = () => {
 		showAll();
