@@ -112,6 +112,8 @@ const SETTLE_MS = 1200;
 /** Une réplique sans voix reste à l'écran le temps de la lire (vite) avant la suivante. */
 const READ_MIN_MS = 500;
 /** La carte plein écran : son fondu de sortie. */
+/** Le temps que le récit et les héros mettent à quitter l'écran quand la carte s'ouvre. */
+const MAP_AWAY_MS = 550;
 const MAP_FADE_MS = 450;
 const READ_CHAR_MS = 25;
 const READ_MAX_MS = 3000;
@@ -173,6 +175,16 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 	const miniRef = useRef<HTMLSpanElement>(null);
 	const [mapFrom, setMapFrom] = useState<DOMRect>();
 	const [mapShrink, setMapShrink] = useState<DOMRect>();
+	/*
+	 * La carte vient de s'ouvrir : le récit, les choix et « Accueil » glissent encore vers le bas (et les héros sortent
+	 * par la gauche) ; une fois partis, on cesse de les afficher (au retour, ils réapparaissent comme avant).
+	 */
+	const [mapSettled, setMapSettled] = useState(false);
+	useEffect(() => {
+		if (!mapOpen) return setMapSettled(false);
+		const id = window.setTimeout(() => setMapSettled(true), MAP_AWAY_MS);
+		return () => window.clearTimeout(id);
+	}, [mapOpen]);
 	const miniRect = () => {
 		const r = miniRef.current?.getBoundingClientRect();
 		return r?.width ? r : undefined;
@@ -803,7 +815,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 
 	/* ---------------- Rendu ---------------- */
 	return (
-		<div className={`game${fighting ? ' game--fight' : ' game--cinema'}${puzzleOpen ? ' is-puzzle' : ''}${puzzleOpen && questPop ? ' is-announcing' : ''}${telling === scene.id ? ' is-telling' : ''}${runeCast?.drawing && runeCast.scene === scene.id ? ' is-casting' : ''}`}>
+		<div className={`game${fighting ? ' game--fight' : ' game--cinema'}${puzzleOpen ? ' is-puzzle' : ''}${puzzleOpen && questPop ? ' is-announcing' : ''}${telling === scene.id ? ' is-telling' : ''}${runeCast?.drawing && runeCast.scene === scene.id ? ' is-casting' : ''}${mapOpen && canMap ? ' is-mapping' : ''}`}>
 			{/* En haut, au centre : où l'on est, et ce qu'on cherche (🎯). Dans le coin : le son et les réglages. */}
 			<header className="game__bar" ref={barRef}>
 				<div className="game__home">
@@ -978,7 +990,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 
 				{/* Au centre : le récit qui remonte en s'effaçant, puis « Que faites-vous ? » et les choix. */}
 				<main className={`game__dialog${allRevealed ? '' : ' game__dialog--talk'}`} ref={mainRef} tabIndex={-1} aria-labelledby="scene-title">
-					{fighting || (mapOpen && canMap) ? null : (
+					{fighting || (mapOpen && canMap && mapSettled) ? null : (
 						<>
 							<section className={`story${storyFade ? ' story--fade' : ''}`} onScroll={(e) => setStoryFade(e.currentTarget.scrollTop > 4)} aria-live="polite" aria-label="Le récit (faire défiler pour relire)" tabIndex={0} ref={storyRef}>
 								{lines.map((l, i) => (i < revealed ? renderLine(l, i) : null))}
@@ -1028,7 +1040,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 								Retour au portail
 							</Link>
 						</section>
-					) : fighting || (mapOpen && canMap && zmap) ? null : (
+					) : fighting || (mapOpen && canMap && zmap && mapSettled) ? null : (
 						<section className={`decide${scene.board ? ' decide--board' : ''}${folded ? ' is-folded' : ''}`} aria-labelledby="decide-title">
 							<div className="decide__head">
 								<h2 id="decide-title" className="decide__title">

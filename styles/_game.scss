@@ -387,6 +387,20 @@ $scene-shade: linear-gradient(0deg, rgb(8 11 18 / 92%) 0%, rgb(8 11 18 / 70%) 32
 		pointer-events: none;
 	}
 
+	/*
+	 * La carte s'ouvre : le récit, les choix et « Accueil » descendent hors de l'écran (le journal reste).
+	 * La transition ne vaut qu'à l'aller : au retour, ils réapparaissent comme avant.
+	 */
+	&.is-mapping .game__dialog,
+	&.is-mapping .game__home {
+		transform: translateY(calc(100% + 40px));
+		opacity: 0;
+		pointer-events: none;
+		transition:
+			transform 0.5s cubic-bezier(0.55, 0, 0.75, 0.3),
+			opacity 0.5s ease-in;
+	}
+
 	/* Les héros, à gauche, à mi-hauteur. */
 	.game__party {
 		position: absolute;
@@ -399,9 +413,10 @@ $scene-shade: linear-gradient(0deg, rgb(8 11 18 / 92%) 0%, rgb(8 11 18 / 70%) 32
 			translate 0.45s ease;
 
 		/* La carte s'ouvre : les héros s'effacent vers la gauche (et reviennent quand elle se referme). */
+		/* Elle sort de l'écran par la gauche. */
 		&.is-away {
 			opacity: 0;
-			translate: -32px -50%;
+			translate: calc(-100% - var(--game-gutter) - 40px) -50%;
 			pointer-events: none;
 		}
 	}
