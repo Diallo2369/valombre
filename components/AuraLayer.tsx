@@ -7,7 +7,7 @@ import type { Light } from '@/engine/types';
  * Des flammes magiques bleu glacé autour d'une forme du décor (la pierre du vieux mur), dessinées par un shader
  * WebGL : de vraies langues de feu qui montent en ondulant le long du bord, reliées entre elles, et des filaments
  * vaporeux qui s'en échappent. Le tout est un bruit fractal déformé (domain warping) qui défile vers le haut.
- * Les lumières « aura » de la scène donnent l'ellipse (x, y : centre en % ; size : demi-largeur, ry : demi-hauteur,
+ * Les lumières « aura » de la scène donnent la forme (un rectangle aux coins très arrondis) (x, y : centre en % ; size : demi-largeur, ry : demi-hauteur,
  * en fraction de la largeur de l'image). Avec « réduire les animations », une seule image fixe.
  */
 
@@ -41,35 +41,41 @@ void main() {
 	// Position en largeurs d'image, y vers le bas (comme les % du décor).
 	vec2 p = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y) / uRes.x;
 	vec2 e = (p - uC) / uR;
-	float L = length(e);
+	// Un rectangle aux coins très arrondis (superellipse), comme la pierre : pas une ellipse.
+	vec2 ae = abs(e) + 1e-4;
+	float L = pow(pow(ae.x, 3.2) + pow(ae.y, 3.2), 1.0 / 3.2);
 	// Distance au bord, à peu près en largeurs d'image (positive dehors).
-	float d = (L - 1.0) * mix(uR.x, uR.y, abs(e.y) / max(L, 1e-4));
-	// Le haut de la pierre : les flammes y montent plus haut.
-	float up = clamp(-e.y / max(L, 1e-4), 0.0, 1.0);
+	float Ln = max(length(e), 1e-4);
+	float d = (L - 1.0) * mix(uR.x, uR.y, abs(e.y) / Ln);
+	// Le haut de la pierre : les flammes y montent plus haut ; en bas, à peine (le feu ne descend pas).
+	float up = clamp(-e.y / Ln, 0.0, 1.0);
+	float down = clamp(e.y / Ln, 0.0, 1.0);
 	float t = uTime;
 
 	// Le feu monte : le bruit défile vers le haut, déformé par un autre bruit (langues qui ondulent et se tordent).
 	vec2 q = p * vec2(9.0, 6.0);
 	float w = fbm(q + vec2(0.0, t * 0.55));
 	float n = fbm(q + 1.8 * vec2(w, w * 0.6) + vec2(0.0, t * 1.25));
-	float h = 0.018 + 0.05 * up;
-	float reach = h * (0.35 + 1.6 * n);
-	float f = d > 0.0 ? clamp(1.0 - d / reach, 0.0, 1.0) : smoothstep(-0.01, 0.0, d);
-	// Les langues se séparent par endroits, se rejoignent ailleurs.
-	float tongues = smoothstep(0.32, 0.72, n + 0.25 * (1.0 - clamp(d / h, 0.0, 1.0)));
-	float flame = pow(f, 1.6) * tongues;
+	float h = 0.024 + 0.05 * up - 0.014 * down;
+	float reach = h * (0.3 + 1.7 * n);
+	float f = d > 0.0 ? clamp(1.0 - d / reach, 0.0, 1.0) : 0.0;
+	// Dans le joint, une lueur qui va et vient (pas un tube de néon continu).
+	float rim = d <= 0.0 ? smoothstep(-0.006, 0.0, d) * smoothstep(0.4, 0.8, n) * 0.8 : 0.0;
+	// Les langues se séparent par endroits, se rejoignent ailleurs ; jamais éteintes tout à fait (le feu fait le tour).
+	float tongues = 0.2 + 0.8 * smoothstep(0.38, 0.75, n + 0.2 * (1.0 - clamp(d / h, 0.0, 1.0)));
+	float flame = max(pow(f, 1.6) * tongues, rim);
 
 	// Les filaments : des crêtes fines dans un bruit qui monte et dérive, qui s'étirent loin du bord.
 	vec2 fq = p * vec2(14.0, 7.0) + vec2(w * 1.4 + t * 0.12, t * 0.8);
 	float ridge = 1.0 - abs(2.0 * fbm(fq) - 1.0);
-	float fil = pow(ridge, 9.0) * exp(-max(d, 0.0) / (h * 2.6)) * smoothstep(-0.006, 0.004, d);
-	// Un voile de vapeur très doux autour.
-	float vapor = fbm(q * 0.7 + vec2(t * 0.1, t * 0.35)) * exp(-max(d, 0.0) / (h * 1.8)) * smoothstep(-0.004, 0.006, d) * 0.35;
+	float fil = smoothstep(0.9, 1.0, ridge) * exp(-max(d, 0.0) / (h * 1.5)) * smoothstep(-0.004, 0.004, d);
+	// Un voile de vapeur, par nappes, tout près du bord (sans teinter tout le mur).
+	float vapor = smoothstep(0.4, 0.8, fbm(q * 0.7 + vec2(t * 0.1, t * 0.35))) * exp(-max(d, 0.0) / (h * 0.9)) * smoothstep(-0.004, 0.006, d) * 0.3;
 
 	// Le bord respire, plus vif dans les joints.
 	float ang = atan(e.y, e.x);
 	float beat = 0.8 + 0.2 * sin(ang * 9.0 + t * 1.7 + n * 4.0);
-	float a = clamp((flame * 1.15 + fil * 0.85 + vapor) * beat * uK, 0.0, 1.0);
+	float a = clamp((flame * 1.1 + fil * 0.7 + vapor) * beat * uK, 0.0, 1.0);
 
 	// Bleu profond au bout des flammes, cyan au milieu, presque blanc au cœur.
 	vec3 deep = vec3(0.10, 0.32, 1.0);
