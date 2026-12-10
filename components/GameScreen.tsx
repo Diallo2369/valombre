@@ -675,7 +675,8 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 		setJournalFocus(quest);
 		setPanel('journal');
 	};
-	const questPop = questPops[0];
+	// Une quête s'annonce une fois le récit fini (la quête de Lisette, après « Pour retrouver Lisette, il faudrait des indices… »).
+	const questPop = allRevealed || scene.puzzle ? questPops[0] : undefined;
 	const dock = (
 		<ActionDock
 			fight={fighting}
