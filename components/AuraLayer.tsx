@@ -25,7 +25,7 @@ interface Puff {
 	seed: number;
 }
 
-const MAX_PUFFS = 220;
+const MAX_PUFFS = 360;
 
 /** Un rond très doux (la fumée) ou une goutte effilée vers le haut (la flammèche), peints une fois sur un canevas. */
 function paint(kind: 'smoke' | 'flame' | 'glow'): HTMLCanvasElement {
@@ -74,7 +74,7 @@ export function AuraLayer({ lights }: { lights: Light[] }) {
 		let raf = 0;
 		let cleanup = () => {};
 
-		void (async () => {
+		(async () => {
 			const pixi = await import('pixi.js');
 			if (dead) return;
 			const res = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -89,7 +89,8 @@ export function AuraLayer({ lights }: { lights: Light[] }) {
 					width: Math.max(1, el.offsetWidth),
 					height: Math.max(1, el.offsetHeight),
 				});
-			} catch {
+			} catch (err) {
+				console.warn('Fumée magique : pas de WebGL', err);
 				return; // Pas de WebGL : pas de fumée, l'image reste.
 			}
 			if (dead) {
@@ -160,7 +161,7 @@ export function AuraLayer({ lights }: { lights: Light[] }) {
 					vy: e.ny * speed - (flame ? 30 : 12) * scale,
 					life: 0,
 					max: flame ? 0.6 + Math.random() * 0.5 : 2.6 + Math.random() * 2.4,
-					size: (flame ? 0.18 + Math.random() * 0.14 : 0.5 + Math.random() * 0.7) * scale,
+					size: (flame ? 0.32 + Math.random() * 0.25 : 0.5 + Math.random() * 0.7) * scale,
 					spin: (Math.random() - 0.5) * 0.6,
 					flame,
 					seed: Math.random() * 10,
@@ -183,12 +184,12 @@ export function AuraLayer({ lights }: { lights: Light[] }) {
 					const breath = still ? 0.6 : 0.45 + 0.35 * Math.sin(t * 1.3 + r.seed) + 0.15 * Math.sin(t * 3.7 + r.seed * 2);
 					r.sp.position.set(e.x, e.y);
 					r.sp.scale.set((e.rx / 300) * 1.3);
-					r.sp.alpha = 0.32 * (r.a.intensity ?? 1) * breath;
+					r.sp.alpha = 0.7 * (r.a.intensity ?? 1) * breath;
 				}
 				if (!still) {
 					// Une dizaine de volutes et une vingtaine de flammèches par seconde.
-					smokeAcc += dt * 11 * auras.length;
-					flameAcc += dt * 22 * auras.length;
+					smokeAcc += dt * 20 * auras.length;
+					flameAcc += dt * 34 * auras.length;
 					for (; smokeAcc >= 1; smokeAcc -= 1) spawn(false);
 					for (; flameAcc >= 1; flameAcc -= 1) spawn(true);
 				}
@@ -214,12 +215,12 @@ export function AuraLayer({ lights }: { lights: Light[] }) {
 						const f = Math.sin(k * Math.PI);
 						sp.scale.set(p.size * (1 - k * 0.6), p.size * (0.7 + f * 0.6));
 						sp.rotation = Math.atan2(p.vx, -p.vy) * 0.6;
-						sp.alpha = f * 0.9;
+						sp.alpha = f;
 						sp.tint = k < 0.4 ? 0xd8f2ff : 0x6fb8ff;
 					} else {
 						sp.scale.set(p.size * (0.6 + k * 1.6));
 						sp.rotation += p.spin * dt;
-						sp.alpha = Math.sin(Math.min(1, k * 1.6) * Math.PI * 0.5) * (1 - k) * 0.5;
+						sp.alpha = Math.sin(Math.min(1, k * 1.6) * Math.PI * 0.5) * (1 - k) * 0.95;
 						sp.tint = 0x5aa6ff;
 					}
 				}

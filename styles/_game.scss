@@ -303,6 +303,11 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 		mix-blend-mode: screen;
 	}
 
+	/* La fumée magique se pose sur l'image (pas en « screen ») : elle se voit aussi sur une pierre claire. */
+	&__stage .aura-layer {
+		mix-blend-mode: normal;
+	}
+
 	&__save {
 		margin: 0;
 		font-size: 0.85rem;
@@ -2221,6 +2226,11 @@ $scene-shade: linear-gradient(0deg, rgb(8 11 18 / 92%) 0%, rgb(8 11 18 / 70%) 32
 
 		.zmap {
 			box-shadow: none;
+			animation: none;
+		}
+
+		/* L'image de la carte est déjà là (la petite carte) : pas de fondu, sinon on ne la voit pas grandir. */
+		.media-view__el {
 			animation: none;
 		}
 	}
