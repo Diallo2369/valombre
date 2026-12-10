@@ -79,7 +79,7 @@ def main():
                 outside[ny, nx] = True
                 q.append((ny, nx))
     mask = ~outside
-    m = Image.fromarray((mask * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(8))
+    m = Image.fromarray((mask * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(int(sys.argv[6]) if len(sys.argv) > 6 else 8))
     mask = np.asarray(m) >= 128
     # Distance signée : positive dehors, négative dedans.
     dist = chamfer(mask) - chamfer(~mask)
