@@ -6,6 +6,21 @@ import { LEADS, POEME_STROPHES } from './bible';
  * Pivot : `salle-commune`. Tout ramène ici.
  */
 
+/** L'échoppe de Gaspard : la même pendant toute la conversation avec lui (on peut acheter à tout moment). */
+const GASPARD_SHOP: Scene['shop'] = {
+	items: [
+		{ id: 'amulette', price: 5, if: [{ notItem: 'amulette' }] },
+		{ id: 'potion', price: 4 },
+		{ id: 'boite-musique', price: 16, if: [{ notItem: 'boite-musique' }, { notFlag: 'puits-fini' }] },
+		{
+			id: 'coeur-aube',
+			price: 15,
+			if: [{ any: [{ clue: 'coffret' }, { clue: 'pierre-gaspard' }] }, { notItem: 'coeur-aube' }, { notFlag: 'gaspard-avoue' }, { notFlag: 'coeur-force' }],
+			effects: [{ quest: 'q-coeur', status: 'active' }],
+		},
+	],
+	};
+
 export const CH1_AUBERGE: Scene[] = [
 	/* ---------------------------------------------------------------- */
 	{
@@ -382,19 +397,7 @@ export const CH1_AUBERGE: Scene[] = [
 			// La boîte de la Dame, prise au sanctuaire avec le Cœur : chère, pour qu'on ne règle pas le puits d'un coup.
 			{ who: 'gaspard', text: 'Et ceci… une boîte à musique très ancienne, trouvée… euh, rapportée de très loin. Écoutez-moi cette berceuse ! Seize pièces, et c’est donné.', if: [{ notItem: 'boite-musique' }, { notFlag: 'puits-fini' }] },
 		],
-		shop: {
-			items: [
-				{ id: 'amulette', price: 5, if: [{ notItem: 'amulette' }] },
-				{ id: 'potion', price: 4 },
-				{ id: 'boite-musique', price: 16, if: [{ notItem: 'boite-musique' }, { notFlag: 'puits-fini' }] },
-				{
-					id: 'coeur-aube',
-					price: 15,
-					if: [{ any: [{ clue: 'coffret' }, { clue: 'pierre-gaspard' }] }, { notItem: 'coeur-aube' }, { notFlag: 'gaspard-avoue' }, { notFlag: 'coeur-force' }],
-					effects: [{ quest: 'q-coeur', status: 'active' }],
-				},
-			],
-		},
+		shop: GASPARD_SHOP,
 		choices: [
 			{
 				label: 'Examiner une amulette de près',
@@ -450,6 +453,9 @@ export const CH1_AUBERGE: Scene[] = [
 		chapter: 1,
 		zone: 'auberge',
 		media: { image: 'img-salle-commune', closeup: 'img-gros-plan-gaspard', music: 'mus-auberge', ambience: 'amb-taverne' },
+		shop: GASPARD_SHOP,
+		// La conversation continue : les autres questions à Gaspard restent proposées.
+		next: 'gaspard',
 		lines: [
 			{ who: 'narrateur', text: 'En grattant un peu avec l’ongle, la peinture dorée s’écaille : dessous, c’est un vulgaire caillou de rivière ! Ces amulettes ne protègent de rien du tout.' },
 			{ who: 'gaspard', text: 'Ahem… C’est… c’est la protection qui s’use, voilà. Normal. Très normal.' },
@@ -465,6 +471,9 @@ export const CH1_AUBERGE: Scene[] = [
 		chapter: 1,
 		zone: 'auberge',
 		media: { image: 'img-salle-commune', closeup: 'img-gros-plan-gaspard', music: 'mus-tension', ambience: 'amb-taverne' },
+		shop: GASPARD_SHOP,
+		// La conversation continue : les autres questions à Gaspard restent proposées.
+		next: 'gaspard',
 		lines: [
 			{ who: 'gaspard', text: 'Il y a sept jours ! Je suis passé par le Bois-Noir, un raccourci. Des ruines magnifiques, et là, sur une sorte d’autel, j’ai trouvé une pierre qui brillait comme un…' },
 			{ who: 'gaspard', text: '…euh. Comme un rien du tout. Je n’ai rien trouvé. Je n’ai rien dit. Il fait chaud ici, non ?' },
@@ -479,6 +488,9 @@ export const CH1_AUBERGE: Scene[] = [
 		chapter: 1,
 		zone: 'auberge',
 		media: { image: 'img-salle-commune', closeup: 'img-gros-plan-gaspard', music: 'mus-mystere', ambience: 'amb-taverne' },
+		shop: GASPARD_SHOP,
+		// La conversation continue : les autres questions à Gaspard restent proposées.
+		next: 'gaspard',
 		lines: [
 			{ who: 'gaspard', text: 'D’accord, d’accord ! Je l’ai prise, cette pierre. Elle était si belle… Je me disais qu’un riche seigneur me l’achèterait une fortune.' },
 			{ who: 'gaspard', text: 'Mais depuis, je fais des cauchemars. Une dame toute grise qui pleure. Tenez, prenez-la. Je n’en veux plus. Et… dites à la petite que je suis désolé.' },
@@ -500,6 +512,9 @@ export const CH1_AUBERGE: Scene[] = [
 		chapter: 1,
 		zone: 'auberge',
 		media: { image: 'img-salle-commune', closeup: 'img-gros-plan-gaspard', music: 'mus-tension', ambience: 'amb-taverne' },
+		shop: GASPARD_SHOP,
+		// La conversation continue : les autres questions à Gaspard restent proposées.
+		next: 'gaspard',
 		lines: [
 			{ who: 'gaspard', text: 'Un coffret ? Quel coffret ? Vous avez rêvé, mes jeunes amis. C’est la brume, ça donne des visions.' },
 			{ who: 'narrateur', text: 'Il serre sa besace contre lui et jette des coups d’œil inquiets vers la porte. Il ne vous lâchera rien comme ça… mais vous savez où regarder.' },
