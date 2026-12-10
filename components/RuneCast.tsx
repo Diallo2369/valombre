@@ -62,9 +62,10 @@ export function RuneCast({ rune, ok, sigil, onPeak, onDone }: { rune: string; ok
 			if (ok) glow = window.setTimeout(() => cb.current.onDone?.(), GLOW_MS);
 		};
 		const frame = (now: number) => {
-			const t = now - t0;
+			// L'horodatage d'une image peut précéder t0 (début de l'image en cours) : jamais de temps négatif.
+			const t = Math.max(0, now - t0);
 			if (t >= total) return finish();
-			const i = Math.floor(t / per);
+			const i = Math.min(segs.length - 1, Math.floor(t / per));
 			const k = Math.min(1, (t - i * per) / STROKE_MS);
 			const seg = segs[i];
 			const n = Math.max(2, Math.round(k * (seg.length / 2)));
