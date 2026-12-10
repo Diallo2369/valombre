@@ -625,10 +625,12 @@ export const CH1_AUBERGE: Scene[] = [
 			{ who: 'berthe', text: 'Alors, ces rats ? La trappe est toujours là, hein. Moi je n’y descends pas.', if: [{ firstVisit: false }, { quest: 'q-cave', status: 'active' }, { notVisited: 'cave' }] },
 			{ who: 'narrateur', text: 'Sous le buffet, les rats couinent toujours. Berthe tourne sa soupe en jetant des coups d’œil inquiets vers la trappe.', if: [{ quest: 'q-cave', status: 'active' }, { visited: 'cave' }] },
 			{ who: 'narrateur', text: 'Tout est calme, maintenant : plus un rat dans la cuisine. Berthe chantonne en remuant sa soupe.', if: [{ quest: 'q-cave', status: 'done' }] },
+			{ who: 'berthe', text: 'Alors ? Plus un bruit, en bas… Venez par ici, mes poussins, que je vous paie !', if: [{ flag: 'cave-finie' }, { notFlag: 'cave-payee' }] },
 		],
 		onEnter: [{ quest: 'q-cave', status: 'active' }],
 		choices: [
 			{ label: 'Soulever la trappe et descendre à la cave', to: 'cave', if: [{ quest: 'q-cave', status: 'active' }] },
+			{ label: 'Réclamer sa récompense à Berthe', to: 'cave-recompense', if: [{ flag: 'cave-finie' }, { notFlag: 'cave-payee' }] },
 		],
 	},
 	/*
@@ -875,14 +877,8 @@ export const CH1_AUBERGE: Scene[] = [
 		media: { image: 'img-cave', music: 'mus-auberge', ambience: 'amb-cave' },
 		lines: [
 			{ who: 'narrateur', text: 'La petite créature file par le soupirail en laissant derrière elle un filet de brume. Les rats, eux, reviennent tranquillement grignoter leurs miettes à leur place.' },
-			{ who: 'berthe', text: 'Plus un couinement ! Vous êtes des champions ! Tenez, une potion de ma grand-mère, les quatre pièces promises sur le tableau… et le lard fumé de la cheminée. Vous l’avez bien mérité.', if: [{ notFlag: 'cave-penitence' }] },
-			{
-				who: 'berthe',
-				text: 'Plus un couinement ! Tenez, une potion de ma grand-mère. Mais pas de pièces cette fois, mes poussins, et pas de lard : ça, c’était pour la main dans le sac. Merci quand même, hein.',
-				if: [{ flag: 'cave-penitence' }],
-			},
 		],
-		onEnter: [{ addItem: 'potion' }, { setFlag: 'pff-chasse' }, { setFlag: 'cave-finie' }, { gold: 4, if: [{ notFlag: 'cave-penitence' }] }, { addItem: 'lard', if: [{ notFlag: 'cave-penitence' }] }, { setFlag: 'lard-fini' }],
+		onEnter: [{ setFlag: 'pff-chasse' }, { setFlag: 'cave-finie' }],
 		choices: [{ label: 'Inspecter la cave', to: 'cave-calme' }],
 	},
 	{
@@ -894,14 +890,9 @@ export const CH1_AUBERGE: Scene[] = [
 		media: { image: 'img-cave', music: 'mus-auberge', ambience: 'amb-cave' },
 		lines: [
 			{ who: 'narrateur', text: 'Pff bondit hors du tonneau et disparaît par le soupirail en couinant. Les rats reviennent à leur place, rassurés.' },
-			{ who: 'narrateur', text: 'Dommage : il avait l’air de vouloir dire quelque chose… Berthe, elle, est ravie : une potion, quatre pièces et le lard fumé de la cheminée, pour la peine.', if: [{ notFlag: 'cave-penitence' }] },
-			{
-				who: 'narrateur',
-				text: 'Dommage : il avait l’air de vouloir dire quelque chose… Berthe, elle, est ravie : une potion pour la peine. Mais pas une pièce, et pas de lard : « Ça, c’était pour la main dans le sac ! »',
-				if: [{ flag: 'cave-penitence' }],
-			},
+			{ who: 'narrateur', text: 'Dommage : il avait l’air de vouloir dire quelque chose…' },
 		],
-		onEnter: [{ quest: 'q-cave', status: 'done' }, { addItem: 'potion' }, { setFlag: 'cave-finie' }, { gold: 4, if: [{ notFlag: 'cave-penitence' }] }, { addItem: 'lard', if: [{ notFlag: 'cave-penitence' }] }, { setFlag: 'lard-fini' }],
+		onEnter: [{ quest: 'q-cave', status: 'done' }, { setFlag: 'cave-finie' }],
 		choices: [{ label: 'Inspecter la cave', to: 'cave-calme' }],
 	},
 	{
@@ -917,21 +908,37 @@ export const CH1_AUBERGE: Scene[] = [
 			{ who: 'pff', text: 'Grande Dame Grise triste. Très triste. Quelqu’un a volé sa pierre qui brille. Alors elle dort, et la Grise déborde partout, et Pff tombe dans tonneau.' },
 			{ who: 'pff', text: 'Pff connaît chemin secret sous les racines ! Pff vient avec vous ? Oui ? Oui !' },
 			{ who: 'pff', text: 'Sur la route, c’était Pff ! Pff vous a suivis jusqu’ici. Pff a eu peur de la grosse dame à la porte, alors Pff est passé par le soupirail.', if: [{ flag: 'vu-brumelin' }] },
-			{
-				who: 'narrateur',
-				text: 'Sans attendre la réponse, Pff saute dans votre sac et ne laisse dépasser que ses deux oreilles. Berthe passe la tête par la trappe et n’en revient pas : plus un rat ne bouge. Elle vous lance les quatre pièces promises, et le lard fumé de la cheminée, enveloppé dans un torchon.',
-				if: [{ notFlag: 'cave-penitence' }],
-			},
-			// Le rachat : avoir été doux avec la petite bête efface le lard chipé.
-			{
-				who: 'narrateur',
-				text: 'Sans attendre la réponse, Pff saute dans votre sac et ne laisse dépasser que ses deux oreilles. Berthe passe la tête par la trappe et n’en revient pas : plus un rat ne bouge, et vous avez été si doux avec la petite bête…',
-				if: [{ flag: 'cave-penitence' }],
-			},
-			{ who: 'berthe', text: 'Bon. Pour le lard, on est quittes. Tenez, vos quatre pièces, et le lard avec : vous l’avez bien gagné.', if: [{ flag: 'cave-penitence' }] },
+			{ who: 'narrateur', text: 'Sans attendre la réponse, Pff saute dans votre sac et ne laisse dépasser que ses deux oreilles.' },
 		],
-		onEnter: [{ setFlag: 'pff-ami' }, { clue: 'pff' }, { quest: 'q-cave', status: 'done' }, { setFlag: 'cave-finie' }, { gold: 4 }, { addItem: 'lard' }, { setFlag: 'lard-fini' }],
+		onEnter: [{ setFlag: 'pff-ami' }, { clue: 'pff' }, { quest: 'q-cave', status: 'done' }, { setFlag: 'cave-finie' }],
 		choices: [{ label: 'Inspecter la cave', to: 'cave-calme' }],
+	},
+	/*
+	 * La récompense de la cave, qu'on vient chercher en remontant : la potion, les pièces et le lard fumé.
+	 * Le lard chipé : ni pièces ni lard… sauf si l'on s'est fait ami de Pff (le rachat). La pastille du lard disparaît.
+	 */
+	{
+		id: 'cave-recompense',
+		place: 'cuisine',
+		title: 'La récompense de Berthe',
+		chapter: 1,
+		zone: 'auberge',
+		media: { image: 'img-cuisine', closeup: 'img-gros-plan-berthe', music: 'mus-auberge', ambience: 'amb-cuisine' },
+		lines: [
+			{ who: 'narrateur', text: 'Pff sort la tête de votre sac. Berthe pousse un cri… puis éclate de rire.', if: [{ flag: 'pff-ami' }] },
+			{ who: 'berthe', text: 'C’était donc lui, mon fantôme de cave ? Une petite bête comme ça, qui fait peur à tous mes rats !', if: [{ flag: 'pff-ami' }] },
+			{ who: 'berthe', text: 'Plus un couinement ! Vous êtes des champions ! Tenez : les quatre pièces promises sur le tableau… et le lard fumé de la cheminée. Vous l’avez bien mérité.', if: [{ notFlag: 'cave-penitence' }] },
+			{ who: 'berthe', text: 'Et vous avez été si doux avec la petite bête… Bon. Pour le lard, on est quittes. Tenez, vos quatre pièces, et le lard avec : vous l’avez bien gagné.', if: [{ flag: 'cave-penitence' }, { flag: 'pff-ami' }] },
+			{ who: 'berthe', text: 'Plus un couinement, merci. Mais pas de pièces cette fois, mes poussins, et pas de lard : ça, c’était pour la main dans le sac.', if: [{ flag: 'cave-penitence' }, { notFlag: 'pff-ami' }] },
+			{ who: 'berthe', text: 'Et une potion de ma grand-mère, pour la route. On ne sait jamais.', if: [{ notFlag: 'pff-ami' }] },
+		],
+		onEnter: [
+			{ setFlag: 'cave-payee' },
+			{ setFlag: 'lard-fini' },
+			{ addItem: 'potion', if: [{ notFlag: 'pff-ami' }] },
+			{ gold: 4, if: [{ any: [{ notFlag: 'cave-penitence' }, { flag: 'pff-ami' }] }] },
+			{ addItem: 'lard', if: [{ any: [{ notFlag: 'cave-penitence' }, { flag: 'pff-ami' }] }] },
+		],
 	},
 
 	/* ---- Le vieux mur de la cave : la rune des veilleurs, puis la crypte (la carte des veilleurs) ---- */
