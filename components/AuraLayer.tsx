@@ -78,18 +78,17 @@ void main() {
 	float h = 0.024 + 0.05 * up - 0.014 * down;
 	float reach = h * (0.3 + 1.7 * n);
 	float f = d > 0.0 ? clamp(1.0 - d / reach, 0.0, 1.0) : 0.0;
-	// Dans le joint, une lueur qui va et vient (pas un tube de néon continu).
-	float rim = d <= 0.0 ? smoothstep(-0.006, 0.0, d) * smoothstep(0.4, 0.8, n) * 0.8 : 0.0;
 	// Les langues se séparent par endroits, se rejoignent ailleurs ; jamais éteintes tout à fait (le feu fait le tour).
 	float tongues = 0.2 + 0.8 * smoothstep(0.38, 0.75, n + 0.2 * (1.0 - clamp(d / h, 0.0, 1.0)));
-	float flame = max(pow(f, 1.6) * tongues, rim);
+	// Rien sur la pierre elle-même : le feu naît pile au bord et ne déborde que dehors.
+	float flame = pow(f, 1.6) * tongues;
 
 	// Les filaments : des crêtes fines dans un bruit qui monte et dérive, qui s'étirent loin du bord.
 	vec2 fq = p * vec2(14.0, 7.0) + vec2(w * 1.4 + t * 0.12, t * 0.8);
 	float ridge = 1.0 - abs(2.0 * fbm(fq) - 1.0);
-	float fil = smoothstep(0.9, 1.0, ridge) * exp(-max(d, 0.0) / (h * 1.5)) * smoothstep(-0.004, 0.004, d);
+	float fil = smoothstep(0.9, 1.0, ridge) * exp(-max(d, 0.0) / (h * 1.5)) * smoothstep(0.0, 0.004, d);
 	// Un voile de vapeur, par nappes, tout près du bord (sans teinter tout le mur).
-	float vapor = smoothstep(0.4, 0.8, fbm(q * 0.7 + vec2(t * 0.1, t * 0.35))) * exp(-max(d, 0.0) / (h * 0.9)) * smoothstep(-0.004, 0.006, d) * 0.3;
+	float vapor = smoothstep(0.4, 0.8, fbm(q * 0.7 + vec2(t * 0.1, t * 0.35))) * exp(-max(d, 0.0) / (h * 0.9)) * smoothstep(0.0, 0.006, d) * 0.3;
 
 	// Le bord respire, plus vif dans les joints.
 	float ang = atan(e.y, e.x);

@@ -2,9 +2,9 @@
 Détoure une forme claire du décor (ex. la pierre du vieux mur) et en fait un champ de distance, pour les flammes
 du shader (components/AuraLayer.tsx) : elles naissent pile sur le vrai contour de l'image.
 
-  python3 scripts/masque-aura.py <image> <sortie.png> <x%> <y%> [seuil]
+  python3 scripts/masque-aura.py <image> <sortie.png> <x%> <y%> [seuil] [flou] [bleu]
 
-<x%> <y%> : un point dans la forme. Le seuil (luminosité 0-255, 70 par défaut) sépare la forme de ses joints
+<x%> <y%> : un point dans la forme. Le seuil (luminosité 0-255, 45 par défaut) sépare la forme de ses joints
 sombres ; les joints bleutés (la lueur qui suinte) l'arrêtent aussi.
 La sortie : v = 0,5 + distance / (2 × PORTEE) (distance en pixels de la grille, positive dehors), sur 16 bits
 (rouge = poids fort, vert = poids faible) : en 8 bits, les flammes faisaient des marches.
@@ -15,8 +15,8 @@ from collections import deque
 import numpy as np
 from PIL import Image, ImageFilter
 
-W, H = 960, 540
-PORTEE = 96  # pixels de la grille codés de part et d'autre du bord (toujours 10 % de la largeur)
+W, H = 0, 0  # la grille : l'image en pleine définition (calée au pixel)
+PORTEE = 0  # pixels codés de part et d'autre du bord : toujours 10 % de la largeur
 
 
 def chamfer(inside):
@@ -51,11 +51,16 @@ def chamfer(inside):
 
 def main():
     src, out, sx, sy = sys.argv[1], sys.argv[2], float(sys.argv[3]), float(sys.argv[4])
-    seuil = int(sys.argv[5]) if len(sys.argv) > 5 else 70
-    rgb = np.asarray(Image.open(src).convert('RGB').resize((W, H)).filter(ImageFilter.GaussianBlur(2))).astype(int)
+    seuil = int(sys.argv[5]) if len(sys.argv) > 5 else 45
+    global W, H, PORTEE
+    pic = Image.open(src).convert('RGB')
+    W, H = pic.size
+    PORTEE = W // 10
+    rgb = np.asarray(pic.filter(ImageFilter.GaussianBlur(1.5))).astype(int)
     lum = rgb.mean(axis=2)
     # Les joints : sombres, ou bleutés quand la lueur magique y suinte (bleu au-dessus du rouge). Ils arrêtent la forme.
-    joint = rgb[..., 2] - rgb[..., 0] > -12
+    bleu = int(sys.argv[7]) if len(sys.argv) > 7 else -17
+    joint = rgb[..., 2] - rgb[..., 0] > bleu
     # La forme : tout ce qui est clair et relié au point donné.
     seed = (int(sy / 100 * H), int(sx / 100 * W))
     mask = np.zeros((H, W), bool)
@@ -79,7 +84,7 @@ def main():
                 outside[ny, nx] = True
                 q.append((ny, nx))
     mask = ~outside
-    m = Image.fromarray((mask * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(int(sys.argv[6]) if len(sys.argv) > 6 else 8))
+    m = Image.fromarray((mask * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(float(sys.argv[6]) if len(sys.argv) > 6 else 3))
     mask = np.asarray(m) >= 128
     # Distance signée : positive dehors, négative dedans.
     dist = chamfer(mask) - chamfer(~mask)
