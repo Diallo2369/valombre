@@ -987,14 +987,15 @@ export const CH1_AUBERGE: Scene[] = [
 		media: { image: 'img-mur-rune', music: 'mus-mystere', ambience: 'amb-cave' },
 		/*
 		 * La rune se trace ici, et reste sur la pierre tant qu'on ne repart pas. Sans le parchemin, le mage tente une rune
-		 * au hasard (jet difficile) ; raté, l'indice et la quête de l'alphabet. Avec le parchemin déroulé, on choisit
-		 * laquelle tracer parmi quatre, en comparant au parchemin : la bonne (la Porte) ouvre la crypte.
+		 * au hasard : elle se brise toujours (pas de dé), et l'indice et la quête de l'alphabet s'annoncent. Avec le
+		 * parchemin déroulé, on choisit laquelle tracer parmi quatre, en comparant au parchemin : la bonne (la Porte)
+		 * ouvre la crypte.
 		 */
 		lines: [
 			{ who: 'narrateur', text: 'Vous vous approchez du vieux mur. Au centre, une grande pierre lisse, plus claire que les autres. Un filet de lueur bleue suinte de ses joints.', if: [{ notFlag: 'crypte-ouverte' }] },
 			{ who: 'narrateur', text: 'Dans la pierre, un creux en forme de rune, comme si on avait arraché une clé. Le creux est usé par le temps : on devine seulement, en bas, deux traits qui se croisent.', if: [{ notFlag: 'crypte-ouverte' }] },
 			{ who: 'pff', text: 'Pff ! Ça sent l’eau froide… et la vieille chanson !', if: [{ flag: 'pff-ami' }, { notItem: 'parchemin-veilleurs' }] },
-			{ who: 'narrateur', text: 'Une vieille magie dort dans la pierre. Mais quelle rune tracer ? Au hasard, il faudrait beaucoup de chance… Les anciens disaient que les veilleurs écrivaient leurs secrets là où ils dormaient.', if: [{ tries: 1 }, { notFlag: 'aide-rune' }] },
+			{ who: 'narrateur', text: 'Une vieille magie dort dans la pierre. Mais quelle rune tracer ? Au hasard, ça ne marchera jamais… Les anciens disaient que les veilleurs écrivaient leurs secrets là où ils dormaient.', if: [{ any: [{ tries: 1 }, { flag: 'rune-hasard' }] }, { notFlag: 'aide-rune' }] },
 			{ who: 'narrateur', text: 'Le mage se tient prêt devant la pierre. Laquelle de ces runes tracer ?', if: [{ flag: 'aide-rune' }, { notFlag: 'crypte-ouverte' }] },
 			{ who: 'narrateur', text: 'La grande pierre a glissé sur le côté. Derrière, quelques marches descendent dans une lueur bleue.', if: [{ flag: 'crypte-ouverte' }] },
 		],
@@ -1005,21 +1006,13 @@ export const CH1_AUBERGE: Scene[] = [
 				effects: [{ setFlag: 'aide-rune' }],
 			},
 		},
-		// Sans le parchemin : une rune au hasard, aux dés.
+		// Sans le parchemin : le mage trace une rune au hasard, et elle se brise toujours (l'indice, la quête de l'alphabet).
 		talents: {
 			mage: {
 				if: [{ notFlag: 'aide-rune' }, { notFlag: 'crypte-ouverte' }],
-				roll: {
-					stat: 'esprit',
-					difficulty: 'difficile',
-					failure: {
-						text: 'Le mage trace une rune, au hasard… Le trait grésille, se tord, et la rune s’éteint à moitié. Le mur ne bouge pas.',
-						// L'indice du conteur s'affiche, et la quête de l'alphabet s'annonce.
-						effects: [{ rune: 'mur', ok: false }, { quest: 'q-alphabet', status: 'active', if: [{ quest: 'q-alphabet', status: 'none' }] }],
-					},
-				},
-				text: 'Le mage trace une rune, au hasard… et c’est la bonne ! Elle s’allume d’un bleu de glace. Un grondement sourd, et la grande pierre recule, puis glisse sur le côté.',
-				effects: [{ rune: 'mur', ok: true }, { setFlag: 'crypte-ouverte' }, { xp: 1 }],
+				again: true,
+				text: 'Le mage trace une rune, au hasard… Le trait grésille, se tord, et la rune s’éteint à moitié. Le mur ne bouge pas.',
+				effects: [{ rune: 'mur', ok: false }, { setFlag: 'rune-hasard' }, { quest: 'q-alphabet', status: 'active', if: [{ quest: 'q-alphabet', status: 'none' }] }],
 			},
 		},
 		choices: [

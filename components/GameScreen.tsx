@@ -802,7 +802,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 
 	/* ---------------- Rendu ---------------- */
 	return (
-		<div className={`game${fighting ? ' game--fight' : ' game--cinema'}${puzzleOpen ? ' is-puzzle' : ''}${puzzleOpen && questPop ? ' is-announcing' : ''}${telling === scene.id ? ' is-telling' : ''}`}>
+		<div className={`game${fighting ? ' game--fight' : ' game--cinema'}${puzzleOpen ? ' is-puzzle' : ''}${puzzleOpen && questPop ? ' is-announcing' : ''}${telling === scene.id ? ' is-telling' : ''}${runeCast?.drawing && runeCast.scene === scene.id ? ' is-casting' : ''}`}>
 			{/* En haut, au centre : où l'on est, et ce qu'on cherche (🎯). Dans le coin : le son et les réglages. */}
 			<header className="game__bar" ref={barRef}>
 				<div className="game__home">

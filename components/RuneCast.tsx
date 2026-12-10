@@ -85,7 +85,8 @@ export function RuneCast({ rune, ok, sigil, onPeak, onDone }: { rune: string; ok
 	return (
 		<div
 			className={`rune-cast ${ok ? 'is-ok' : 'is-broken'}${done ? ' is-done' : ''}`}
-			style={{ left: `${cast.at.x}%`, top: `${cast.at.y}%`, height: `${cast.at.h}%` }}
+			// Largeur explicite (le cadre est en 16:9) : un bloc absolu ne tient pas toujours sa largeur de l'aspect-ratio seul.
+			style={{ left: `${cast.at.x}%`, top: `${cast.at.y}%`, height: `${cast.at.h}%`, width: `${(cast.at.h * 9) / 16}%` }}
 			aria-hidden="true"
 		>
 			<TraceSurface ratio={1} strokes={strokes} onChange={() => undefined} tone="frost" label="" pen={pen} className="rune-cast__trace" />

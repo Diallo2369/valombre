@@ -374,6 +374,18 @@ $scene-shade: linear-gradient(0deg, rgb(8 11 18 / 92%) 0%, rgb(8 11 18 / 70%) 32
 		}
 	}
 
+	/* Une rune se trace sur la pierre du décor : le récit et les choix s'effacent le temps du tracé, puis reviennent. */
+	.game__dialog,
+	.minimap {
+		transition: opacity 0.4s ease;
+	}
+
+	&.is-casting .game__dialog,
+	&.is-casting .minimap {
+		opacity: 0;
+		pointer-events: none;
+	}
+
 	/* Les héros, à gauche, à mi-hauteur. */
 	.game__party {
 		position: absolute;
@@ -8117,8 +8129,7 @@ $dice-colors: (
  */
 .rune-cast {
 	position: absolute;
-	z-index: 1;
-	aspect-ratio: 1;
+	z-index: 2;
 	translate: -50% -50%;
 	pointer-events: none;
 
