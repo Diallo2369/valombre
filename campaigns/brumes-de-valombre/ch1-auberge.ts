@@ -1010,7 +1010,7 @@ export const CH1_AUBERGE: Scene[] = [
 			mage: {
 				if: [{ notFlag: 'aide-rune' }, { notFlag: 'crypte-ouverte' }],
 				again: true,
-				text: 'Le mage trace une rune, au hasard… Le trait grésille, se tord, et la rune s’éteint à moitié. Le mur ne bouge pas. Les anciens disaient que les veilleurs écrivaient leurs secrets là où ils dormaient.',
+				text: 'Le mage trace une rune, au hasard… Le trait grésille, se tord, et la rune s’éteint à moitié. Il ne se passe rien… Connais-tu le codex runique ? Les anciens disaient que les veilleurs en avaient un, et qu’ils écrivaient leurs secrets là où ils dormaient.',
 				effects: [{ rune: 'mur', ok: false }, { quest: 'q-alphabet', status: 'active', if: [{ quest: 'q-alphabet', status: 'none' }] }],
 			},
 		},
