@@ -974,7 +974,6 @@ export const CH1_AUBERGE: Scene[] = [
 			{ who: 'pff', text: 'Pff ! Ça sent l’eau froide… et la vieille chanson !', if: [{ flag: 'pff-ami' }, { notItem: 'parchemin-veilleurs' }] },
 			{ who: 'narrateur', text: 'Une vieille magie dort dans la pierre. Mais quelle rune tracer ? Au hasard, il faudrait beaucoup de chance… Les anciens disaient que les veilleurs écrivaient leurs secrets là où ils dormaient.', if: [{ tries: 1 }, { notFlag: 'aide-rune' }] },
 		],
-		onEnter: [{ quest: 'q-alphabet', status: 'active', if: [{ notItem: 'parchemin-veilleurs' }, { quest: 'q-alphabet', status: 'none' }] }],
 		uses: {
 			'parchemin-veilleurs': {
 				text: 'Vous déroulez le parchemin des veilleurs contre le mur. Rune après rune, vous comparez… Celle-là ! « Ouvrir le passage » : un toit pointu, deux traits qui se croisent en bas. Exactement le creux de la pierre. Reste à la tracer, et ça, c’est un travail de mage.',
@@ -991,7 +990,8 @@ export const CH1_AUBERGE: Scene[] = [
 					easy: { if: [{ flag: 'aide-rune' }], difficulty: 'moyen' },
 					failure: {
 						text: 'Le trait dérape. La rune grésille, se tord… et se brise en étincelles grises. Le mur ne bouge pas. Le mage souffle sur ses doigts engourdis : il faudra recommencer, plus calmement.',
-						effects: [{ rune: 'mur', ok: false }],
+						// Raté au hasard (sans le parchemin) : l'indice du conteur s'affiche, et la quête de l'alphabet s'annonce.
+						effects: [{ rune: 'mur', ok: false }, { quest: 'q-alphabet', status: 'active', if: [{ notFlag: 'aide-rune' }, { quest: 'q-alphabet', status: 'none' }] }],
 					},
 				},
 				text: 'Le mage pose deux doigts sur la pierre et trace une rune, lentement. Un trait, puis un autre… La rune s’allume d’un bleu de glace. Un grondement sourd, et la grande pierre recule, puis glisse sur le côté.',
