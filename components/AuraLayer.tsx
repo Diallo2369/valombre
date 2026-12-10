@@ -24,6 +24,8 @@ uniform vec2 uC;      // centre (en largeurs d'image ; y vers le bas)
 uniform vec2 uR;      // demi-axes (en largeurs d'image)
 uniform float uK;     // intensité
 uniform sampler2D uMask; // le vrai contour, détouré dans l'image (scripts/masque-aura.py)
+uniform sampler2D uImg;  // l'image du décor elle-même : le mur et ses flammes, dessinés ensemble (calés au pixel)
+uniform float uHasImg;
 uniform float uHasMask;
 uniform vec2 uMaskSize;
 
@@ -100,7 +102,12 @@ void main() {
 	vec3 core = vec3(0.92, 0.98, 1.0);
 	vec3 col = mix(deep, ice, smoothstep(0.15, 0.6, flame + fil * 0.5));
 	col = mix(col, core, smoothstep(0.7, 1.0, flame));
-	gl_FragColor = vec4(col * a, a);
+	if (uHasImg > 0.5) {
+		vec3 wall = texture2D(uImg, vec2(gl_FragCoord.x / uRes.x, 1.0 - gl_FragCoord.y / uRes.y)).rgb;
+		gl_FragColor = vec4(wall * (1.0 - a) + col * a, 1.0);
+	} else {
+		gl_FragColor = vec4(col * a, a);
+	}
 }
 `;
 
@@ -115,7 +122,8 @@ function compile(gl: WebGLRenderingContext, type: number, src: string) {
 	return s;
 }
 
-export function AuraLayer({ lights }: { lights: Light[] }) {
+/** `image` : l'image du décor ; elle est redessinée dans le canevas, sous les flammes, pour qu'elles tombent pile sur la forme. */
+export function AuraLayer({ lights, image }: { lights: Light[]; image?: string }) {
 	const canvas = useRef<HTMLCanvasElement>(null);
 
 	useEffect(() => {
@@ -145,11 +153,30 @@ export function AuraLayer({ lights }: { lights: Light[] }) {
 		gl.enableVertexAttribArray(loc);
 		gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
 		const u = (name: string) => gl.getUniformLocation(prog, name);
-		const [uRes, uTime, uC, uR, uK, uMask, uHasMask, uMaskSize] = ['uRes', 'uTime', 'uC', 'uR', 'uK', 'uMask', 'uHasMask', 'uMaskSize'].map(u);
+		const [uRes, uTime, uC, uR, uK, uMask, uHasMask, uMaskSize, uImg, uHasImg] = ['uRes', 'uTime', 'uC', 'uR', 'uK', 'uMask', 'uHasMask', 'uMaskSize', 'uImg', 'uHasImg'].map(u);
 		let maskSize: [number, number] = [1, 1];
 		// Le contour détouré de la forme (s'il y en a un) : chargé à part, les flammes s'y calent dès qu'il arrive.
 		let hasMask = 0;
 		const tex = gl.createTexture();
+		const imgTex = gl.createTexture();
+		let hasImg = 0;
+		if (image) {
+			const pic = new Image();
+			pic.onload = () => {
+				gl.activeTexture(gl.TEXTURE1);
+				gl.bindTexture(gl.TEXTURE_2D, imgTex);
+				gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.BROWSER_DEFAULT_WEBGL);
+				gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, pic);
+				gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+				gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+				gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+				gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+				gl.activeTexture(gl.TEXTURE0);
+				hasImg = 1;
+				if (still) raf = requestAnimationFrame(draw);
+			};
+			pic.src = image;
+		}
 		if (aura.mask) {
 			const img = new Image();
 			img.onload = () => {
@@ -170,8 +197,10 @@ export function AuraLayer({ lights }: { lights: Light[] }) {
 		}
 
 		const resize = () => {
-			const w = Math.max(1, Math.round(el.clientWidth * SCALE));
-			const h = Math.max(1, Math.round(el.clientHeight * SCALE));
+			// Le mur redessiné dans le canevas : en pleine définition (sinon l'image serait floue).
+			const k = image ? Math.min(window.devicePixelRatio || 1, 1.5) : SCALE;
+			const w = Math.max(1, Math.round(el.clientWidth * k));
+			const h = Math.max(1, Math.round(el.clientHeight * k));
 			if (el.width !== w || el.height !== h) {
 				el.width = w;
 				el.height = h;
@@ -193,6 +222,8 @@ export function AuraLayer({ lights }: { lights: Light[] }) {
 			gl.uniform2f(uR, aura.size ?? 0.25, aura.ry ?? aura.size ?? 0.25);
 			gl.uniform1f(uK, aura.intensity ?? 1);
 			gl.uniform1i(uMask, 0);
+			gl.uniform1i(uImg, 1);
+			gl.uniform1f(uHasImg, hasImg);
 			gl.uniform1f(uHasMask, hasMask);
 			gl.uniform2f(uMaskSize, maskSize[0], maskSize[1]);
 			gl.clearColor(0, 0, 0, 0);
@@ -207,9 +238,10 @@ export function AuraLayer({ lights }: { lights: Light[] }) {
 			ro.disconnect();
 			gl.deleteBuffer(buf);
 			gl.deleteTexture(tex);
+			gl.deleteTexture(imgTex);
 			gl.deleteProgram(prog);
 		};
-	}, [lights]);
+	}, [lights, image]);
 
 	if (!lights.some((l) => l.kind === 'aura')) return null;
 	return <canvas ref={canvas} className="aura-layer" aria-hidden="true" />;

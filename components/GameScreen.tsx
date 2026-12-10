@@ -968,7 +968,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 									placeholder={scene.title}
 								/>
 								<LightLayer key={stageImage} lights={(stageImage && campaign.lights?.[stageImage]) || NO_LIGHTS} />
-								<AuraLayer key={`aura-${stageImage}`} lights={(stageImage && campaign.lights?.[stageImage]) || NO_LIGHTS} />
+								<AuraLayer key={`aura-${stageImage}`} lights={(stageImage && campaign.lights?.[stageImage]) || NO_LIGHTS} image={stageImage ? media[stageImage] : undefined} />
 								{runeCast && runeCast.scene === scene.id ? (
 									<RuneCast
 										key={runeCast.n}
