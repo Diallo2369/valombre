@@ -138,13 +138,16 @@ export function MapView({
     const to = el.getBoundingClientRect();
     if (!to.width) return;
     const k = from.width / to.width;
-    el.animate(
+    const anim = el.animate(
       [
         { transformOrigin: "0 0", transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${k})`, borderRadius: `${14 / k}px` },
         { transformOrigin: "0 0", transform: "none" },
       ],
       { duration: 650, easing: "cubic-bezier(0.65, 0, 0.25, 1)" },
     );
+    // Annulée au démontage : sinon (React en mode strict relance l'effet) la seconde mesure tombe sur la carte déjà
+    // réduite par la première animation, et la carte ne grandit plus du tout.
+    return () => anim.cancel();
     // Seulement à l'ouverture.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
