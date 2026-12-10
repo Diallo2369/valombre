@@ -7,7 +7,7 @@ import type { Light } from '@/engine/types';
  * Des flammes magiques bleu glacé autour d'une forme du décor (la pierre du vieux mur), dessinées par un shader
  * WebGL : de vraies langues de feu qui montent en ondulant le long du bord, reliées entre elles, et des filaments
  * vaporeux qui s'en échappent. Le tout est un bruit fractal déformé (domain warping) qui défile vers le haut.
- * Les lumières « aura » de la scène donnent la forme (un rectangle aux coins très arrondis) (x, y : centre en % ; size : demi-largeur, ry : demi-hauteur,
+ * Les lumières « aura » de la scène donnent la forme : son contour détouré dans l'image (`mask`), sinon un rectangle aux coins très arrondis (x, y : centre en % ; size : demi-largeur, ry : demi-hauteur,
  * en fraction de la largeur de l'image). Avec « réduire les animations », une seule image fixe.
  */
 
@@ -23,6 +23,8 @@ uniform float uTime;
 uniform vec2 uC;      // centre (en largeurs d'image ; y vers le bas)
 uniform vec2 uR;      // demi-axes (en largeurs d'image)
 uniform float uK;     // intensité
+uniform sampler2D uMask; // le vrai contour, détouré dans l'image (scripts/masque-aura.py)
+uniform float uHasMask;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
@@ -47,6 +49,8 @@ void main() {
 	// Distance au bord, à peu près en largeurs d'image (positive dehors).
 	float Ln = max(length(e), 1e-4);
 	float d = (L - 1.0) * mix(uR.x, uR.y, abs(e.y) / Ln);
+	// Avec le contour détouré : la distance au vrai bord de la pierre (codée ±48 px d'une grille de 480 de large).
+	if (uHasMask > 0.5) d = (texture2D(uMask, vec2(gl_FragCoord.x / uRes.x, 1.0 - gl_FragCoord.y / uRes.y)).r - 0.5) * 0.2;
 	// Le haut de la pierre : les flammes y montent plus haut ; en bas, à peine (le feu ne descend pas).
 	float up = clamp(-e.y / Ln, 0.0, 1.0);
 	float down = clamp(e.y / Ln, 0.0, 1.0);
@@ -128,7 +132,24 @@ export function AuraLayer({ lights }: { lights: Light[] }) {
 		gl.enableVertexAttribArray(loc);
 		gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
 		const u = (name: string) => gl.getUniformLocation(prog, name);
-		const [uRes, uTime, uC, uR, uK] = ['uRes', 'uTime', 'uC', 'uR', 'uK'].map(u);
+		const [uRes, uTime, uC, uR, uK, uMask, uHasMask] = ['uRes', 'uTime', 'uC', 'uR', 'uK', 'uMask', 'uHasMask'].map(u);
+		// Le contour détouré de la forme (s'il y en a un) : chargé à part, les flammes s'y calent dès qu'il arrive.
+		let hasMask = 0;
+		const tex = gl.createTexture();
+		if (aura.mask) {
+			const img = new Image();
+			img.onload = () => {
+				gl.bindTexture(gl.TEXTURE_2D, tex);
+				gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+				gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+				gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+				gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+				gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+				hasMask = 1;
+				if (still) raf = requestAnimationFrame(draw);
+			};
+			img.src = aura.mask;
+		}
 
 		const resize = () => {
 			const w = Math.max(1, Math.round(el.clientWidth * SCALE));
@@ -153,6 +174,8 @@ export function AuraLayer({ lights }: { lights: Light[] }) {
 			gl.uniform2f(uC, (aura.x ?? 50) / 100, ((aura.y ?? 50) / 100) * ratio);
 			gl.uniform2f(uR, aura.size ?? 0.25, aura.ry ?? aura.size ?? 0.25);
 			gl.uniform1f(uK, aura.intensity ?? 1);
+			gl.uniform1i(uMask, 0);
+			gl.uniform1f(uHasMask, hasMask);
 			gl.clearColor(0, 0, 0, 0);
 			gl.clear(gl.COLOR_BUFFER_BIT);
 			gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -164,6 +187,7 @@ export function AuraLayer({ lights }: { lights: Light[] }) {
 			cancelAnimationFrame(raf);
 			ro.disconnect();
 			gl.deleteBuffer(buf);
+			gl.deleteTexture(tex);
 			gl.deleteProgram(prog);
 		};
 	}, [lights]);

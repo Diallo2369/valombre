@@ -580,7 +580,7 @@ const OR = '255,205,110';
 
 export const LIGHTS: Record<string, Light[]> = {
 	// Calé sur l'image réelle (mesuré sur le fichier) : la grande pierre lisse au centre ; les flammes bleues sortent de ses joints.
-	'img-mur-rune': [{ kind: 'aura', x: 49.5, y: 50, size: 0.255, ry: 0.148 }],
+	'img-mur-rune': [{ kind: 'aura', x: 49.5, y: 50, size: 0.255, ry: 0.148, mask: '/medias/brumes-de-valombre/masques/mur-rune.png' }],
 	// Calé sur l'image réelle : fenêtre de l'auberge en haut à droite, yeux de Pff dans la brume à gauche.
 	'img-route-brume': [
 		brume,

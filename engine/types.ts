@@ -665,6 +665,8 @@ export interface Light {
 	y?: number;
 	size?: number;
 	ry?: number;
+	/** « aura » : le contour exact de la forme, détouré dans l'image (URL d'un champ de distance, scripts/masque-aura.py). */
+	mask?: string;
 	intensity?: number;
 	/** Couleur « r,g,b » (sinon celle du type). */
 	color?: string;
