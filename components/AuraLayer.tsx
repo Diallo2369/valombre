@@ -25,12 +25,25 @@ uniform vec2 uR;      // demi-axes (en largeurs d'image)
 uniform float uK;     // intensité
 uniform sampler2D uMask; // le vrai contour, détouré dans l'image (scripts/masque-aura.py)
 uniform float uHasMask;
+uniform vec2 uMaskSize;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
 	vec2 i = floor(p), f = fract(p);
 	vec2 u = f * f * (3.0 - 2.0 * f);
 	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+// Une case du contour, décodée (16 bits : rouge = poids fort, vert = poids faible).
+float maskAt(vec2 cell) {
+	vec4 m = texture2D(uMask, (cell + 0.5) / uMaskSize);
+	return (m.r * 255.0 * 256.0 + m.g * 255.0) / 65535.0;
+}
+// Interpolée à la main entre quatre cases : le filtre du GPU mélangerait poids fort et poids faible à tort.
+float maskDist(vec2 uv) {
+	vec2 g = uv * uMaskSize - 0.5;
+	vec2 c = floor(g), f = g - c;
+	float v = mix(mix(maskAt(c), maskAt(c + vec2(1.0, 0.0)), f.x), mix(maskAt(c + vec2(0.0, 1.0)), maskAt(c + vec2(1.0, 1.0)), f.x), f.y);
+	return (v - 0.5) * 0.2;
 }
 float fbm(vec2 p) {
 	float v = 0.0, a = 0.5;
@@ -49,8 +62,8 @@ void main() {
 	// Distance au bord, à peu près en largeurs d'image (positive dehors).
 	float Ln = max(length(e), 1e-4);
 	float d = (L - 1.0) * mix(uR.x, uR.y, abs(e.y) / Ln);
-	// Avec le contour détouré : la distance au vrai bord de la pierre (codée ±48 px d'une grille de 480 de large).
-	if (uHasMask > 0.5) d = (texture2D(uMask, vec2(gl_FragCoord.x / uRes.x, 1.0 - gl_FragCoord.y / uRes.y)).r - 0.5) * 0.2;
+	// Avec le contour détouré : la distance au vrai bord de la pierre (±10 % de la largeur, sur 16 bits rouge + vert).
+	if (uHasMask > 0.5) d = maskDist(vec2(gl_FragCoord.x / uRes.x, 1.0 - gl_FragCoord.y / uRes.y));
 	// Le haut de la pierre : les flammes y montent plus haut ; en bas, à peine (le feu ne descend pas).
 	float up = clamp(-e.y / Ln, 0.0, 1.0);
 	float down = clamp(e.y / Ln, 0.0, 1.0);
@@ -92,7 +105,7 @@ void main() {
 `;
 
 /** Le canevas est rendu plus petit puis agrandi : les flammes sont floues par nature, et ça ménage la machine. */
-const SCALE = 0.6;
+const SCALE = 0.75;
 
 function compile(gl: WebGLRenderingContext, type: number, src: string) {
 	const s = gl.createShader(type)!;
@@ -132,7 +145,8 @@ export function AuraLayer({ lights }: { lights: Light[] }) {
 		gl.enableVertexAttribArray(loc);
 		gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
 		const u = (name: string) => gl.getUniformLocation(prog, name);
-		const [uRes, uTime, uC, uR, uK, uMask, uHasMask] = ['uRes', 'uTime', 'uC', 'uR', 'uK', 'uMask', 'uHasMask'].map(u);
+		const [uRes, uTime, uC, uR, uK, uMask, uHasMask, uMaskSize] = ['uRes', 'uTime', 'uC', 'uR', 'uK', 'uMask', 'uHasMask', 'uMaskSize'].map(u);
+		let maskSize: [number, number] = [1, 1];
 		// Le contour détouré de la forme (s'il y en a un) : chargé à part, les flammes s'y calent dès qu'il arrive.
 		let hasMask = 0;
 		const tex = gl.createTexture();
@@ -140,9 +154,13 @@ export function AuraLayer({ lights }: { lights: Light[] }) {
 			const img = new Image();
 			img.onload = () => {
 				gl.bindTexture(gl.TEXTURE_2D, tex);
+				// Les valeurs telles quelles (ce sont des distances, pas des couleurs).
+				gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+				gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
 				gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
-				gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-				gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+				gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+				gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+				maskSize = [img.naturalWidth, img.naturalHeight];
 				gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
 				gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 				hasMask = 1;
@@ -176,6 +194,7 @@ export function AuraLayer({ lights }: { lights: Light[] }) {
 			gl.uniform1f(uK, aura.intensity ?? 1);
 			gl.uniform1i(uMask, 0);
 			gl.uniform1f(uHasMask, hasMask);
+			gl.uniform2f(uMaskSize, maskSize[0], maskSize[1]);
 			gl.clearColor(0, 0, 0, 0);
 			gl.clear(gl.COLOR_BUFFER_BIT);
 			gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);

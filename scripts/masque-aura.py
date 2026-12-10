@@ -6,7 +6,8 @@ du shader (components/AuraLayer.tsx) : elles naissent pile sur le vrai contour d
 
 <x%> <y%> : un point dans la forme. Le seuil (luminosité 0-255, 70 par défaut) sépare la forme de ses joints
 sombres ; les joints bleutés (la lueur qui suinte) l'arrêtent aussi.
-La sortie : rouge = 0,5 + distance / (2 × PORTEE) (distance en pixels de la grille, positive dehors).
+La sortie : v = 0,5 + distance / (2 × PORTEE) (distance en pixels de la grille, positive dehors), sur 16 bits
+(rouge = poids fort, vert = poids faible) : en 8 bits, les flammes faisaient des marches.
 """
 import sys
 from collections import deque
@@ -14,8 +15,8 @@ from collections import deque
 import numpy as np
 from PIL import Image, ImageFilter
 
-W, H = 480, 270
-PORTEE = 48  # pixels de la grille codés de part et d'autre du bord
+W, H = 960, 540
+PORTEE = 96  # pixels de la grille codés de part et d'autre du bord (toujours 10 % de la largeur)
 
 
 def chamfer(inside):
@@ -51,7 +52,7 @@ def chamfer(inside):
 def main():
     src, out, sx, sy = sys.argv[1], sys.argv[2], float(sys.argv[3]), float(sys.argv[4])
     seuil = int(sys.argv[5]) if len(sys.argv) > 5 else 70
-    rgb = np.asarray(Image.open(src).convert('RGB').resize((W, H)).filter(ImageFilter.GaussianBlur(1))).astype(int)
+    rgb = np.asarray(Image.open(src).convert('RGB').resize((W, H)).filter(ImageFilter.GaussianBlur(2))).astype(int)
     lum = rgb.mean(axis=2)
     # Les joints : sombres, ou bleutés quand la lueur magique y suinte (bleu au-dessus du rouge). Ils arrêtent la forme.
     joint = rgb[..., 2] - rgb[..., 0] > -12
@@ -78,12 +79,17 @@ def main():
                 outside[ny, nx] = True
                 q.append((ny, nx))
     mask = ~outside
-    m = Image.fromarray((mask * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(4))
+    m = Image.fromarray((mask * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(8))
     mask = np.asarray(m) >= 128
     # Distance signée : positive dehors, négative dedans.
     dist = chamfer(mask) - chamfer(~mask)
-    enc = np.clip(0.5 + dist / (2 * PORTEE), 0, 1)
-    Image.fromarray((enc * 255).round().astype(np.uint8)).save(out)
+    # Adoucie (le chanfrein fait de petites facettes) : deux passes de flou 5×5.
+    for _ in range(2):
+        pad = np.pad(dist, 2, mode='edge')
+        dist = sum(pad[dy:dy + H, dx:dx + W] for dy in range(5) for dx in range(5)) / 25
+    v = (np.clip(0.5 + dist / (2 * PORTEE), 0, 1) * 65535).round().astype(np.uint32)
+    rgb = np.stack([v >> 8, v & 255, np.zeros_like(v)], axis=2).astype(np.uint8)
+    Image.fromarray(rgb, 'RGB').save(out)
     print(f'{out} : {mask.mean() * 100:.1f} % de l’image dans la forme')
 
 
