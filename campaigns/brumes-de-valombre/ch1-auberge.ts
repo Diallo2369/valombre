@@ -877,13 +877,9 @@ export const CH1_AUBERGE: Scene[] = [
 				text: 'Plus un couinement ! Tenez, une potion de ma grand-mère. Mais pas de pièces cette fois, mes poussins : ça, c’était pour le pain. Merci quand même, hein.',
 				if: [{ flag: 'cave-penitence' }],
 			},
-			{ who: 'narrateur', text: 'Là où était le tonneau, vous remarquez un mur bien plus vieux que l’auberge. Un filet de lueur bleue suinte entre ses pierres.' },
 		],
 		onEnter: [{ addItem: 'potion' }, { setFlag: 'pff-chasse' }, { setFlag: 'cave-finie' }, { gold: 4, if: [{ notFlag: 'cave-penitence' }] }],
-		choices: [
-			{ label: 'Regarder ce vieux mur, au fond', to: 'vieux-mur' },
-			{ label: 'Remonter dans la cuisine', to: 'cuisine' },
-		],
+		choices: [{ label: 'Inspecter la cave', to: 'cave-calme' }],
 	},
 	{
 		id: 'pff-fuit',
@@ -900,13 +896,9 @@ export const CH1_AUBERGE: Scene[] = [
 				text: 'Dommage : il avait l’air de vouloir dire quelque chose… Berthe, elle, est ravie : une potion pour la peine. Mais pas une pièce : « Ça, c’était pour le pain ! »',
 				if: [{ flag: 'cave-penitence' }],
 			},
-			{ who: 'narrateur', text: 'Là où était le tonneau, vous remarquez un mur bien plus vieux que l’auberge. Un filet de lueur bleue suinte entre ses pierres.' },
 		],
 		onEnter: [{ quest: 'q-cave', status: 'done' }, { addItem: 'potion' }, { setFlag: 'cave-finie' }, { gold: 4, if: [{ notFlag: 'cave-penitence' }] }],
-		choices: [
-			{ label: 'Regarder ce vieux mur, au fond', to: 'vieux-mur' },
-			{ label: 'Remonter dans la cuisine', to: 'cuisine' },
-		],
+		choices: [{ label: 'Inspecter la cave', to: 'cave-calme' }],
 	},
 	{
 		id: 'pff-ami',
@@ -933,13 +925,9 @@ export const CH1_AUBERGE: Scene[] = [
 				if: [{ flag: 'cave-penitence' }],
 			},
 			{ who: 'berthe', text: 'Bon. Pour le pain, on est quittes. Tenez, vos quatre pièces : vous les avez bien gagnées.', if: [{ flag: 'cave-penitence' }] },
-			{ who: 'pff', text: 'Pff ! Là, derrière le tonneau… le vieux mur ! Il sent l’eau froide, et la vieille chanson. Pff a dormi contre, pour avoir moins peur.' },
 		],
 		onEnter: [{ setFlag: 'pff-ami' }, { clue: 'pff' }, { quest: 'q-cave', status: 'done' }, { setFlag: 'cave-finie' }, { gold: 4 }],
-		choices: [
-			{ label: 'Regarder ce vieux mur, au fond', to: 'vieux-mur' },
-			{ label: 'Remonter dans la cuisine', to: 'cuisine' },
-		],
+		choices: [{ label: 'Inspecter la cave', to: 'cave-calme' }],
 	},
 
 	/* ---- Le vieux mur de la cave : la rune des veilleurs, puis la crypte (la carte des veilleurs) ---- */
