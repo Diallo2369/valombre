@@ -1,10 +1,13 @@
-import type { Scene } from '@/engine/types';
+import type { Choice, Scene } from '@/engine/types';
 import { LEADS, POEME_STROPHES } from './bible';
 
 /**
  * CHAPITRE 1 — Une nuit au Chaudron Fêlé (intérieur de l'auberge)
  * Pivot : `salle-commune`. Tout ramène ici.
  */
+
+/** Les quatre runes proposées devant le vieux mur (lib/runes SIGILS) : une seule ouvre le passage, la Porte. */
+const RUNES_DU_MUR = ['lumiere', 'loup', 'porte', 'sommeil'];
 
 /** L'échoppe de Gaspard : la même pendant toute la conversation avec lui (on peut acheter à tout moment). */
 const GASPARD_SHOP: Scene['shop'] = {
@@ -982,39 +985,67 @@ export const CH1_AUBERGE: Scene[] = [
 		chapter: 1,
 		zone: 'auberge',
 		media: { image: 'img-mur-rune', music: 'mus-mystere', ambience: 'amb-cave' },
-		redirects: [{ if: [{ flag: 'crypte-ouverte' }], to: 'crypte' }],
+		/*
+		 * La rune se trace ici, et reste sur la pierre tant qu'on ne repart pas. Sans le parchemin, le mage tente une rune
+		 * au hasard (jet difficile) ; raté, l'indice et la quête de l'alphabet. Avec le parchemin déroulé, on choisit
+		 * laquelle tracer parmi quatre, en comparant au parchemin : la bonne (la Porte) ouvre la crypte.
+		 */
 		lines: [
-			{ who: 'narrateur', text: 'Vous vous approchez du vieux mur. Au centre, une grande pierre lisse, plus claire que les autres. Un filet de lueur bleue suinte de ses joints.' },
-			{ who: 'narrateur', text: 'Dans la pierre, un creux en forme de rune, comme si on avait arraché une clé. Le creux est usé par le temps : on devine seulement, en bas, deux traits qui se croisent.' },
+			{ who: 'narrateur', text: 'Vous vous approchez du vieux mur. Au centre, une grande pierre lisse, plus claire que les autres. Un filet de lueur bleue suinte de ses joints.', if: [{ notFlag: 'crypte-ouverte' }] },
+			{ who: 'narrateur', text: 'Dans la pierre, un creux en forme de rune, comme si on avait arraché une clé. Le creux est usé par le temps : on devine seulement, en bas, deux traits qui se croisent.', if: [{ notFlag: 'crypte-ouverte' }] },
 			{ who: 'pff', text: 'Pff ! Ça sent l’eau froide… et la vieille chanson !', if: [{ flag: 'pff-ami' }, { notItem: 'parchemin-veilleurs' }] },
 			{ who: 'narrateur', text: 'Une vieille magie dort dans la pierre. Mais quelle rune tracer ? Au hasard, il faudrait beaucoup de chance… Les anciens disaient que les veilleurs écrivaient leurs secrets là où ils dormaient.', if: [{ tries: 1 }, { notFlag: 'aide-rune' }] },
+			{ who: 'narrateur', text: 'Le mage se tient prêt devant la pierre. Laquelle de ces runes tracer ?', if: [{ flag: 'aide-rune' }, { notFlag: 'crypte-ouverte' }] },
+			{ who: 'narrateur', text: 'La grande pierre a glissé sur le côté. Derrière, quelques marches descendent dans une lueur bleue.', if: [{ flag: 'crypte-ouverte' }] },
 		],
 		uses: {
 			'parchemin-veilleurs': {
-				text: 'Vous déroulez le parchemin des veilleurs contre le mur. Rune après rune, vous comparez… Celle-là ! « Ouvrir le passage » : un toit pointu, deux traits qui se croisent en bas. Exactement le creux de la pierre. Reste à la tracer, et ça, c’est un travail de mage.',
+				if: [{ notFlag: 'crypte-ouverte' }],
+				text: 'Vous déroulez le parchemin des veilleurs contre le mur. Des runes, chacune avec son sens… Laquelle ouvrira ce mur ? Le mage s’approche, le doigt levé, prêt à tracer.',
 				effects: [{ setFlag: 'aide-rune' }],
-				again: true,
 			},
 		},
-		// Le mage trace la rune aux dés : au hasard, c'est difficile ; avec le parchemin déroulé (il sait laquelle), c'est moyen.
+		// Sans le parchemin : une rune au hasard, aux dés.
 		talents: {
 			mage: {
+				if: [{ notFlag: 'aide-rune' }, { notFlag: 'crypte-ouverte' }],
 				roll: {
 					stat: 'esprit',
 					difficulty: 'difficile',
-					easy: { if: [{ flag: 'aide-rune' }], difficulty: 'moyen' },
 					failure: {
-						text: 'Le trait dérape. La rune grésille, se tord… et se brise en étincelles grises. Le mur ne bouge pas. Le mage souffle sur ses doigts engourdis : il faudra recommencer, plus calmement.',
-						// Raté au hasard (sans le parchemin) : l'indice du conteur s'affiche, et la quête de l'alphabet s'annonce.
-						effects: [{ rune: 'mur', ok: false }, { quest: 'q-alphabet', status: 'active', if: [{ notFlag: 'aide-rune' }, { quest: 'q-alphabet', status: 'none' }] }],
+						text: 'Le mage trace une rune, au hasard… Le trait grésille, se tord, et la rune s’éteint à moitié. Le mur ne bouge pas.',
+						// L'indice du conteur s'affiche, et la quête de l'alphabet s'annonce.
+						effects: [{ rune: 'mur', ok: false }, { quest: 'q-alphabet', status: 'active', if: [{ quest: 'q-alphabet', status: 'none' }] }],
 					},
 				},
-				text: 'Le mage pose deux doigts sur la pierre et trace une rune, lentement. Un trait, puis un autre… La rune s’allume d’un bleu de glace. Un grondement sourd, et la grande pierre recule, puis glisse sur le côté.',
+				text: 'Le mage trace une rune, au hasard… et c’est la bonne ! Elle s’allume d’un bleu de glace. Un grondement sourd, et la grande pierre recule, puis glisse sur le côté.',
 				effects: [{ rune: 'mur', ok: true }, { setFlag: 'crypte-ouverte' }, { xp: 1 }],
-				to: 'crypte',
 			},
 		},
-		choices: [{ label: 'Retourner dans la cave', to: 'cave-calme' }],
+		choices: [
+			...RUNES_DU_MUR.map(
+				(r): Choice =>
+					r === 'porte'
+						? {
+								label: 'Tracer cette rune',
+								rune: r,
+								to: 'vieux-mur',
+								if: [{ flag: 'aide-rune' }, { notFlag: 'crypte-ouverte' }],
+								text: 'Le mage pose deux doigts sur la pierre et trace la rune, lentement… Elle s’allume d’un bleu de glace. Un grondement sourd, et la grande pierre recule, puis glisse sur le côté.',
+								effects: [{ rune: 'mur', ok: true, sigil: r }, { setFlag: 'crypte-ouverte' }, { xp: 1 }],
+							}
+						: {
+								label: 'Tracer cette rune',
+								rune: r,
+								to: 'vieux-mur',
+								if: [{ flag: 'aide-rune' }, { notFlag: 'crypte-ouverte' }],
+								text: 'Le mage trace la rune… Elle grésille, se tord, et s’éteint à moitié. Une décharge glacée lui remonte le long du bras ! Le mur ne bouge pas : ce n’était pas la bonne. Que dit le parchemin, déjà, de chaque rune ?',
+								effects: [{ rune: 'mur', ok: false, sigil: r }, { damage: 1, target: 'random' }],
+							},
+			),
+			{ label: 'Descendre dans la crypte', to: 'crypte', if: [{ flag: 'crypte-ouverte' }] },
+			{ label: 'Retourner dans la cave', to: 'cave-calme' },
+		],
 	},
 	{
 		id: 'crypte',

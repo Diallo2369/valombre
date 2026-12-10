@@ -48,6 +48,7 @@ import { voiceHash, voiceIndex, voiceKey } from '@/engine/voices';
 import { BagDrawer, type TryResult } from './puzzles/BagDrawer';
 import { lightBurst } from './fx/burst';
 import { RuneCast } from './RuneCast';
+import { Sigil } from './puzzles/Sigil';
 import { ActionDock, SearchView, ShopView, TalentPopin, TryActions } from './AdventureTools';
 import { ScreenFx } from './fx/fairy';
 import { CharacterSheet } from './CharacterSheet';
@@ -134,7 +135,11 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 	/** Les objets trouvés, un à la fois : ils surgissent puis filent en orbe jusqu'au sac. */
 	const [trophies, setTrophies] = useState<{ id: string; qty: number; n: number }[]>([]);
 	/** La rune que trace le mage (effet `rune`), bonne ou ratée. */
-	const [runeCast, setRuneCast] = useState<{ rune: string; ok: boolean; n: number } | null>(null);
+	/*
+	 * La rune que trace le mage (effet `rune`), bonne ou ratée, sur le décor de la scène où il l'a tracée : elle y
+	 * reste tant qu'on ne quitte pas la scène. `drawing` : pendant le tracé (la quête attend qu'il soit fini).
+	 */
+	const [runeCast, setRuneCast] = useState<{ rune: string; ok: boolean; sigil?: string; n: number; scene: string; drawing: boolean } | null>(null);
 	const foundSeq = useRef(0);
 	const bagBtn = useRef<HTMLButtonElement>(null);
 	const [pending, setPending] = useState<PendingRoll | null>(null);
@@ -501,7 +506,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 	};
 
 	/* ---------------- Application d'une étape ---------------- */
-	const pushToasts = (events: GameEvent[]) => {
+	const pushToasts = (events: GameEvent[], sceneId: string) => {
 		const fresh: Toast[] = [];
 		const quests: Toast[] = [];
 		for (const e of events)
@@ -510,7 +515,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 		const won = events.flatMap((e) => (e.kind === 'item-found' ? [{ id: e.itemId, qty: e.qty, n: ++foundSeq.current }] : []));
 		if (won.length) setTrophies((t) => [...t, ...won]);
 		const rune = events.find((e): e is Extract<GameEvent, { kind: 'rune' }> => e.kind === 'rune');
-		if (rune) setRuneCast({ rune: rune.rune, ok: rune.ok, n: ++foundSeq.current });
+		if (rune) setRuneCast({ rune: rune.rune, ok: rune.ok, sigil: rune.sigil, n: ++foundSeq.current, scene: sceneId, drawing: true });
 		if (!fresh.length) return;
 		setToasts((t) => [...t, ...fresh].slice(-5));
 		for (const t of fresh) window.setTimeout(() => setToasts((all) => all.filter((x) => x.id !== t.id)), Math.max(6000, readMs(t.text) + 2000));
@@ -553,7 +558,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 			);
 			setFresh(new Set(result.fresh ?? []));
 		}
-		pushToasts(result.events);
+		pushToasts(result.events, result.state.sceneId);
 		setStep((st) => ({ events: result.events, seq: st.seq + 1 }));
 	};
 
@@ -676,7 +681,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 		setPanel('journal');
 	};
 	// Une quête s'annonce une fois le récit fini (la quête de Lisette, après « Pour retrouver Lisette, il faudrait des indices… »).
-	const questPop = allRevealed || scene.puzzle ? questPops[0] : undefined;
+	const questPop = (allRevealed || scene.puzzle) && !runeCast?.drawing ? questPops[0] : undefined;
 	const dock = (
 		<ActionDock
 			fight={fighting}
@@ -943,6 +948,21 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 									placeholder={scene.title}
 								/>
 								<LightLayer key={stageImage} lights={(stageImage && campaign.lights?.[stageImage]) || NO_LIGHTS} />
+								{runeCast && runeCast.scene === scene.id ? (
+									<RuneCast
+										key={runeCast.n}
+										rune={runeCast.rune}
+										ok={runeCast.ok}
+										sigil={runeCast.sigil}
+										onPeak={(ok) => {
+											setRuneCast((r) => (r ? { ...r, drawing: false } : r));
+											if (!ok || fx !== 'full') return;
+											const mid = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+											lightBurst(mid);
+											screenFx.current?.celebrate(mid);
+										}}
+									/>
+								) : null}
 							</div>
 						</div>
 					)}
@@ -1049,6 +1069,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 															<span className="choice__key" aria-hidden="true">
 																{n + 1}
 															</span>
+															{choice.rune ? <Sigil id={choice.rune} className="choice__rune" /> : null}
 															<span className="choice__body">
 																<span className="choice__label">{choice.label}</span>
 																{choice.check || tag || choice.reward ? (
@@ -1163,24 +1184,9 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 					: null}
 			</div>
 
-			{runeCast ? (
-				<RuneCast
-					key={runeCast.n}
-					rune={runeCast.rune}
-					ok={runeCast.ok}
-					onPeak={(ok) => {
-						if (fx !== 'full') return;
-						const mid = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
-						if (ok) {
-							lightBurst(mid);
-							screenFx.current?.celebrate(mid);
-						}
-					}}
-					onDone={() => setRuneCast(null)}
-				/>
-			) : null}
 
-			{trophies[0] && campaign.items[trophies[0].id] ? (
+			{/* Un objet trouvé surgit une fois le récit fini (le lard, quand Berthe l'a donné), après une rune tracée. */}
+			{trophies[0] && campaign.items[trophies[0].id] && (allRevealed || scene.puzzle) && !runeCast?.drawing ? (
 				<ItemFound
 					key={trophies[0].n}
 					item={campaign.items[trophies[0].id]}

@@ -327,7 +327,7 @@ export function applyEffects(campaign: Campaign, game: Game, effects: Effect[] |
 		} else if ('message' in e) {
 			events.push({ kind: 'toast', text: e.message, tone: 'info' });
 		} else if ('rune' in e) {
-			events.push({ kind: 'rune', rune: e.rune, ok: e.ok });
+			events.push({ kind: 'rune', rune: e.rune, ok: e.ok, sigil: e.sigil });
 		} else if ('clue' in e) {
 			if ((state.clues ?? []).includes(e.clue)) continue;
 			state.clues = [...(state.clues ?? []), e.clue];

@@ -2,6 +2,7 @@
 
 import { RUNES, SIGILS } from '@/lib/runes';
 import { Rune } from './Rune';
+import { Sigil } from './Sigil';
 
 /**
  * Le parchemin des veilleurs : l'image d'un parchemin vide (fond transparent), où le jeu écrit les grandes runes
@@ -22,11 +23,7 @@ export function Parchment({ image, className = '', onClose }: { image?: string; 
 			<span className="parchment__sigils">
 				{SIGILS.map((s) => (
 					<span key={s.id} className="parchment__sigil">
-						<svg viewBox="0 0 100 100" aria-hidden="true">
-							{s.strokes.map(([x1, y1, x2, y2], i) => (
-								<line key={i} x1={x1} y1={y1} x2={x2} y2={y2} />
-							))}
-						</svg>
+						<Sigil id={s.id} />
 						<span>{s.name}</span>
 					</span>
 				))}

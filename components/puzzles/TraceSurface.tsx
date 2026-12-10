@@ -20,6 +20,8 @@ interface Props {
 	label: string;
 	/** La couleur de l'encre et des étincelles : or (une route sur une carte) ou givre (une rune gravée). */
 	tone?: 'gold' | 'frost';
+	/** Une pointe qui trace toute seule (une rune que trace un héros) : là où elle passe, des étincelles jaillissent. En % du cadre. */
+	pen?: [number, number];
 }
 
 interface Spark {
@@ -143,7 +145,7 @@ function useSparks(canvas: React.RefObject<HTMLCanvasElement>, tone: 'gold' | 'f
  * Une surface où l'on trace à main levée, au doigt, au stylet, à la souris ou au pavé : les points sont gardés en %
  * du cadre, et l'encre est dessinée comme un trait de plume lumineux, légèrement tremblé (un filtre de bruit).
  */
-export function TraceSurface({ ratio, strokes, onChange, single, under, children, className = '', style, label, tone = 'gold' }: Props) {
+export function TraceSurface({ ratio, strokes, onChange, single, under, children, className = '', style, label, tone = 'gold', pen }: Props) {
 	const ink = useId().replace(/:/g, '');
 	const box = useRef<HTMLDivElement>(null);
 	const [live, setLive] = useState<Stroke | null>(null);
@@ -162,6 +164,13 @@ export function TraceSurface({ ratio, strokes, onChange, single, under, children
 		}, 140);
 		return () => window.clearInterval(id);
 	}, [strokes, twinkle]);
+	// La pointe qui trace toute seule : les mêmes étincelles que sous le doigt.
+	useEffect(() => {
+		const el = box.current;
+		if (!pen || !el) return;
+		spark((pen[0] / 100) * el.clientWidth, (pen[1] / 100) * el.clientHeight);
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [pen]);
 	const pixel = (e: React.PointerEvent) => {
 		const r = box.current!.getBoundingClientRect();
 		return [e.clientX - r.left, e.clientY - r.top] as const;

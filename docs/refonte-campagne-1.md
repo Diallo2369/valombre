@@ -123,10 +123,11 @@ sont des scènes.
    entre les pierres, au-dessus de l'eau, où dort dans une toile cirée **le codex des veilleurs** (le parchemin :
    cinq runes et leur sens, l'alphabet). Et la **vision** : Lisette vivante, la Dame qui chante, le Loup de cendre
    couché devant le sanctuaire, qui ne bouge pas tant qu'on n'approche pas.
-8. **Retour à la cave** : on déroule le parchemin contre le mur (il dit quelle rune), puis le **Mage la trace**
-   (talent, jet d'Esprit moyen ; sans le parchemin, il peut tenter une rune au hasard, jet difficile) : la rune se
-   dessine à l'écran, d'un bleu de glace. Ratée, elle grésille et se
-   brise, et l'on retente. Réussie, **la crypte** s'ouvre. Elle
+8. **Retour à la cave** : sans le parchemin, le **Mage** peut tenter une rune au hasard (talent, jet d'Esprit
+   difficile) ; raté, l'indice et la quête de l'alphabet s'annoncent. Avec le parchemin déroulé contre le mur, on
+   choisit **laquelle tracer parmi quatre runes dessinées** (en comparant au parchemin) : une mauvaise grésille et
+   donne une décharge (1 PV), la bonne (la Porte) s'allume et **la crypte** s'ouvre. La rune se trace à main levée sur
+   la pierre, à l'encre de givre, et y reste tant qu'on ne repart pas. Elle
    raconte les veilleurs par le décor : des noms effacés par le temps, la table où ils préparaient leurs rondes, et
    dessus **la carte des veilleurs**, gravée en relief. Au fond, le tunnel effondré souffle un air humide, et l'on
    entend tout bas la chanson du puits : on comprend qu'il y menait. Personne ne dit à quoi sert la carte.

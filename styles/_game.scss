@@ -8111,108 +8111,73 @@ $dice-colors: (
 	}
 }
 
-/* ---- Une rune tracée sur la scène (le dé du mage) : bleu de glace, trait après trait ---- */
+/*
+ * Une rune tracée par un héros, sur la pierre du décor (dans le cadre 16:9 de l'image, en % de l'image) : l'encre de
+ * givre et les étincelles du traçage au doigt. La bonne s'allume ; une ratée grésille puis reste, éteinte à moitié.
+ */
 .rune-cast {
-	position: fixed;
-	inset: 0;
-	z-index: 60;
-	display: grid;
-	place-items: center;
+	position: absolute;
+	z-index: 1;
+	aspect-ratio: 1;
+	translate: -50% -50%;
 	pointer-events: none;
-	background: radial-gradient(circle at 50% 50%, rgb(4 10 20 / 0.55), transparent 60%);
-	animation: rune-cast-out 0.8s ease calc(var(--drawn) + var(--hold)) forwards;
 
-	&__svg {
-		width: min(46vh, 70vw);
-		height: min(46vh, 70vw);
-		overflow: visible;
+	&__trace {
+		width: 100%;
+		height: 100%;
+		cursor: default;
 	}
 
-	&__halo,
-	&__line {
-		fill: none;
-		stroke-linecap: round;
-		stroke-linejoin: round;
-		stroke-dasharray: 1;
-		stroke-dashoffset: 1;
-		animation: rune-cast-draw 0.6s cubic-bezier(0.5, 0, 0.3, 1) forwards;
+	&.is-ok.is-done {
+		animation: rune-cast-glow 1.4s ease both;
 	}
 
-	&__halo {
-		stroke: rgb(120 200 255 / 0.45);
-		stroke-width: 7;
-		filter: blur(3px);
-	}
-
-	&__line {
-		stroke: #e8f7ff;
-		stroke-width: 2.6;
-		filter: drop-shadow(0 0 2px #9fdcff) drop-shadow(0 0 7px #4fb4ff);
-	}
-
-	&.is-ok &__svg {
-		animation: rune-cast-glow 1.2s ease var(--drawn) both;
-	}
-
-	&.is-broken &__svg {
-		animation: rune-cast-break 1.4s ease var(--drawn) forwards;
-	}
-}
-
-@keyframes rune-cast-draw {
-	to {
-		stroke-dashoffset: 0;
+	&.is-broken.is-done {
+		animation: rune-cast-break 1.6s ease forwards;
 	}
 }
 
 @keyframes rune-cast-glow {
-	0% {
-		filter: none;
-		transform: scale(1);
-	}
 	35% {
-		filter: brightness(1.8) drop-shadow(0 0 18px #7cc8ff);
-		transform: scale(1.06);
+		filter: brightness(1.9) drop-shadow(0 0 22px #7cc8ff);
+		scale: 1.05;
 	}
 	100% {
-		filter: brightness(1.2) drop-shadow(0 0 10px #4fb4ff);
-		transform: scale(1.02);
+		filter: brightness(1.25) drop-shadow(0 0 12px #4fb4ff);
 	}
 }
 
+/* Elle grésille (des éclats d'une autre couleur), puis s'éteint à moitié et reste sur le mur, grise et froide. */
 @keyframes rune-cast-break {
-	0%,
+	10%,
+	30% {
+		filter: hue-rotate(160deg) saturate(2) brightness(1.5);
+		opacity: 0.6;
+	}
 	20%,
 	40% {
 		filter: none;
 		opacity: 1;
 	}
-	10%,
-	30% {
-		filter: hue-rotate(160deg) saturate(2) brightness(1.4);
-		opacity: 0.6;
-	}
-	60% {
-		filter: grayscale(1) brightness(0.7);
-		transform: translateY(0) rotate(0);
-		opacity: 0.9;
-	}
 	100% {
-		filter: grayscale(1) brightness(0.5) blur(3px);
-		transform: translateY(6%) rotate(-4deg) scale(0.96);
-		opacity: 0;
+		filter: grayscale(0.75) brightness(0.65);
+		opacity: 0.7;
 	}
 }
 
-@keyframes rune-cast-out {
-	to {
-		opacity: 0;
-	}
-}
+.choice__rune {
+	flex: none;
+	width: 46px;
+	height: 46px;
+	padding: 4px;
+	border: 1px solid rgb(143 216 255 / 35%);
+	border-radius: 10px;
+	background: rgb(10 20 32 / 55%);
 
-@media (prefers-reduced-motion: reduce) {
-	.rune-cast__halo,
-	.rune-cast__line {
-		animation-duration: 0.01s;
+	line {
+		stroke: #d6f3ff;
+		stroke-width: 7;
+		stroke-linecap: round;
+		filter: drop-shadow(0 0 3px #4fb4ff);
 	}
 }

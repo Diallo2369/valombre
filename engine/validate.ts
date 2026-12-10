@@ -1,5 +1,5 @@
 import { mapAvailable, moveNarration, placeOf, plainWord, puzzleKind, sceneChoices } from './engine';
-import { CAST_RUNES, RUNES } from '../lib/runes';
+import { CAST_RUNES, RUNES, SIGILS } from '../lib/runes';
 import { CLASSES } from './rules';
 import type { Act, Campaign, Choice, Cond, Effect, MediaAsset, OrderPuzzle, PuzzleDef, Scene } from './types';
 
@@ -35,12 +35,17 @@ export function validateCampaign(campaign: Campaign, common: MediaAsset[]): stri
 			if ('removeItem' in e) need(Boolean(campaign.items[e.removeItem]), `${where} : objet inconnu « ${e.removeItem} »`);
 			if ('quest' in e) need(Boolean(campaign.quests[e.quest]), `${where} : quête inconnue « ${e.quest} »`);
 			if ('clue' in e) need(Boolean(campaign.clues?.[e.clue]), `${where} : indice inconnu « ${e.clue} »`);
+			if ('rune' in e) {
+				need(e.rune in CAST_RUNES, `${where} : rune inconnue « ${e.rune} »`);
+				if (e.sigil) need(SIGILS.some((s) => s.id === e.sigil), `${where} : rune des veilleurs inconnue « ${e.sigil} »`);
+			}
 		}
 	};
 	const checkTo = (where: string, to?: string) => to && need(sceneIds.has(to), `${where} : mène à une scène inconnue « ${to} »`);
 	const reached = new Set<string>([campaign.startScene]);
 	/** Un choix de scène ou une pastille de carte (`stay` : sans destination, on reste sur place). */
 	const checkChoice = (cw: string, c: Choice, stay = false) => {
+		if (c.rune) need(SIGILS.some((s) => s.id === c.rune), `${cw} : rune des veilleurs inconnue « ${c.rune} »`);
 		checkConds(cw, c.if);
 		checkEffects(cw, c.effects);
 		checkTo(cw, c.to);
@@ -122,7 +127,6 @@ export function validateCampaign(campaign: Campaign, common: MediaAsset[]): stri
 			if (act.who) need(Boolean(campaign.npcs[act.who]), `${aw} : personnage inconnu « ${act.who} »`);
 			if (act.effects?.some((e) => 'message' in e)) errors.push(`${aw} : le résultat se raconte (text, lu à voix haute), pas dans une bulle (message)`);
 			if (act.roll) checkConds(aw, act.roll.easy?.if);
-			for (const e of act.effects ?? []) if ('rune' in e) need(e.rune in CAST_RUNES, `${aw} : rune inconnue « ${e.rune} »`);
 		}
 		for (const id of Object.keys(s.uses ?? {})) need(Boolean(campaign.items[id]), `${w} : objet utilisable inconnu « ${id} »`);
 		for (const id of Object.keys(s.talents ?? {})) need(id in CLASSES, `${w} : talent d’une classe inconnue « ${id} »`);

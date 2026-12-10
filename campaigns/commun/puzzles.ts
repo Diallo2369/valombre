@@ -8,7 +8,8 @@ import { CAST_RUNES } from '../../lib/runes';
  */
 export const RUNE_DU_MUR: Pick<DotsPuzzle, 'kind' | 'dots' | 'solution' | 'focus' | 'rule'> = {
 	kind: 'points',
-	...CAST_RUNES.mur,
+	dots: CAST_RUNES.mur.dots,
+	solution: CAST_RUNES.mur.solution,
 	focus: { x: 49, y: 50, size: 32 },
 	rule: 'Dessinez la rune',
 };

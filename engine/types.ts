@@ -96,8 +96,11 @@ export type BaseEffect =
 	| { rest: true }
 	/** Message affiché en bulle. */
 	| { message: string }
-	/** Une rune se trace sur la scène (lib/runes CAST_RUNES) : la bonne qui s'allume, ou une ratée qui se brise. */
-	| { rune: string; ok: boolean }
+	/**
+	 * Une rune se trace sur la scène (lib/runes CAST_RUNES) : la bonne qui s'allume, ou une ratée qui se brise.
+	 * `sigil` : la rune tracée (SIGILS), si le joueur l'a choisie ; sinon la bonne, ou une autre au hasard.
+	 */
+	| { rune: string; ok: boolean; sigil?: string }
 	/** Le groupe apprend un indice (campaign.clues), noté dans le journal. */
 	| { clue: string };
 
@@ -342,6 +345,8 @@ export interface Choice {
 	text?: string;
 	/** Qui dit `text` (le conteur par défaut). */
 	who?: string;
+	/** Une rune des veilleurs (SIGILS) dessinée sur le choix : on choisit laquelle tracer, en la comparant au parchemin. */
+	rune?: string;
 }
 
 /**
@@ -872,7 +877,7 @@ export type GameEvent =
 	| { kind: 'puzzle-wrong'; right: number; total: number; extra?: number }
 	| { kind: 'sfx'; id: string }
 	/** Une rune tracée sur la scène, bonne ou ratée (effet `rune`). */
-	| { kind: 'rune'; rune: string; ok: boolean }
+	| { kind: 'rune'; rune: string; ok: boolean; sigil?: string }
 	/** Phrase de résultat (après un dé) lue en tête de la scène suivante. */
 	| { kind: 'narration'; text: string; who?: string }
 	/** Un coup en combat, pour l'animer : l'ennemi touché (carte qui tremble, cœur barré) ou un héros blessé. */
