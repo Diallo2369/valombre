@@ -58,6 +58,7 @@ import { SoundMenu } from './SoundMenu';
 import { GameIcon } from './GameIcon';
 import { STORY_START_EVENT } from './SiteMusic';
 import { CombatPanel } from './CombatPanel';
+import { AuraLayer } from './AuraLayer';
 import { LightLayer } from './LightLayer';
 import { DiveTransition } from './fx/DiveTransition';
 import { MediaView } from './MediaView';
@@ -948,6 +949,7 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 									placeholder={scene.title}
 								/>
 								<LightLayer key={stageImage} lights={(stageImage && campaign.lights?.[stageImage]) || NO_LIGHTS} />
+								<AuraLayer key={`aura-${stageImage}`} lights={(stageImage && campaign.lights?.[stageImage]) || NO_LIGHTS} />
 								{runeCast && runeCast.scene === scene.id ? (
 									<RuneCast
 										key={runeCast.n}

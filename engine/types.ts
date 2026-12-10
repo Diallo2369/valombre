@@ -659,10 +659,12 @@ export interface MediaAsset {
 export interface Light {
 	/** « pluie » : des gouttes qui tombent sur toute l'image (intensity : densité, x : vent en degrés). */
 	/** « yeux » : une paire d'yeux qui clignent et se déplacent parfois ; « flaque » : des ronds dans l'eau (size : largeur de la flaque). */
-	kind: 'feu' | 'lanterne' | 'bougie' | 'magie' | 'brume' | 'eclair' | 'pluie' | 'yeux' | 'flaque';
+	/** « aura » : une fumée magique (PixiJS) qui suinte autour d'une ellipse du décor (size : demi-largeur, ry : demi-hauteur, en fraction de la largeur de l'image). */
+	kind: 'feu' | 'lanterne' | 'bougie' | 'magie' | 'brume' | 'eclair' | 'pluie' | 'yeux' | 'flaque' | 'aura';
 	x?: number;
 	y?: number;
 	size?: number;
+	ry?: number;
 	intensity?: number;
 	/** Couleur « r,g,b » (sinon celle du type). */
 	color?: string;

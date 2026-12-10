@@ -995,7 +995,6 @@ export const CH1_AUBERGE: Scene[] = [
 			{ who: 'narrateur', text: 'Vous vous approchez du vieux mur. Au centre, une grande pierre lisse, plus claire que les autres. Un filet de lueur bleue suinte de ses joints.', if: [{ notFlag: 'crypte-ouverte' }] },
 			{ who: 'narrateur', text: 'Dans la pierre, un creux en forme de rune, comme si on avait arraché une clé. Le creux est usé par le temps : on devine seulement, en bas, deux traits qui se croisent.', if: [{ notFlag: 'crypte-ouverte' }] },
 			{ who: 'pff', text: 'Pff ! Ça sent l’eau froide… et la vieille chanson !', if: [{ flag: 'pff-ami' }, { notItem: 'parchemin-veilleurs' }] },
-			{ who: 'narrateur', text: 'Une vieille magie dort dans la pierre. Mais quelle rune tracer ? Au hasard, ça ne marchera jamais… Les anciens disaient que les veilleurs écrivaient leurs secrets là où ils dormaient.', if: [{ any: [{ tries: 1 }, { flag: 'rune-hasard' }] }, { notFlag: 'aide-rune' }] },
 			{ who: 'narrateur', text: 'Le mage se tient prêt devant la pierre. Laquelle de ces runes tracer ?', if: [{ flag: 'aide-rune' }, { notFlag: 'crypte-ouverte' }] },
 			{ who: 'narrateur', text: 'La grande pierre a glissé sur le côté. Derrière, quelques marches descendent dans une lueur bleue.', if: [{ flag: 'crypte-ouverte' }] },
 		],
@@ -1011,7 +1010,7 @@ export const CH1_AUBERGE: Scene[] = [
 			mage: {
 				if: [{ notFlag: 'aide-rune' }, { notFlag: 'crypte-ouverte' }],
 				again: true,
-				text: 'Le mage trace une rune, au hasard… Le trait grésille, se tord, et la rune s’éteint à moitié. Le mur ne bouge pas.',
+				text: 'Le mage trace une rune, au hasard… Le trait grésille, se tord, et la rune s’éteint à moitié. Le mur ne bouge pas. Les anciens disaient que les veilleurs écrivaient leurs secrets là où ils dormaient.',
 				effects: [{ rune: 'mur', ok: false }, { setFlag: 'rune-hasard' }, { quest: 'q-alphabet', status: 'active', if: [{ quest: 'q-alphabet', status: 'none' }] }],
 			},
 		},

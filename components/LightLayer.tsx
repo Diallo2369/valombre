@@ -21,6 +21,7 @@ const DEFAULT_COLOR: Record<Light['kind'], string> = {
 	pluie: '190,205,225',
 	yeux: '140,190,255',
 	flaque: '200,212,230',
+	aura: '124,200,255',
 };
 
 /** Bruit lisse et irrégulier (somme de sinus décalés) : un feu ne vacille jamais en rythme. */

@@ -293,7 +293,8 @@ $relief-glow: 0 0 16px rgb(246 194 127 / 28%);
 		height: 100%;
 	}
 
-	&__stage .light-layer {
+	&__stage .light-layer,
+	&__stage .aura-layer {
 		position: absolute;
 		inset: 0;
 		width: 100%;
