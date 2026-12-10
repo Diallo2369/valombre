@@ -114,7 +114,7 @@ export const MEDIA: MediaAsset[] = [
 	),
 	img(
 		'parchemin-veilleurs',
-		'Le parchemin des veilleurs',
+		'Le codex runique des veilleurs',
 		'Un vieux parchemin des veilleurs, vu de face, à plat : papier épais jauni, bords irréguliers, un peu déchirés et brunis, une tache d’humidité dans un coin, traces de pliure en croix. En haut, une petite lanterne dessinée à l’encre, emblème des veilleurs. Une fine bordure à l’encre, ornée de feuilles de chêne et d’étoiles, court tout autour. L’intérieur de la bordure est vide : papier nu, uni et clair, sans écriture, sans lettres ni runes ni symboles. Lumière douce et égale. Fond transparent autour du parchemin. Format portrait 3:4.',
 		'Fond transparent (webp ou png). Le jeu écrit par-dessus l’alphabet des veilleurs et les runes avec leur sens (lib/runes.ts) : l’image doit rester vide à l’intérieur de la bordure.',
 	),

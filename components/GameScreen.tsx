@@ -255,8 +255,11 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 		const result = (list: StoryLine[]) => list.map((n) => ({ ...n, result: true }));
 		// Seules ces répliques, présentées comme celles de la scène (même boîte, même style).
 		if (narration.bare) return [...narration.before, ...narration.after].map((l) => ({ ...l, result: false }));
-		return [...result(narration.before), ...visibleLines(game, scene).map((l) => ({ ...l, result: false })), ...result(narration.after)];
-	}, [narration, game, scene]);
+		// Chaque étape est un écran neuf : les répliques de la scène déjà entendues ne reviennent pas (en revenant dans
+		// un lieu, ou après une action sur place) ; seules restent les nouvelles, et ce que l'action vient de produire.
+		const own = visibleLines(game, scene).filter((l) => fresh === 'all' || fresh.has(voiceHash(l.who, l.text)));
+		return [...result(narration.before), ...own.map((l) => ({ ...l, result: false })), ...result(narration.after)];
+	}, [narration, game, scene, fresh]);
 	/**
 	 * Un choix déjà ouvert annonce ce qu'il donnera encore (💬 du neuf, ✓ déjà vu) ; ceux qui ne mènent à rien de neuf
 	 * passent en bas de leur groupe. La liste triée sert aussi aux touches 1, 2, 3…
@@ -571,9 +574,8 @@ export function GameScreen({ adventureId, adventureName, campaign, initial, medi
 			// Dès maintenant (pas à l'effet suivant) : sinon, le conteur encore « au repos » ferait tout dévoiler d'un coup.
 			setSettling(true);
 			const said = result.events.flatMap((e) => (e.kind === 'narration' ? [{ who: e.who ?? 'narrateur', text: e.text }] : []));
-			setNarration((n) =>
-				opts.bare ? { before: said, after: [], bare: true } : result.state.sceneId === game.state.sceneId ? { ...n, after: [...n.after, ...said] } : { before: said, after: [] },
-			);
+			// Seul ce que l'étape vient de dire : l'échange précédent ne s'accumule pas sous le nouveau.
+			setNarration(opts.bare ? { before: said, after: [], bare: true } : result.state.sceneId === game.state.sceneId ? { before: [], after: said } : { before: said, after: [] });
 			setFresh(new Set(result.fresh ?? []));
 		}
 		pushToasts(result.events, result.state.sceneId);

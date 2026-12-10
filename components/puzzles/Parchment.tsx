@@ -16,8 +16,8 @@ export function Parchment({ image, className = '', onClose }: { image?: string; 
 			className={`parchment ${className}`}
 			style={image ? { backgroundImage: `url(${image})` } : undefined}
 			onClick={onClose}
-			aria-label="Le parchemin des veilleurs (toucher pour le ranger)"
-			title="Ranger le parchemin"
+			aria-label="Le codex runique des veilleurs (toucher pour le ranger)"
+			title="Ranger le codex"
 		>
 			<span className="parchment__title">Les runes des veilleurs</span>
 			<span className="parchment__sigils">

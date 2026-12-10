@@ -249,7 +249,7 @@ export const ITEMS: Record<string, Item> = {
 	},
 	'parchemin-veilleurs': {
 		id: 'parchemin-veilleurs',
-		name: 'Le parchemin des veilleurs',
+		name: 'Le codex runique des veilleurs',
 		description: 'Le codex des veilleurs, trouvé dans la niche du puits. Les grandes runes, chacune avec son sens, et leur alphabet.',
 		trophy: true,
 		icon: 'scroll',

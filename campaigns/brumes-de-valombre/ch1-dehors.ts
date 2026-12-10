@@ -573,7 +573,7 @@ export const CH1_DEHORS: Scene[] = [
 		media: { image: 'img-fond-puits', music: 'mus-mystere', ambience: 'amb-puits', sfx: ['sfx-objet'] },
 		lines: [
 			{ who: 'narrateur', text: 'Dans la niche, bien au-dessus de l’eau, une boîte de fer enveloppée dans une toile cirée, et trois pièces d’argent toutes vertes.', if: [{ firstVisit: true }] },
-			{ who: 'narrateur', text: 'Dans la boîte, tout sec, un vieux parchemin couvert de runes, chacune avec quelques mots à côté. Une main de veilleur l’a mis là… Le parchemin des veilleurs !', if: [{ firstVisit: true }] },
+			{ who: 'narrateur', text: 'Dans la boîte, tout sec, un vieux feuillet couvert de runes, chacune avec quelques mots à côté. Une main de veilleur l’a mis là… Le codex runique des veilleurs !', if: [{ firstVisit: true }] },
 			{ who: 'narrateur', text: 'La berceuse continue, plus douce, juste derrière la pierre. On dirait qu’elle voudrait vous dire quelque chose.', if: [{ notFlag: 'vision-sanctuaire' }] },
 		],
 		onEnter: [

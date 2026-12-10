@@ -1001,7 +1001,7 @@ export const CH1_AUBERGE: Scene[] = [
 		uses: {
 			'parchemin-veilleurs': {
 				if: [{ notFlag: 'crypte-ouverte' }],
-				text: 'Vous déroulez le parchemin des veilleurs contre le mur. Des runes, chacune avec son sens… Laquelle ouvrira ce mur ? Le mage s’approche, le doigt levé, prêt à tracer.',
+				text: 'Vous déroulez le codex runique des veilleurs contre le mur. Des runes, chacune avec son sens… Laquelle ouvrira ce mur ? Le mage s’approche, le doigt levé, prêt à tracer.',
 				effects: [{ setFlag: 'aide-rune' }],
 			},
 		},
@@ -1031,7 +1031,7 @@ export const CH1_AUBERGE: Scene[] = [
 								rune: r,
 								to: 'vieux-mur',
 								if: [{ flag: 'aide-rune' }, { notFlag: 'crypte-ouverte' }],
-								text: 'Le mage trace la rune… Elle grésille, se tord, et s’éteint à moitié. Une décharge glacée lui remonte le long du bras ! Le mur ne bouge pas : ce n’était pas la bonne. Que dit le parchemin, déjà, de chaque rune ?',
+								text: 'Le mage trace la rune… Elle grésille, se tord, et s’éteint à moitié. Une décharge glacée lui remonte le long du bras ! Le mur ne bouge pas : ce n’était pas la bonne. Que dit le codex, déjà, de chaque rune ?',
 								effects: [{ rune: 'mur', ok: false, sigil: r }, { damage: 1, target: 'random' }],
 							},
 			),
