@@ -179,6 +179,12 @@ export const ITEMS: Record<string, Item> = {
 	corde: { id: 'corde', name: 'Corde', description: 'Vingt pas de bonne corde de chanvre, enroulée au fond du sac.', icon: '🪢' },
 	briquet: { id: 'briquet', name: 'Briquet', description: 'Un briquet d’amadou et de silex. Une étincelle, et la flamme est là.', icon: '🔥' },
 	pain: { id: 'pain', name: 'Bout de pain', description: 'Un quignon un peu rassis, gardé pour la route. Ça peut toujours faire plaisir à quelqu’un.', icon: '🍞' },
+	lard: {
+		id: 'lard',
+		name: 'Lard fumé de Berthe',
+		description: 'Un gros morceau de lard fumé, pendu près de la cheminée. L’odeur fait saliver… et pas que les humains.',
+		icon: '🥓',
+	},
 	saucisse: {
 		id: 'saucisse',
 		name: 'Saucisse fumée de Berthe',
@@ -342,8 +348,8 @@ export const QUESTS: Record<string, Quest> = {
 		xp: 3,
 		giver: 'berthe',
 		reward: 4,
-		// Confiée en punition (le pain chipé au four) : Berthe ne paiera pas… sauf si l'on se fait ami de Pff.
-		rewardLost: { flag: 'cave-penitence', text: 'le pain chipé' },
+		// Confiée en punition (le lard chipé) : Berthe ne paiera pas… sauf si l'on se fait ami de Pff.
+		rewardLost: { flag: 'cave-penitence', text: 'le lard chipé' },
 		steps: [{ text: 'Descendre à la cave, par la cuisine, et découvrir ce qui fait peur aux rats', done: [{ flag: 'cave-finie' }] }],
 	},
 	'q-minuit': {

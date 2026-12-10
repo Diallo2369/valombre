@@ -21,8 +21,8 @@ export const ZONE_MAPS: Record<string, ZoneMap> = {
 			{ id: 'ossian', kind: 'perso', npc: 'ossian', label: 'Ossian', to: 'ossian', x: 28, y: 30 },
 			{ id: 'chambres', kind: 'lieu', label: 'Les chambres', to: 'repos', x: 58, y: 74 },
 			{ id: 'cuisine', kind: 'lieu', label: 'La cuisine', to: 'cuisine', x: 82, y: 62 },
-			// Une petite tentation : chiper le pain, ou pas (ch1-auberge.ts). L'histoire finie, la pastille disparaît.
-			{ id: 'four', kind: 'objet', label: 'Le four à pain', to: 'four', if: [{ notFlag: 'four-fini' }], x: 82, y: 24 },
+			// Une petite tentation : chiper le lard, ou pas (ch1-auberge.ts). L'histoire finie (ou la cave faite), la pastille disparaît.
+			{ id: 'lard', kind: 'objet', label: 'Le lard fumé', to: 'lard', if: [{ notFlag: 'lard-fini' }], x: 82, y: 24 },
 			{ id: 'cave', kind: 'lieu', label: 'La cave', to: 'cave', if: [{ any: [{ quest: 'q-cave', status: 'active' }, { flag: 'cave-finie' }] }], x: 80, y: 82 },
 			{ id: 'village', kind: 'sortie', label: 'Le village', to: 'place', x: 16, y: 92 },
 			{ id: 'cour', kind: 'sortie', label: 'La cour', to: 'cour', x: 96, y: 50 },

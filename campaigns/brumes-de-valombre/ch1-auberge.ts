@@ -620,9 +620,11 @@ export const CH1_AUBERGE: Scene[] = [
 		zone: 'auberge',
 		media: { image: 'img-cuisine', music: 'mus-auberge', ambience: 'amb-cuisine', sfx: ['sfx-rats'] },
 		lines: [
-			{ who: 'narrateur', text: 'La cuisine est un fouillis de marmites en cuivre et de saucisses pendues. Deux rats filent entre vos jambes et disparaissent sous un buffet.' },
-			{ who: 'berthe', text: 'Vous voyez ? Ils sortent de la cave, là, par la trappe. Ça fait trois nuits qu’ils ont peur de quelque chose, en bas. Moi je n’y descends plus.', if: [{ quest: 'q-cave', status: 'active' }] },
-			{ who: 'narrateur', text: 'Tout est calme maintenant. Berthe chantonne en remuant sa soupe.', if: [{ quest: 'q-cave', status: 'done' }] },
+			{ who: 'narrateur', text: 'La cuisine est un fouillis de marmites en cuivre et de saucisses pendues. Deux rats filent entre vos jambes et disparaissent sous un buffet.', if: [{ firstVisit: true }] },
+			{ who: 'berthe', text: 'Vous voyez ? Ils sortent de la cave, là, par la trappe. Ça fait trois nuits qu’ils ont peur de quelque chose, en bas. Moi je n’y descends plus.', if: [{ firstVisit: true }] },
+			{ who: 'berthe', text: 'Alors, ces rats ? La trappe est toujours là, hein. Moi je n’y descends pas.', if: [{ firstVisit: false }, { quest: 'q-cave', status: 'active' }, { notVisited: 'cave' }] },
+			{ who: 'narrateur', text: 'Sous le buffet, les rats couinent toujours. Berthe tourne sa soupe en jetant des coups d’œil inquiets vers la trappe.', if: [{ quest: 'q-cave', status: 'active' }, { visited: 'cave' }] },
+			{ who: 'narrateur', text: 'Tout est calme, maintenant : plus un rat dans la cuisine. Berthe chantonne en remuant sa soupe.', if: [{ quest: 'q-cave', status: 'done' }] },
 		],
 		onEnter: [{ quest: 'q-cave', status: 'active' }],
 		choices: [
@@ -630,43 +632,44 @@ export const CH1_AUBERGE: Scene[] = [
 		],
 	},
 	/*
-	 * Le four à pain (une pastille de la carte) : une petite tentation, et ce qu'elle coûte.
-	 * Chiper le pain : Berthe vous prend la main dans le pétrin, et pour vous faire pardonner, ce sont ses rats.
+	 * Le lard fumé (une pastille de la carte) : une petite tentation, et ce qu'elle coûte.
+	 * Chiper le lard : Berthe vous prend la main dans le sac, et pour vous faire pardonner, ce sont ses rats (sans récompense).
+	 * La cave faite par la mission (sans rien chiper), Berthe donne le lard en récompense : la pastille disparaît aussi.
 	 * Ne pas y toucher : Berthe arrive ; il faut alors la convaincre (le Barde chante, le Mage fait un tour, ou un jet de
 	 * Charme), sinon rien. Dans tous les cas, l'histoire du four se termine là (la pastille disparaît).
 	 */
 	{
-		id: 'four',
+		id: 'lard',
 		place: 'cuisine',
-		title: 'Le four à pain',
+		title: 'Le lard fumé',
 		chapter: 1,
 		zone: 'auberge',
 		media: { image: 'img-cuisine', music: 'mus-auberge', ambience: 'amb-cuisine' },
 		lines: [
-			{ who: 'narrateur', text: 'Sur la pierre du four, une grosse miche toute dorée refroidit. Ça sent le pain chaud à vous faire gargouiller le ventre.' },
-			{ who: 'narrateur', text: 'Juste à côté, un bout de pain encore tiède. Berthe est à l’autre bout de la cuisine, le nez dans sa soupe. Personne ne regarde…' },
+			{ who: 'narrateur', text: 'Près de la cheminée, pendu à un crochet, un gros morceau de lard fumé. Ça sent si bon que vous en avez l’eau à la bouche.' },
+			{ who: 'narrateur', text: 'Berthe est à l’autre bout de la cuisine, le nez dans sa soupe. Personne ne regarde…' },
 		],
 		choices: [
 			{
-				label: 'Chiper le bout de pain, vite !',
-				to: 'four-pris',
-				text: 'Vous tendez la main… vos doigts touchent la croûte toute chaude…',
+				label: 'Chiper le lard, vite !',
+				to: 'lard-pris',
+				text: 'Vous tendez la main… vos doigts frôlent le lard tout fumé…',
 				// Berthe donnera sa mission des rats en pénitence, si elle ne l'a pas déjà confiée.
 				effects: [{ setFlag: 'cave-penitence', if: [{ quest: 'q-cave', status: 'none' }] }],
 			},
-			{ label: 'Ne pas y toucher', to: 'four-berthe' },
+			{ label: 'Ne pas y toucher', to: 'lard-berthe' },
 		],
 	},
 	{
-		id: 'four-pris',
+		id: 'lard-pris',
 		place: 'cuisine',
 		title: 'La main dans le pétrin',
 		chapter: 1,
 		zone: 'auberge',
 		media: { image: 'img-cuisine', music: 'mus-auberge', ambience: 'amb-cuisine' },
 		lines: [
-			{ who: 'berthe', text: 'HOP-HOP-HOP ! Je vous vois, petits chapardeurs ! Ce pain-là, c’est pour les réfugiés !' },
-			{ who: 'narrateur', text: 'Berthe vous reprend le pain des mains et vous fait les gros yeux, sa grande cuillère en bois pointée sur votre nez.' },
+			{ who: 'berthe', text: 'HOP-HOP-HOP ! Je vous vois, petits chapardeurs ! Ce lard-là, c’est pour les réfugiés !' },
+			{ who: 'narrateur', text: 'Berthe raccroche le lard à son crochet et vous fait les gros yeux, sa grande cuillère en bois pointée sur votre nez.' },
 			{
 				who: 'berthe',
 				text: 'Pour vous faire pardonner, vous allez me rendre un service. Ma cave est pleine de rats, et ils ont peur de quelque chose, en bas. Allez donc voir ce que c’est !',
@@ -679,15 +682,15 @@ export const CH1_AUBERGE: Scene[] = [
 			},
 			{
 				who: 'berthe',
-				text: 'Bon… vous m’avez débarrassée des rats, alors je passe l’éponge. Mais pas touche à mon pain !',
+				text: 'Bon… vous m’avez débarrassée des rats, alors je passe l’éponge. Mais pas touche à mon lard !',
 				if: [{ quest: 'q-cave', status: 'done' }],
 			},
 		],
-		onEnter: [{ setFlag: 'four-fini' }, { quest: 'q-cave', status: 'active' }],
+		onEnter: [{ setFlag: 'lard-fini' }, { quest: 'q-cave', status: 'active' }],
 		choices: [{ label: 'Soulever la trappe et descendre à la cave', to: 'cave', if: [{ quest: 'q-cave', status: 'active' }] }],
 	},
 	{
-		id: 'four-berthe',
+		id: 'lard-berthe',
 		place: 'cuisine',
 		title: 'Berthe vous surprend',
 		chapter: 1,
@@ -697,28 +700,28 @@ export const CH1_AUBERGE: Scene[] = [
 			{ who: 'narrateur', text: 'Vous gardez les mains dans les poches. Trop tard pour filer : Berthe s’est retournée.' },
 			{ who: 'berthe', text: 'Tiens, tiens… Qu’est-ce que vous faites dans ma cuisine, vous ?' },
 		],
-		choices: [{ label: '« Rien, rien… C’est que votre pain a l’air tellement bon ! »', to: 'four-envie' }],
+		choices: [{ label: '« Rien, rien… C’est que votre lard sent tellement bon ! »', to: 'lard-envie' }],
 	},
 	{
-		id: 'four-envie',
+		id: 'lard-envie',
 		place: 'cuisine',
-		title: 'Le pain de Berthe',
+		title: 'Le lard de Berthe',
 		chapter: 1,
 		zone: 'auberge',
 		media: { image: 'img-cuisine', music: 'mus-auberge', ambience: 'amb-cuisine' },
 		lines: [
-			{ who: 'berthe', text: 'Bon ? Il est DÉLICIEUX, mon pain. Mais il est pour les réfugiés, pas pour les gourmands.' },
+			{ who: 'berthe', text: 'Bon ? Il est DÉLICIEUX, mon lard. Mais il est pour les réfugiés, pas pour les gourmands.' },
 			{ who: 'narrateur', text: 'Elle croise les bras. Pourtant, au coin de sa bouche, il y a comme un petit sourire…' },
 		],
 		// Rien ne le dit : c'est aux joueurs de penser à la musique du Barde ou au tour du Mage. Ça marche à coup sûr.
 		talents: {
 			barde: {
-				to: 'four-donne',
+				to: 'lard-donne',
 				text: 'Grâce à votre oreille fine, vous savez exactement quoi faire : vous fredonnez une vieille chanson de cuisine, en tapant le rythme sur une marmite. Berthe éclate de rire et se met à chanter avec vous !',
 			},
 			mage: {
-				to: 'four-donne',
-				text: 'Grâce à votre magie, vous claquez des doigts : la miche se soulève toute seule, fait trois petits tours dans les airs et se pose sur la table en saluant. Berthe en reste bouche bée… puis elle applaudit !',
+				to: 'lard-donne',
+				text: 'Grâce à votre magie, vous claquez des doigts : la louche de Berthe se soulève toute seule, fait trois petits tours dans les airs et retombe dans la soupe en saluant. Berthe en reste bouche bée… puis elle applaudit !',
 			},
 		},
 		choices: [
@@ -727,9 +730,9 @@ export const CH1_AUBERGE: Scene[] = [
 				check: {
 					stat: 'charme',
 					difficulty: 'moyen',
-					success: { to: 'four-donne', text: 'Vous lui faites vos plus beaux yeux de chaton. Berthe tient bon… deux secondes. Puis elle fond.' },
+					success: { to: 'lard-donne', text: 'Vous lui faites vos plus beaux yeux de chaton. Berthe tient bon… deux secondes. Puis elle fond.' },
 					failure: {
-						to: 'four-refus',
+						to: 'lard-refus',
 						text: 'Vous lui faites vos plus beaux yeux de chaton. Berthe hausse un sourcil : « Ça marche peut-être avec votre mère, ça. Pas avec moi ! »',
 					},
 				},
@@ -738,27 +741,27 @@ export const CH1_AUBERGE: Scene[] = [
 		],
 	},
 	{
-		id: 'four-donne',
+		id: 'lard-donne',
 		place: 'cuisine',
-		title: 'Un bout de pain tout chaud',
+		title: 'Un morceau de lard',
 		chapter: 1,
 		zone: 'auberge',
 		media: { image: 'img-cuisine', music: 'mus-auberge', ambience: 'amb-cuisine' },
 		lines: [
-			{ who: 'berthe', text: 'Allez, ça va pour cette fois. Tenez, mes poussins : il est encore tiède.' },
-			{ who: 'narrateur', text: 'Elle vous tend un gros bout de pain. Vous le glissez dans le sac… ça peut toujours faire plaisir à quelqu’un.' },
+			{ who: 'berthe', text: 'Allez, ça va pour cette fois. Tenez, mes poussins. Mais ne le mangez pas tout de suite !' },
+			{ who: 'narrateur', text: 'Elle décroche le lard et vous le tend, enveloppé dans un torchon. Vous le glissez dans le sac… ça peut toujours faire plaisir à quelqu’un.' },
 		],
-		onEnter: [{ setFlag: 'four-fini' }, { addItem: 'pain' }],
+		onEnter: [{ setFlag: 'lard-fini' }, { addItem: 'lard' }],
 	},
 	{
-		id: 'four-refus',
+		id: 'lard-refus',
 		place: 'cuisine',
-		title: 'Pas de pain pour les gourmands',
+		title: 'Pas de lard pour les gourmands',
 		chapter: 1,
 		zone: 'auberge',
 		media: { image: 'img-cuisine', music: 'mus-auberge', ambience: 'amb-cuisine' },
 		lines: [{ who: 'berthe', text: 'Bien essayé ! Allez, hors de ma cuisine, j’ai trois chaudrons sur le feu.' }],
-		onEnter: [{ setFlag: 'four-fini' }],
+		onEnter: [{ setFlag: 'lard-fini' }],
 	},
 	{
 		id: 'cave',
@@ -806,9 +809,10 @@ export const CH1_AUBERGE: Scene[] = [
 			{ who: 'narrateur', text: 'Ces petites pattes rondes, sur le rebord du tonneau… les mêmes que sur la fenêtre de Lisette !', if: [{ flag: 'traces-brumelin' }] },
 			{ who: 'narrateur', text: 'Son petit ventre gargouille. Il renifle vers votre sac, les yeux tout ronds.', if: [{ notFlag: 'pain-brumelin' }] },
 		],
-		// Pff a faim : le pain ou la saucisse du sac, ou le talent du Cœur-sauvage, en font un ami sans dé.
+		// Pff a faim : le pain, le lard ou la saucisse du sac, ou le talent du Cœur-sauvage, en font un ami sans dé.
 		uses: {
 			pain: { to: 'pff-ami', consume: true, text: 'Pff attrape le pain à deux mains et le grignote en fermant les yeux de bonheur. Puis il sort du tonneau.' },
+			lard: { to: 'pff-ami', consume: true, text: 'Pff renifle le lard, les yeux tout ronds… puis il croque dedans à pleines dents. Il en a plein les moustaches !' },
 			saucisse: { to: 'pff-ami', consume: true, text: 'Pff engloutit la saucisse d’un coup. Elle était plus grosse que lui !' },
 		},
 		talents: {
@@ -871,14 +875,14 @@ export const CH1_AUBERGE: Scene[] = [
 		media: { image: 'img-cave', music: 'mus-auberge', ambience: 'amb-cave' },
 		lines: [
 			{ who: 'narrateur', text: 'La petite créature file par le soupirail en laissant derrière elle un filet de brume. Les rats, eux, reviennent tranquillement grignoter leurs miettes à leur place.' },
-			{ who: 'berthe', text: 'Plus un couinement ! Vous êtes des champions ! Tenez, une potion de ma grand-mère, et les quatre pièces promises sur le tableau.', if: [{ notFlag: 'cave-penitence' }] },
+			{ who: 'berthe', text: 'Plus un couinement ! Vous êtes des champions ! Tenez, une potion de ma grand-mère, les quatre pièces promises sur le tableau… et le lard fumé de la cheminée. Vous l’avez bien mérité.', if: [{ notFlag: 'cave-penitence' }] },
 			{
 				who: 'berthe',
-				text: 'Plus un couinement ! Tenez, une potion de ma grand-mère. Mais pas de pièces cette fois, mes poussins : ça, c’était pour le pain. Merci quand même, hein.',
+				text: 'Plus un couinement ! Tenez, une potion de ma grand-mère. Mais pas de pièces cette fois, mes poussins, et pas de lard : ça, c’était pour la main dans le sac. Merci quand même, hein.',
 				if: [{ flag: 'cave-penitence' }],
 			},
 		],
-		onEnter: [{ addItem: 'potion' }, { setFlag: 'pff-chasse' }, { setFlag: 'cave-finie' }, { gold: 4, if: [{ notFlag: 'cave-penitence' }] }],
+		onEnter: [{ addItem: 'potion' }, { setFlag: 'pff-chasse' }, { setFlag: 'cave-finie' }, { gold: 4, if: [{ notFlag: 'cave-penitence' }] }, { addItem: 'lard', if: [{ notFlag: 'cave-penitence' }] }, { setFlag: 'lard-fini' }],
 		choices: [{ label: 'Inspecter la cave', to: 'cave-calme' }],
 	},
 	{
@@ -890,14 +894,14 @@ export const CH1_AUBERGE: Scene[] = [
 		media: { image: 'img-cave', music: 'mus-auberge', ambience: 'amb-cave' },
 		lines: [
 			{ who: 'narrateur', text: 'Pff bondit hors du tonneau et disparaît par le soupirail en couinant. Les rats reviennent à leur place, rassurés.' },
-			{ who: 'narrateur', text: 'Dommage : il avait l’air de vouloir dire quelque chose… Berthe, elle, est ravie : une potion et quatre pièces pour la peine.', if: [{ notFlag: 'cave-penitence' }] },
+			{ who: 'narrateur', text: 'Dommage : il avait l’air de vouloir dire quelque chose… Berthe, elle, est ravie : une potion, quatre pièces et le lard fumé de la cheminée, pour la peine.', if: [{ notFlag: 'cave-penitence' }] },
 			{
 				who: 'narrateur',
-				text: 'Dommage : il avait l’air de vouloir dire quelque chose… Berthe, elle, est ravie : une potion pour la peine. Mais pas une pièce : « Ça, c’était pour le pain ! »',
+				text: 'Dommage : il avait l’air de vouloir dire quelque chose… Berthe, elle, est ravie : une potion pour la peine. Mais pas une pièce, et pas de lard : « Ça, c’était pour la main dans le sac ! »',
 				if: [{ flag: 'cave-penitence' }],
 			},
 		],
-		onEnter: [{ quest: 'q-cave', status: 'done' }, { addItem: 'potion' }, { setFlag: 'cave-finie' }, { gold: 4, if: [{ notFlag: 'cave-penitence' }] }],
+		onEnter: [{ quest: 'q-cave', status: 'done' }, { addItem: 'potion' }, { setFlag: 'cave-finie' }, { gold: 4, if: [{ notFlag: 'cave-penitence' }] }, { addItem: 'lard', if: [{ notFlag: 'cave-penitence' }] }, { setFlag: 'lard-fini' }],
 		choices: [{ label: 'Inspecter la cave', to: 'cave-calme' }],
 	},
 	{
@@ -915,18 +919,18 @@ export const CH1_AUBERGE: Scene[] = [
 			{ who: 'pff', text: 'Sur la route, c’était Pff ! Pff vous a suivis jusqu’ici. Pff a eu peur de la grosse dame à la porte, alors Pff est passé par le soupirail.', if: [{ flag: 'vu-brumelin' }] },
 			{
 				who: 'narrateur',
-				text: 'Sans attendre la réponse, Pff saute dans votre sac et ne laisse dépasser que ses deux oreilles. Berthe passe la tête par la trappe et n’en revient pas : plus un rat ne bouge. Elle vous lance les quatre pièces promises.',
+				text: 'Sans attendre la réponse, Pff saute dans votre sac et ne laisse dépasser que ses deux oreilles. Berthe passe la tête par la trappe et n’en revient pas : plus un rat ne bouge. Elle vous lance les quatre pièces promises, et le lard fumé de la cheminée, enveloppé dans un torchon.',
 				if: [{ notFlag: 'cave-penitence' }],
 			},
-			// Le rachat : avoir été doux avec la petite bête efface le pain chipé.
+			// Le rachat : avoir été doux avec la petite bête efface le lard chipé.
 			{
 				who: 'narrateur',
 				text: 'Sans attendre la réponse, Pff saute dans votre sac et ne laisse dépasser que ses deux oreilles. Berthe passe la tête par la trappe et n’en revient pas : plus un rat ne bouge, et vous avez été si doux avec la petite bête…',
 				if: [{ flag: 'cave-penitence' }],
 			},
-			{ who: 'berthe', text: 'Bon. Pour le pain, on est quittes. Tenez, vos quatre pièces : vous les avez bien gagnées.', if: [{ flag: 'cave-penitence' }] },
+			{ who: 'berthe', text: 'Bon. Pour le lard, on est quittes. Tenez, vos quatre pièces, et le lard avec : vous l’avez bien gagné.', if: [{ flag: 'cave-penitence' }] },
 		],
-		onEnter: [{ setFlag: 'pff-ami' }, { clue: 'pff' }, { quest: 'q-cave', status: 'done' }, { setFlag: 'cave-finie' }, { gold: 4 }],
+		onEnter: [{ setFlag: 'pff-ami' }, { clue: 'pff' }, { quest: 'q-cave', status: 'done' }, { setFlag: 'cave-finie' }, { gold: 4 }, { addItem: 'lard' }, { setFlag: 'lard-fini' }],
 		choices: [{ label: 'Inspecter la cave', to: 'cave-calme' }],
 	},
 
@@ -946,7 +950,7 @@ export const CH1_AUBERGE: Scene[] = [
 		choices: [
 			{ label: 'S’approcher du vieux mur', to: 'vieux-mur', if: [{ notFlag: 'crypte-ouverte' }] },
 			{ label: 'Descendre dans la crypte', to: 'crypte', if: [{ flag: 'crypte-ouverte' }] },
-			{ label: 'Remonter dans la cuisine', to: 'cuisine' },
+			{ label: 'Remonter dans la cuisine', to: 'cuisine', text: 'Vous remontez l’escalier de bois et soulevez la trappe.' },
 		],
 	},
 	{
